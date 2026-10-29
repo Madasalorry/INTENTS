@@ -1,0 +1,143 @@
+# INTENTS MVP — Copy Rules & Key Microcopy
+**Date:** 2026-10-15  
+**Status:** Draft for review  
+**Depends on:** Locked feature checklist, locked flows  
+**Principle:** Intent is a signal, never an entitlement.
+
+---
+
+## Rules
+
+1. Never show token counts, percentages, or “spent their last tokens” to the recipient.
+2. Never imply a reply is owed. Interest is information, not a debt.
+3. Never use auction, rank, or pay language: no Maximum, Gold, Boost, Top, Bid, Spent.
+4. Sender sees costs. Recipient sees only the three badge words.
+5. Empty states stay calm. No FOMO, no countdown pressure, no “they’re waiting”.
+6. Safety actions are quiet. The other person is not told they were blocked or reported.
+7. One idea per screen. Short sentences. No cleverness that hides the mechanic.
+
+**Locked badge words (do not A/B until a scheduled test):**  
+Interested · Highly interested · Strong interest
+
+---
+
+## Onboarding
+
+**Title:** How interest works  
+**Body:**  
+You get 10 tokens each day.  
+Choose how strongly you want to express interest.  
+They only see a simple badge — never the number.  
+No one is owed a reply.
+
+**Button:** Start browsing
+
+---
+
+## Express Interest sheet (sender only)
+
+**Title:** Express interest  
+**Remaining:** {n} tokens left today
+
+| Choice | Cost line |
+|--------|-----------|
+| Interested | 1 token |
+| Highly interested | 3 tokens |
+| Strong interest | 5 tokens |
+
+**Confirm:** Send interest  
+**Cancel:** Not now
+
+If this choice would pass the daily cap of 10:  
+**Title:** Not enough for today  
+**Body:** You can spend 10 tokens a day. This one needs {cost}. Try a smaller interest, or come back tomorrow.  
+**Button:** Okay
+
+---
+
+## Recipient-facing badge
+
+Shown on inbox row and on their profile. No subtitle with a number.
+
+- Interested
+- Highly interested
+- Strong interest
+
+Optional one-time helper, dismissible, not repeated per profile:  
+“A badge shows how interested they are. You don’t have to reply.”
+
+---
+
+## Profile
+
+**Own profile, incomplete:** Add a photo, your age, and your city to start browsing.  
+**Preview label:** How others see you
+
+**Their profile, no prior interest:** Express interest  
+**Already sent:** Interest sent  
+**They sent you interest:** Express interest back  
+**Matched:** Open chat  
+**Pass / dismiss:** Not for me  
+**Block confirm title:** Block {name}?  
+**Block confirm body:** They won’t be able to contact you. They won’t be told.  
+**Block confirm button:** Block  
+**Report title:** Report {name}  
+**Report reasons:** Spam · Harassment · Fake profile · Other  
+**Report note placeholder:** What happened? (optional)  
+**Report submit:** Submit report  
+**Report done:** Thanks. We’ll review this.
+
+---
+
+## Empty & limit states
+
+**Daily spend used up**  
+**Title:** That’s today’s 10  
+**Body:** New tokens arrive tomorrow.  
+**Button:** Got it
+
+**Discover, no one left**  
+**Title:** You’re caught up  
+**Body:** Check back later for more people.
+
+**Inbox empty**  
+**Title:** No interests yet  
+**Body:** When someone expresses interest, they’ll show up here.
+
+**No matches**  
+**Title:** No matches yet  
+**Body:** A match happens when interest goes both ways.
+
+**Unmatch (quiet, no drama toast to the other person)**  
+Your side only: Chat removed.
+
+---
+
+## Expiry (sender only)
+
+**Title:** Interest returned  
+**Body:** Your interest in {name} expired. {n} tokens were returned.  
+Do not say they ignored you. Do not say they saw it.
+
+---
+
+## Match
+
+**Title:** It’s a match  
+**Sub:** You both expressed interest.  
+Show both badges by name. No “they went Strong” commentary.  
+**Button:** Say hello  
+**Secondary:** Later
+
+**First message placeholder:** Say something specific.
+
+---
+
+## Words we do not use
+
+Boost, Super, Rose, Gold, Premium visibility, Maximum interest, Top 5%, Spent X of Y, They used their last tokens, Waiting for your reply, Seen, Read (on interests), You owe, Don’t miss out, Last chance.
+
+---
+
+## Status
+Draft. Reply “lock” or name lines to change.

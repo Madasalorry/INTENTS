@@ -1,0 +1,247 @@
+/** Locked token rules. No product numbers live anywhere else. */
+
+import { record } from "./intents-events.ts";
+
+export const LEVEL_COST = { standard: 1, high: 3, strong: 5 } as const;
+export const LEVEL_BADGE = {
+  standard: "Interested",
+  high: "Highly interested",
+  strong: "Strong interest",
+} as const;
+export const LEVEL_BOOST = { standard: 0, high: 5, strong: 7 } as const;
+
+export type InterestLevel = keyof typeof LEVEL_COST;
+
+export function isLevel(value: string): value is InterestLevel {
+  return value === "standard" || value === "high" || value === "strong";
+}
+
+export type AllocateResult =
+  | {
+      ok: true;
+      code: 201;
+      interest_id: string;
+      recipient_id: string;
+      level: InterestLevel;
+      cost: number;
+      balance_after: number;
+      daily_spend_after: number;
+      expires_at: string;
+    }
+  | { ok: false; code: number; error: string };
+
+type Row = Record<string, unknown>;
+type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
+
+type Tx = { query: Query };
+
+type Db = {
+  query: Query;
+  transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
+};
+
+/**
+ * Calendar day stored on token_accounts.day_key.
+ * Always UTC `YYYY-MM-DD` — never the server's local timezone.
+ * The daily-reset job keys off this exact string.
+ */
+export function dayKey(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/** Pending past expires_at becomes expired. Refunds cost once. daily_spend stays put. */
+export async function expireDue(query: Query, now = new Date()) {
+  const due = await query(
+    `update interests
+     set status = 'expired', updated_at = now()
+     where status = 'pending' and expires_at < $1
+     returning id, sender_id, recipient_id, level, cost, created_at`,
+    [now.toISOString()],
+  );
+  const results: { id: string; senderId: string; refunded: number }[] = [];
+  for (const row of due) {
+    const cost = Number(row.cost);
+    const before = await query(`select balance from token_accounts where user_id = $1`, [String(row.sender_id)]);
+    const balanceBefore = Number(before[0]?.balance ?? 0);
+    await query(`update token_accounts set balance = balance + $2 where user_id = $1`, [
+      String(row.sender_id),
+      cost,
+    ]);
+    const daysAlive = Math.max(
+      0,
+      Math.round((now.getTime() - new Date(String(row.created_at)).getTime()) / 86_400_000),
+    );
+    await record(query, "interest_expired", {
+      interest_id: row.id,
+      user_id: row.sender_id,
+      profile_id: row.recipient_id,
+      level: row.level,
+      days_alive: daysAlive,
+    });
+    await record(query, "tokens_refunded", {
+      user_id: row.sender_id,
+      interest_id: row.id,
+      profile_id: row.recipient_id,
+      level: row.level,
+      amount_refunded: cost,
+      balance_before: balanceBefore,
+      balance_after: balanceBefore + cost,
+      reason: "expired",
+    });
+    results.push({ id: String(row.id), senderId: String(row.sender_id), refunded: cost });
+  }
+  return results;
+}
+
+export async function allocateInterest(
+  sql: Db,
+  senderId: string,
+  recipientId: string,
+  levelRaw: string,
+  now = new Date(),
+): Promise<AllocateResult> {
+  if (!isLevel(levelRaw)) return { ok: false, code: 400, error: "unknown_level" };
+  if (senderId === recipientId) return { ok: false, code: 400, error: "cannot_interest_self" };
+
+  await expireDue(sql.query.bind(sql), now);
+
+  const people = await sql.query(
+    `select user_id from profiles where user_id = $1 or user_id = $2`,
+    [senderId, recipientId],
+  );
+  const ids = new Set(people.map((row) => String(row.user_id)));
+  if (!ids.has(senderId)) return { ok: false, code: 404, error: "sender_not_found" };
+  if (!ids.has(recipientId)) return { ok: false, code: 400, error: "invalid_recipient" };
+
+  const pending = await sql.query(
+    `select id from interests
+     where sender_id = $1 and recipient_id = $2 and status = 'pending'`,
+    [senderId, recipientId],
+  );
+  if (pending.length > 0) return { ok: false, code: 409, error: "active_interest_exists" };
+
+  const closed = await sql.query(
+    `select id from matches
+     where active = false
+       and ((user_a_id = $1 and user_b_id = $2) or (user_a_id = $2 and user_b_id = $1))`,
+    [senderId, recipientId],
+  );
+  if (closed.length > 0) return { ok: false, code: 409, error: "unmatched_pair" };
+
+  const today = dayKey(now);
+  const cost = LEVEL_COST[levelRaw];
+
+  // UTC day roll. One statement, committed on its own so a later reject still keeps the grant.
+  const granted = await sql.query(
+    `update token_accounts
+     set balance = 10 + greatest(0, balance - 10),
+         daily_spend = 0,
+         day_key = $2
+     where user_id = $1 and day_key is distinct from $2
+     returning balance`,
+    [senderId, today],
+  );
+  if (granted.length > 0) {
+    await record(sql.query.bind(sql), "tokens_granted", {
+      user_id: senderId,
+      amount: 10,
+      balance_after: Number(granted[0]?.balance ?? 0),
+    });
+  }
+
+  const id = `int-${crypto.randomUUID()}`;
+  const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  try {
+    const spent = await sql.transaction(async (tx) => {
+      // One atomic deduction. No select-then-update. 0 rows means the spend did not happen.
+      const rows = await tx.query(
+        `update token_accounts
+         set balance = balance - $2,
+             daily_spend = daily_spend + $2
+         where user_id = $1
+           and day_key = $3
+           and balance >= $2
+           and daily_spend + $2 <= 10
+         returning balance, daily_spend`,
+        [senderId, cost, today],
+      );
+      const row = rows[0];
+      if (!row) {
+        const why = await tx.query(
+          `select balance, daily_spend from token_accounts where user_id = $1`,
+          [senderId],
+        );
+        const account = why[0];
+        if (!account) return { ok: false as const, code: 404, error: "sender_not_found" };
+        const balance = Number(account.balance);
+        const dailySpend = Number(account.daily_spend);
+        if (dailySpend + cost > 10) {
+          await record(tx.query.bind(tx), "daily_spend_limit_reached", {
+            user_id: senderId,
+            balance,
+            daily_spend: dailySpend,
+          });
+          return { ok: false as const, code: 429, error: "daily_spend_cap" };
+        }
+        return { ok: false as const, code: 402, error: "insufficient_balance" };
+      }
+
+      await tx.query(
+        `insert into interests (id, sender_id, recipient_id, level, cost, status, expires_at)
+         values ($1, $2, $3, $4, $5, 'pending', $6)`,
+        [id, senderId, recipientId, levelRaw, cost, expires],
+      );
+      const balanceAfter = Number(row.balance);
+      const dailySpendAfter = Number(row.daily_spend);
+      await record(tx.query.bind(tx), "tokens_spent", {
+        user_id: senderId,
+        interest_id: id,
+        profile_id: recipientId,
+        level: cost,
+        cost,
+        balance_before: balanceAfter + cost,
+        balance_after: balanceAfter,
+        daily_spend_before: dailySpendAfter - cost,
+        daily_spend_after: dailySpendAfter,
+      });
+      await record(tx.query.bind(tx), "interest_sent", {
+        user_id: senderId,
+        interest_id: id,
+        profile_id: recipientId,
+        level: levelRaw,
+        cost,
+      });
+      await record(tx.query.bind(tx), "interest_received", {
+        recipient_id: recipientId,
+        sender_id: senderId,
+        interest_id: id,
+        level: levelRaw,
+        badge_shown: LEVEL_BADGE[levelRaw],
+      });
+      return {
+        ok: true as const,
+        balance_after: balanceAfter,
+        daily_spend_after: dailySpendAfter,
+      };
+    });
+    if (!spent.ok) return spent;
+    return {
+      ok: true,
+      code: 201,
+      interest_id: id,
+      recipient_id: recipientId,
+      level: levelRaw,
+      cost,
+      balance_after: spent.balance_after,
+      daily_spend_after: spent.daily_spend_after,
+      expires_at: expires,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("interests_one_pending") || message.includes("unique")) {
+      return { ok: false, code: 409, error: "active_interest_exists" };
+    }
+    throw error;
+  }
+}

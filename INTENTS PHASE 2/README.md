@@ -22,33 +22,13 @@ This folder contains the complete source needed for another model to pick up, un
 
 ---
 
-## Note on older files at repo root
+## Older files (`../archive/`)
 
-The repository root still contains older Sprint-1 backend files, quick-start docs, the Mechanics & Economy Workbook, and several handover zips.  
+Sprint-1 backend files, quick-start docs, the Mechanics & Economy Workbook, QA findings and earlier handover zips now live in `archive/` at the repo root.
 
-**These are historical.**  
-
-- Do not treat them as current product rules.  
-- The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files).  
-- The workbook and early quick-starts are useful for context and decision provenance, but later Gate decisions override them.  
-- Zips are previous export snapshots.  
+**These are historical.** Do not treat them as current product rules. The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files). The workbook and early quick-starts are useful for decision provenance, but later Gate decisions override them.
 
 Prefer this `INTENTS PHASE 2/` tree for any new work or AI handover.
-
----
-
-## Full source archive
-
-All remaining source, migrations, scripts, and docs are in:
-
-**`INTENTS_PHASE_2_source.tar.gz`**
-
-Unzip with:
-```bash
-tar -xzf INTENTS_PHASE_2_source.tar.gz
-```
-
-This archive contains the complete local `INTENTS_REPO` tree (excluding `node_modules`, `.git`, and lockfile) so another AI or developer can continue from a known-good snapshot.
 
 ---
 
@@ -131,8 +111,7 @@ INTENTS PHASE 2/
 ├── AGENT.md                  ← agent next steps + hard constraints
 ├── AGENTS.md                 ← longer agent notes
 ├── TOKEN_ECONOMICS.md
-├── package.json / package-lock.json
-├── INTENTS_PHASE_2_source.tar.gz   ← full remaining source archive
+├── package.json              ← no lockfile committed yet
 ├── docs/                     ← locked product rules (do not edit lightly)
 ├── migrations/               ← SQL schema (0001–0012 + auth)
 ├── scripts/                  ← migrate + many verify-*.mjs rule checkers
@@ -154,8 +133,6 @@ INTENTS PHASE 2/
 
 ```bash
 cd "INTENTS PHASE 2"
-# optional: unpack full source if needed
-tar -xzf INTENTS_PHASE_2_source.tar.gz
 npm install
 npm run dev
 ```
@@ -208,7 +185,7 @@ node --experimental-strip-types scripts/verify-launch.mjs
 - Do not add client-supplied `senderId` on interest POST (Zod enforces this).
 - Reciprocate spends tokens; there is no refund on match.
 - Compatibility score is internal only — never send it to the client.
-- Full remaining source is in `INTENTS_PHASE_2_source.tar.gz`.
+- Full source is unpacked in this folder (the old `INTENTS_PHASE_2_source.tar.gz` was removed).
 
 ---
 
@@ -223,4 +200,4 @@ node --experimental-strip-types scripts/verify-launch.mjs
 
 **Last sync**: 2026-10-29  
 **Source**: Local `INTENTS_REPO` + locked docs from project memory / artifacts.  
-**Archive**: `INTENTS_PHASE_2_source.tar.gz` contains the complete remaining source tree.
+**Historical files**: see `../archive/`.
