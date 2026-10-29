@@ -140,6 +140,15 @@ npm run dev
 Open `http://127.0.0.1:8080/`.  
 With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Postgres.
 
+### Device preview
+
+With the app running, open **http://localhost:8080/devices.html**. It shows the live app side by side in three phone frames, at each phone's real screen size (CSS pixels):
+- iPhone 15 Pro, 393 × 852;
+- Samsung Galaxy S23 Ultra, 384 × 824 (high-end Android, 2023);
+- Samsung Galaxy A51, 412 × 914 (mid-range Android, 2019).
+
+The row shrinks to fit the window. Use **Path** to open another page in all three, for example `/login`. The frames share cookies, so signing in once signs in all three. It's a static file in `public/`, and the app code is unchanged.
+
 ### Photo storage (MVP)
 
 Vercel does not keep files the app writes, so uploads are stored in Postgres:
