@@ -39,8 +39,8 @@ Open items from the 2026-10-19 QA report, fixed in `migrations/0013_interest_cos
 
 ## Scheduled expiry (2026-10-29)
 
-- [x] AGENT.md ticket 2. `vercel.json` cron `0 * * * *` calls `GET /api/cron/expire`, which runs `runExpiryJob` in `src/lib/intents-cron.ts` (it wraps `expireDue`). Expiry on list/send paths is unchanged.
+- [x] AGENT.md ticket 2. `vercel.json` cron `0 3 * * *` (daily, 03:00 UTC) calls `GET /api/cron/expire`, which runs `runExpiryJob` in `src/lib/intents-cron.ts` (it wraps `expireDue`). Expiry on list/send paths is unchanged.
 - The job requires `CRON_SECRET`. If it's unset, the route returns 503 and does nothing; a missing or wrong bearer returns 401. It is never open.
-- **Vercel Hobby allows only daily crons, and an hourly schedule fails the deploy.** Use `0 3 * * *` there.
+- Daily because Vercel Hobby allows only daily crons, and anything more frequent fails the deploy. On Pro, `0 * * * *` (hourly) is fine.
 - Tests in `scripts/rules-behaviour.test.mjs`: secret unset, wrong or missing auth, two overlapping runs (each interest refunded once), and a re-run that does nothing. PGLite serialises queries, so the overlap test cannot prove row-level locking. On Postgres, `UPDATE … WHERE status = 'pending' RETURNING` claims each row once.
 - The retired verify-expiry, events, OODA and unmatch checks are ported to the same file.
