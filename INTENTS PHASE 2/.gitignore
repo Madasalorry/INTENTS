@@ -1,0 +1,6 @@
+node_modules/
+.grok/
+*.zip
+rendered/
+handover_extract/
+.env*
