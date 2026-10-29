@@ -4,9 +4,8 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
 import { record } from "@/lib/intents-events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { refundNote } from "@/lib/intents-notices";
+import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
 import { cleanDetails, cleanPhotos, cleanPreferences, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
 import { compatibility, inboxKey } from "@/lib/intents-score";
 import { intentCompatible } from "@/lib/intents-profile";
@@ -205,11 +204,16 @@ export const savePhotos = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const clean = cleanPhotos(data.photos);
     if (!clean.ok) return clean;
+    const sql = await getSql();
+    const query = sql.query.bind(sql);
+    // photo_files.owner_id references profiles, and a kept /photos/ path must be the caller's own.
+    const profile = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
+    if (!profile[0]) return { ok: false as const, error: "incomplete" };
+    if (!(await ownsPhotos(query, context.userId, clean.data))) return { ok: false as const, error: "photos" };
     const stored: string[] = [];
     for (const photo of clean.data) {
-      stored.push(photo.startsWith("data:") ? await storePhoto(photo) : photo);
+      stored.push(photo.startsWith("data:") ? await storePhoto(query, context.userId, photo) : photo);
     }
-    const sql = await getSql();
     const rows = await sql<{ user_id: string }>`
       update profiles set
         photos = ${JSON.stringify(stored)}::jsonb,
@@ -219,6 +223,7 @@ export const savePhotos = createServerFn({ method: "POST" })
       returning user_id
     `;
     if (!rows[0]) return { ok: false as const, error: "incomplete" };
+    await pruneRemovedPhotos(query, context.userId, stored);
     return { ok: true as const, photos: stored };
   });
 
@@ -461,17 +466,6 @@ export const listDiscover = createServerFn({ method: "GET" })
       .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
     return { items, incomplete: null };
   });
-
-async function storePhoto(dataUrl: string) {
-  const match = dataUrl.match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
-  if (!match) throw new Error("photo");
-  const ext = match[1] === "jpeg" ? "jpg" : match[1];
-  const dir = join(process.cwd(), "public", "uploads");
-  await mkdir(dir, { recursive: true });
-  const name = `${crypto.randomUUID()}.${ext}`;
-  await writeFile(join(dir, name), Buffer.from(match[2], "base64"));
-  return `/uploads/${name}`;
-}
 
 const interestSchema = z.object({
   recipientId: z.string().min(1),

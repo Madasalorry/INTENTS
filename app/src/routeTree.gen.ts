@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PhotosIdRouteImport } from './routes/photos/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronExpireRouteImport } from './routes/api/cron/expire'
 import { Route as ApiV1InterestsRouteImport } from './routes/api/v1/interests'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhotosIdRoute = PhotosIdRouteImport.update({
+  id: '/photos/$id',
+  path: '/photos/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -44,6 +50,7 @@ const ApiV1InterestsRoute = ApiV1InterestsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
   '/api/v1/interests': typeof ApiV1InterestsRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
   '/api/v1/interests': typeof ApiV1InterestsRoute
@@ -59,6 +67,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
   '/api/v1/interests': typeof ApiV1InterestsRoute
@@ -66,13 +75,25 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/api/auth/$' | '/api/cron/expire' | '/api/v1/interests'
+    | '/'
+    | '/login'
+    | '/photos/$id'
+    | '/api/auth/$'
+    | '/api/cron/expire'
+    | '/api/v1/interests'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/api/auth/$' | '/api/cron/expire' | '/api/v1/interests'
+  to:
+    | '/'
+    | '/login'
+    | '/photos/$id'
+    | '/api/auth/$'
+    | '/api/cron/expire'
+    | '/api/v1/interests'
   id:
     | '__root__'
     | '/'
     | '/login'
+    | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
     | '/api/v1/interests'
@@ -81,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
+  PhotosIdRoute: typeof PhotosIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronExpireRoute: typeof ApiCronExpireRoute
   ApiV1InterestsRoute: typeof ApiV1InterestsRoute
@@ -100,6 +122,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photos/$id': {
+      id: '/photos/$id'
+      path: '/photos/$id'
+      fullPath: '/photos/$id'
+      preLoaderRoute: typeof PhotosIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -129,6 +158,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
+  PhotosIdRoute: PhotosIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronExpireRoute: ApiCronExpireRoute,
   ApiV1InterestsRoute: ApiV1InterestsRoute,

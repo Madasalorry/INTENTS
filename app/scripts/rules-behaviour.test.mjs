@@ -12,6 +12,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { allocateInterest, expireDue } from "../src/lib/intents-allocate.ts";
 import { runExpiryJob } from "../src/lib/intents-cron.ts";
 import { oodaFromEvents } from "../src/lib/intents-ooda.ts";
+import { loadPhoto, ownsPhotos, pruneRemovedPhotos, storePhoto } from "../src/lib/intents-photos.ts";
 import { unmatchPair } from "../src/lib/intents-unmatch.ts";
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
@@ -167,4 +168,35 @@ test("scheduled expiry: needs CRON_SECRET, refunds once even when runs overlap",
   assert.deepEqual(await runExpiryJob(query, "Bearer s3cret", "s3cret", later), {
     ok: true, status: 200, expired: 0, refunded_tokens: 0,
   });
+});
+
+test("photos in the database: store, serve, ownership, size limit, prune", async () => {
+  const { query } = await freshDb([["a", 10], ["b", 10]]);
+  const bytes = Buffer.from(Array.from({ length: 300 }, (_, i) => i % 256));
+  const dataUrl = (mime, buf = bytes) => `data:${mime};base64,${buf.toString("base64")}`;
+
+  const jpg = await storePhoto(query, "a", dataUrl("image/jpeg"));
+  const png = await storePhoto(query, "a", dataUrl("image/png"));
+  assert.match(jpg, /^\/photos\/[0-9a-f-]{36}\.jpg$/);
+  const file = jpg.slice("/photos/".length);
+  const served = await loadPhoto(query, file);
+  assert.equal(served.mime, "image/jpeg");
+  assert.ok(served.bytes.equals(bytes), "same bytes back");
+  assert.equal(await loadPhoto(query, file.replace(".jpg", ".png")), null, "extension must match type");
+  assert.equal(await loadPhoto(query, `${crypto.randomUUID()}.jpg`), null, "unknown id");
+  assert.equal(await loadPhoto(query, "../etc/passwd"), null);
+
+  await assert.rejects(storePhoto(query, "a", "data:image/svg+xml;base64,PHN2Zz4="), /photo/, "svg refused");
+  await assert.rejects(storePhoto(query, "a", "data:image/jpeg;base64,not base64!"), /photo/);
+  await assert.rejects(storePhoto(query, "a", dataUrl("image/jpeg", Buffer.alloc(135001, 1))), { code: "23514" });
+  await assert.rejects(storePhoto(query, "nobody", dataUrl("image/jpeg")), { code: "23503" }, "needs a profile");
+
+  assert.equal(await ownsPhotos(query, "a", [jpg, png, "/uploads/sample.svg"]), true);
+  assert.equal(await ownsPhotos(query, "b", [jpg]), false, "cannot reuse someone else's photo");
+
+  await pruneRemovedPhotos(query, "a", [png]);
+  assert.equal(await loadPhoto(query, file), null, "removed photo deleted");
+  assert.ok(await loadPhoto(query, png.slice("/photos/".length)), "kept photo stays");
+  await pruneRemovedPhotos(query, "a", []);
+  assert.deepEqual(await query(`select id from photo_files`), []);
 });

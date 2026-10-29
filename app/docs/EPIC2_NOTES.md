@@ -44,3 +44,16 @@ Open items from the 2026-10-19 QA report, fixed in `migrations/0013_interest_cos
 - Daily because Vercel Hobby allows only daily crons, and anything more frequent fails the deploy. On Pro, `0 * * * *` (hourly) is fine.
 - Tests in `scripts/rules-behaviour.test.mjs`: secret unset, wrong or missing auth, two overlapping runs (each interest refunded once), and a re-run that does nothing. PGLite serialises queries, so the overlap test cannot prove row-level locking. On Postgres, `UPDATE … WHERE status = 'pending' RETURNING` claims each row once.
 - The retired verify-expiry, events, OODA and unmatch checks are ported to the same file.
+
+## Photo storage in Postgres (2026-10-29)
+
+- [x] AGENT.md ticket 1, MVP version. `public/uploads` writes are gone, because Vercel does not keep runtime files. Migration 0014 adds `photo_files` (`owner_id` → profiles, mime jpeg/png/webp, `bytes` 1–135000).
+- `src/lib/intents-photos.ts`: `storePhoto`, `ownsPhotos`, `pruneRemovedPhotos`, `loadPhoto`. Bytes travel as base64 and are decoded/encoded in SQL, so they work on Neon, pg and PGLite.
+- `savePhotos` now:
+  1. requires the caller's profile;
+  2. refuses `/photos/` paths the caller doesn't own (before, any `/uploads/...` path could be reused);
+  3. stores new data URLs;
+  4. deletes the caller's photos that are no longer listed.
+- `GET /photos/<id>.<ext>` (`src/routes/photos/$id.ts`): public but unguessable (option A, chosen for the closed MVP test). The extension must match the stored type; anything else returns 404. Responses carry `cache-control: immutable` and `nosniff`.
+- Before launch: move to object storage (only `intents-photos.ts` and the route change, since paths stay the same) and restrict photos to signed-in users.
+- Tests: `scripts/rules-behaviour.test.mjs`, "photos in the database". Also checked end to end against Postgres 16: identical bytes and headers, 404 for a wrong extension or unknown id, and `/uploads/sample.svg` still served.
