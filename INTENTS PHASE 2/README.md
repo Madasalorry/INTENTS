@@ -37,6 +37,21 @@ Prefer this `INTENTS PHASE 2/` tree for any new work or AI handover.
 
 ---
 
+## Full source archive
+
+All remaining source, migrations, scripts, and docs are in:
+
+**`INTENTS_PHASE_2_source.tar.gz`**
+
+Unzip with:
+```bash
+tar -xzf INTENTS_PHASE_2_source.tar.gz
+```
+
+This archive contains the complete local `INTENTS_REPO` tree (excluding `node_modules`, `.git`, and lockfile) so another AI or developer can continue from a known-good snapshot.
+
+---
+
 ## Read order (mandatory)
 
 1. This `README.md`
@@ -117,6 +132,7 @@ INTENTS PHASE 2/
 ├── AGENTS.md                 ← longer agent notes
 ├── TOKEN_ECONOMICS.md
 ├── package.json / package-lock.json
+├── INTENTS_PHASE_2_source.tar.gz   ← full remaining source archive
 ├── docs/                     ← locked product rules (do not edit lightly)
 ├── migrations/               ← SQL schema (0001–0012 + auth)
 ├── scripts/                  ← migrate + many verify-*.mjs rule checkers
@@ -138,6 +154,8 @@ INTENTS PHASE 2/
 
 ```bash
 cd "INTENTS PHASE 2"
+# optional: unpack full source if needed
+tar -xzf INTENTS_PHASE_2_source.tar.gz
 npm install
 npm run dev
 ```
@@ -190,6 +208,7 @@ node --experimental-strip-types scripts/verify-launch.mjs
 - Do not add client-supplied `senderId` on interest POST (Zod enforces this).
 - Reciprocate spends tokens; there is no refund on match.
 - Compatibility score is internal only — never send it to the client.
+- Full remaining source is in `INTENTS_PHASE_2_source.tar.gz`.
 
 ---
 
@@ -203,4 +222,5 @@ node --experimental-strip-types scripts/verify-launch.mjs
 ---
 
 **Last sync**: 2026-10-29  
-**Source**: Local `INTENTS_REPO` + locked docs from project memory / artifacts.
+**Source**: Local `INTENTS_REPO` + locked docs from project memory / artifacts.  
+**Archive**: `INTENTS_PHASE_2_source.tar.gz` contains the complete remaining source tree.
