@@ -1,0 +1,106 @@
+# INTENTS MVP — Score Logic
+**Date:** 2026-10-15  
+**Status:** LOCKED — 2026-10-15  
+**Depends on:** Locked Gate, locked checklist, locked match logic  
+**Principle:** Compatibility still leads. Interest level can reorder the inbox inside a 7-point window. The score is never shown.
+
+---
+
+## What the score is
+
+An internal sort key. Users never see a number, a rank, a percent, or a “top” label.
+
+Two lists, two keys:
+
+- **Discover** — people you have not acted on
+- **Inbox** — people who sent you interest
+
+Hard filters run before any score. A filtered-out person is not ranked.
+
+---
+
+## Hard filters (not scored)
+
+Both ways. If either person fails, they do not see each other.
+
+- Age outside the saved range
+- Distance outside the saved range
+- Relationship intent, when a deal-breaker is set and the other person is outside that window
+- Already blocked either way
+- Already unmatched (MVP: no return)
+- Dismissed by the viewer
+- Active outgoing interest already sent (they leave Discover)
+- Profile missing a photo, age, or city
+
+---
+
+## Compatibility score (0–100)
+
+Same function for Discover and Inbox. Never displayed.
+
+| Input | Points | Rule |
+|-------|--------|------|
+| Distance | 0–40 | Full points at 0 km, falling evenly to 0 at the viewer’s max distance |
+| Age fit | 0–30 | Full points at the middle of the viewer’s range, falling to 0 at either edge |
+| Intent overlap | 0–20 | Same intent = 20. One step away = 14. Two steps = 7. Either person is Working it out = 10. Three or more steps = 0 |
+| Activity | 0–10 | Active in the last day = 10, last 3 days = 6, last 7 days = 3, older = 0 |
+
+No photo attractiveness score. No reply-rate score. No selectivity index. No payment term.
+
+`compatibility = distance + age + intent + activity`  
+Clamp to 0–100.
+
+Profile intents sit on one line:
+
+`relationship — dating — drinks — explore — nsa`
+
+`not_sure` (Working it out) overlaps every intent for scoring and for a deal-breaker window.
+
+| Stored | Shown | Neighbors |
+|--------|-------|-----------|
+| relationship | Serious Relationship | dating |
+| dating | Dating | relationship, drinks |
+| drinks | Grab a drink | dating, explore |
+| explore | Exploring | drinks, nsa |
+| nsa | Short-term or FWB | explore |
+| not_sure | Working it out | everyone |
+
+A deal-breaker is off by default. If set, it keeps the chosen intent and its neighbors, both ways. Serious Relationship also sees Dating. Dating also sees Serious Relationship and Grab a drink. It does not see Short-term or FWB. This is a filter, not a score. Token level does not change it.
+
+---
+
+## Discover order
+
+```
+discover_key = compatibility
+tie_break    = profile updated time, newest first
+```
+
+Interest level is not an input. Nobody has spent on you inside Discover. Sending interest removes them from this list.
+
+---
+
+## Inbox order
+
+Interest is a secondary boost on the 0–100 scale. The boost window is 5–7 points, so token level can change order among close matches and cannot overturn a clear compatibility gap.
+
+| Badge | Level | Boost |
+|-------|-------|-------|
+| Interested | 1 | +0 |
+| Highly interested | 3 | +5 |
+| Strong interest | 5 | +7 |
+
+```
+inbox_key = compatibility + boost
+tie_break = interest created time, newest first
+```
+
+A Highly interested (+5) passes an Interested person when compatibility is within 5 points. A Strong interest (+7) passes an Interested person when the gap is within 7 points, and passes Highly interested when the gap is within 2 points. Someone 8 or more points more compatible stays higher, even against Strong.
+
+This is not an auction. Spending 5 does not buy the top of the inbox.
+
+---
+
+## Status
+LOCKED — 2026-10-15. Inbox boost revised the same day by owner: Highly interested +5, Strong +7.  
+Intent overlap revised 2026-10-18 by owner: neighbor windows for score and deal-breakers. Discover and token rules are unchanged. A further change to weights, boosts, or inputs requires a new Gate.
