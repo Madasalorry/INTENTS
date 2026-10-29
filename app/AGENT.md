@@ -37,7 +37,7 @@ Read the locked docs before changing code. Do not invent product rules.
 ## Suggested next tickets
 
 1. Move photo files off the app disk to object storage. Keep the `/uploads/...` paths the UI already stores.
-2. Run `expireDue` on a schedule, not only when a list or send path is hit.
+2. ~~Run `expireDue` on a schedule.~~ Done 2026-10-29: Vercel Cron calls `GET /api/cron/expire` hourly (`vercel.json`), guarded by `CRON_SECRET`. See `src/lib/intents-cron.ts`.
 3. Leave `events.variant` null until an A/B test is designed. Do not change weights inside the test.
 
 ## How to check your work

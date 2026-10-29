@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { allocateInterest, expireDue } from "../src/lib/intents-allocate.ts";
+import { runExpiryJob } from "../src/lib/intents-cron.ts";
 import { oodaFromEvents } from "../src/lib/intents-ooda.ts";
 import { unmatchPair } from "../src/lib/intents-unmatch.ts";
 
@@ -139,4 +140,31 @@ test("unmatch: closes match and interests, no refund, no notice, no re-match", a
   assert.equal(again.error, "unmatched_pair");
   assert.deepEqual(await account("a"), { balance: 5, daily_spend: 5 });
   assert.deepEqual(await account("b"), { balance: 9, daily_spend: 1 });
+});
+
+test("scheduled expiry: needs CRON_SECRET, refunds once even when runs overlap", async () => {
+  const { query, sql, account } = await freshDb([["a", 10], ["b", 10], ["c", 10]]);
+  await allocateInterest(sql, "a", "b", "strong", at(`${DAY}T12:00:00`));
+  await allocateInterest(sql, "a", "c", "standard", at(`${DAY}T12:01:00`));
+  const later = at("2026-10-26T00:00:00");
+
+  assert.deepEqual(await runExpiryJob(query, "Bearer anything", undefined, later), {
+    ok: false, status: 503, error: "cron_secret_unset",
+  });
+  assert.deepEqual(await runExpiryJob(query, null, "s3cret", later), { ok: false, status: 401, error: "unauthorized" });
+  assert.deepEqual(await runExpiryJob(query, "Bearer wrong", "s3cret", later), {
+    ok: false, status: 401, error: "unauthorized",
+  });
+  assert.deepEqual(await account("a"), { balance: 4, daily_spend: 6 }, "refused runs change nothing");
+
+  const runs = await Promise.all([
+    runExpiryJob(query, "Bearer s3cret", "s3cret", later),
+    runExpiryJob(query, "Bearer s3cret", "s3cret", later),
+  ]);
+  assert.equal(runs.reduce((n, r) => n + r.expired, 0), 2, "each interest expires once across both runs");
+  assert.equal(runs.reduce((n, r) => n + r.refunded_tokens, 0), 6);
+  assert.deepEqual(await account("a"), { balance: 10, daily_spend: 6 });
+  assert.deepEqual(await runExpiryJob(query, "Bearer s3cret", "s3cret", later), {
+    ok: true, status: 200, expired: 0, refunded_tokens: 0,
+  });
 });

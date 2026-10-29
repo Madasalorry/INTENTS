@@ -140,6 +140,15 @@ npm run dev
 Open `http://127.0.0.1:8080/`.  
 With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Postgres.
 
+### Scheduled expiry
+
+`vercel.json` has a Vercel Cron job that calls `GET /api/cron/expire` every hour (`0 * * * *`). The route runs `runExpiryJob` (`src/lib/intents-cron.ts`). That expires pending interests older than 7 days, refunds each original cost once, and leaves `daily_spend` unchanged.
+
+- **Set `CRON_SECRET`** in the Vercel project's environment variables. Vercel sends it as `Authorization: Bearer …`. With no secret set, the route returns 503; with a wrong one, it returns 401.
+- **Vercel Hobby plan:** cron jobs can run at most once a day, and an hourly schedule fails the deploy. On Hobby, change the schedule to daily (e.g. `0 3 * * *`). List/send paths still expire interests in between.
+- Overlapping or repeated runs are safe. Each interest is claimed by one `UPDATE … RETURNING`, so it is refunded once.
+- To check locally: start with `CRON_SECRET=local-test npm run dev`, then run `curl -H "Authorization: Bearer local-test" http://127.0.0.1:8080/api/cron/expire`.
+
 ### Useful checks
 
 ```bash
@@ -156,7 +165,7 @@ npm run db:migrate   # with DATABASE_URL pointing at the test database (T1–T3 
 TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
 ```
 
-Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` folder this export does not include (brand-check, with-app-env, og hand-over). One (migration-plan "auth schema ships outside the globbed directory") expects the template's empty `migrations/` folder. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README).
+Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` folder this export does not include (brand-check, with-app-env, og hand-over). One (migration-plan "auth schema ships outside the globbed directory") expects the template's empty `migrations/` folder. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README). Their expiry, events, OODA and unmatch checks are now in `scripts/rules-behaviour.test.mjs`, which runs on in-memory PGLite and needs no database. It also covers the scheduled expiry job.
 
 ---
 
@@ -180,7 +189,7 @@ Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` 
 ## Known not-done / next tickets (from AGENT.md)
 
 1. Move photo files from local disk (`public/uploads`) to object storage (keep the `/uploads/...` paths the UI already stores).
-2. Run `expireDue` on a real schedule, not only when a list or send path is hit.
+2. ~~Run `expireDue` on a real schedule.~~ Done: hourly Vercel Cron (see "Scheduled expiry" below).
 3. Leave `events.variant` null until an A/B test is designed. Do not change weights inside the test.
 4. Paid packs, stake-gated reveals, and public scores stay out.
 
@@ -200,7 +209,7 @@ Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` 
 ## Failures / known issues at sync time
 
 - Photos are still local-disk only (object storage not implemented).
-- Expiry is opportunistic (called on list/send paths), not cron-driven.
+- Expiry runs hourly via Vercel Cron and also on list/send paths. It needs `CRON_SECRET` set in Vercel, or the job returns 503 and does nothing.
 - Older Sprint-1 files and zips remain at the repository root (see note above). This folder is the current complete Phase 2 snapshot.
 - Binary assets (sample images, icons) are present in `public/` but not critical for rule understanding.
 
