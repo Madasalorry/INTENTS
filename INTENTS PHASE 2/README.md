@@ -24,7 +24,7 @@ This folder contains the complete source needed for another model to pick up, un
 
 ## Older files (`../archive/`)
 
-Sprint-1 backend files, quick-start docs, the Mechanics & Economy Workbook, QA findings and earlier handover zips now live in `archive/` at the repo root.
+Sprint-1 backend files, quick-start docs and earlier handover zips now live in `archive/` at the repo root. The Mechanics & Economy Workbook and QA findings moved to Google Drive (links in `archive/docs/README.md`).
 
 **These are historical.** Do not treat them as current product rules. The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files). The workbook and early quick-starts are useful for decision provenance, but later Gate decisions override them.
 
