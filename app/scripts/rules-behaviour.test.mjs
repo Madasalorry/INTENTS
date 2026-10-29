@@ -1,0 +1,142 @@
+// Expiry refunds, analytics events, OODA metrics and unmatch. These replace the
+// retired verify-expiry / verify-events / verify-ooda / verify-unmatch scripts
+// (archive/retired-scripts/). Each test runs on a fresh in-memory PGLite with
+// every migrations/*.sql applied in order, the same set the app's PGLite
+// fallback applies, so no TEST_DATABASE_URL is needed.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+import { allocateInterest, expireDue } from "../src/lib/intents-allocate.ts";
+import { oodaFromEvents } from "../src/lib/intents-ooda.ts";
+import { unmatchPair } from "../src/lib/intents-unmatch.ts";
+
+const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+const DAY = "2026-10-18";
+const at = (time) => new Date(`${time}Z`);
+
+async function freshDb(users) {
+  const db = new PGlite();
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+    await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
+  }
+  for (const [id, balance, dailySpend = 0] of users) {
+    await db.query(
+      `insert into profiles (user_id, display_name, age, city, intent) values ($1, $1, 30, 'London', 'dating')`,
+      [id],
+    );
+    await db.query(
+      `insert into token_accounts (user_id, balance, daily_spend, day_key) values ($1, $2, $3, $4)`,
+      [id, balance, dailySpend, DAY],
+    );
+  }
+  const query = async (text, params = []) => (await db.query(text, params)).rows;
+  const sql = {
+    query,
+    transaction: (fn) =>
+      db.transaction((tx) => fn({ query: async (text, params = []) => (await tx.query(text, params)).rows })),
+  };
+  const account = async (id) => {
+    const row = (await query(`select balance, daily_spend from token_accounts where user_id = $1`, [id]))[0];
+    return { balance: Number(row.balance), daily_spend: Number(row.daily_spend) };
+  };
+  return { db, query, sql, account };
+}
+
+test("expiry: 7 days refunds the original cost once; daily_spend unchanged", async () => {
+  const { query, sql, account } = await freshDb([["a", 10], ["b", 10]]);
+  const sent = await allocateInterest(sql, "a", "b", "strong", at(`${DAY}T12:00:00`));
+  assert.equal(sent.ok, true);
+  assert.equal(sent.cost, 5);
+  assert.equal(new Date(sent.expires_at).getTime() - at(`${DAY}T12:00:00`).getTime(), 7 * 24 * 3600 * 1000);
+  assert.deepEqual(await account("a"), { balance: 5, daily_spend: 5 });
+
+  assert.deepEqual(await expireDue(query, at("2026-10-25T11:59:59")), [], "not before 7 days");
+
+  const expired = await expireDue(query, at("2026-10-25T12:00:01"));
+  assert.equal(expired.length, 1);
+  assert.equal(expired[0].refunded, 5);
+  assert.deepEqual(await account("a"), { balance: 10, daily_spend: 5 }, "refund does not lower daily_spend");
+
+  assert.deepEqual(await expireDue(query, at("2026-10-26T00:00:00")), [], "refund happens once");
+  assert.deepEqual(await account("a"), { balance: 10, daily_spend: 5 });
+  const status = (await query(`select status from interests where id = $1`, [sent.interest_id]))[0].status;
+  assert.equal(status, "expired");
+
+  const again = await allocateInterest(sql, "a", "b", "standard", at("2026-10-25T12:00:02"));
+  assert.equal(again.ok, true, "the pair is free again after expiry");
+});
+
+test("events: send and expiry are logged; the recipient's event carries no cost or balance", async () => {
+  const { query, sql } = await freshDb([["a", 10], ["b", 10]]);
+  const sent = await allocateInterest(sql, "a", "b", "standard", at(`${DAY}T12:00:00`));
+  assert.equal(sent.code, 201);
+  const again = await allocateInterest(sql, "a", "b", "high", at(`${DAY}T12:01:00`));
+  assert.equal(again.error, "active_interest_exists");
+  await expireDue(query, at("2026-10-26T00:00:00"));
+
+  const names = (await query(`select name from events`)).map((row) => row.name);
+  for (const name of ["tokens_spent", "interest_sent", "interest_received", "interest_expired", "tokens_refunded"]) {
+    assert.ok(names.includes(name), `${name} logged`);
+  }
+  const received = (await query(`select props from events where name = 'interest_received'`))[0].props;
+  const leaked = Object.keys(received).filter((key) => /cost|balance|spend/i.test(key));
+  assert.deepEqual(leaked, [], "interest_received must not expose cost or balance");
+});
+
+test("OODA: level mix, reciprocation, dismiss and open rates, tokens per sender", async () => {
+  const { query, sql } = await freshDb([["a", 10], ["b", 10], ["c", 10]]);
+  const standard = await allocateInterest(sql, "a", "b", "standard", at(`${DAY}T12:00:00`));
+  const strong = await allocateInterest(sql, "a", "c", "strong", at(`${DAY}T12:01:00`));
+  await query(
+    `insert into events (id, name, user_id, props) values
+       ('evt-back', 'interest_reciprocated', 'c', $1::jsonb),
+       ('evt-open', 'interest_opened', 'c', $2::jsonb),
+       ('evt-dismiss', 'interest_dismissed', 'b', $3::jsonb)`,
+    [
+      JSON.stringify({ original_interest_id: strong.interest_id, reciprocal_level: "standard", recipient_id: "c" }),
+      JSON.stringify({ interest_id: strong.interest_id, level: "strong" }),
+      JSON.stringify({ interest_id: standard.interest_id, level: "standard" }),
+    ],
+  );
+
+  const report = oodaFromEvents(await query(`select name, props from events order by created_at`));
+  const observe = report.observe;
+  assert.equal(observe.level_distribution.standard, 1);
+  assert.equal(observe.level_distribution.strong, 1);
+  assert.equal(observe.reciprocation_rate_by_level.strong, 1);
+  assert.equal(observe.reciprocation_rate_by_level.standard, 0);
+  assert.equal(observe.dismiss_rate_by_level.standard, 1);
+  assert.equal(observe.open_rate_by_level.strong, 1);
+  assert.equal(observe.avg_tokens_per_sender, 6);
+  assert.equal(report.orient.levels_differentiated, true);
+  assert.equal(report.orient.only_standard, false);
+});
+
+test("unmatch: closes match and interests, no refund, no notice, no re-match", async () => {
+  const { db, query, sql, account } = await freshDb([["a", 5, 5], ["b", 9, 1], ["c", 10]]);
+  await db.exec(`
+    insert into interests (id, sender_id, recipient_id, level, cost, status, expires_at) values
+      ('int-ab', 'a', 'b', 'strong', 5, 'matched', now() - interval '8 days'),
+      ('int-ba', 'b', 'a', 'standard', 1, 'matched', now() - interval '8 days');
+    insert into matches (id, user_a_id, user_b_id, level_a, level_b) values
+      ('match-ab', 'a', 'b', 'strong', 'standard');
+  `);
+
+  assert.deepEqual(await unmatchPair(query, "c", "match-ab"), { ok: false, error: "not_in_active_match" });
+  const closed = await unmatchPair(query, "a", "match-ab");
+  assert.deepEqual(closed, { ok: true, match_id: "match-ab", refunded: false, notified: false });
+  assert.equal((await unmatchPair(query, "b", "match-ab")).ok, false, "already closed");
+
+  assert.equal((await query(`select active from matches where id = 'match-ab'`))[0].active, false);
+  const statuses = (await query(`select status from interests order by id`)).map((row) => row.status);
+  assert.deepEqual(statuses, ["unmatched", "unmatched"]);
+
+  assert.deepEqual(await expireDue(query, new Date()), [], "an unmatched interest is never refunded on expiry");
+  const again = await allocateInterest(sql, "a", "b", "standard", at(`${DAY}T12:00:00`));
+  assert.equal(again.error, "unmatched_pair");
+  assert.deepEqual(await account("a"), { balance: 5, daily_spend: 5 });
+  assert.deepEqual(await account("b"), { balance: 9, daily_spend: 1 });
+});
