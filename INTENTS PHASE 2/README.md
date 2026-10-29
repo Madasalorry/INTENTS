@@ -22,33 +22,13 @@ This folder contains the complete source needed for another model to pick up, un
 
 ---
 
-## Note on older files at repo root
+## Older files (`../archive/`)
 
-The repository root still contains older Sprint-1 backend files, quick-start docs, the Mechanics & Economy Workbook, and several handover zips.  
+Sprint-1 backend files, quick-start docs and earlier handover zips now live in `archive/` at the repo root. The Mechanics & Economy Workbook and QA findings moved to Google Drive (links in `archive/docs/README.md`).
 
-**These are historical.**  
-
-- Do not treat them as current product rules.  
-- The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files).  
-- The workbook and early quick-starts are useful for context and decision provenance, but later Gate decisions override them.  
-- Zips are previous export snapshots.  
+**These are historical.** Do not treat them as current product rules. The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files). The workbook and early quick-starts are useful for decision provenance, but later Gate decisions override them.
 
 Prefer this `INTENTS PHASE 2/` tree for any new work or AI handover.
-
----
-
-## Full source archive
-
-All remaining source, migrations, scripts, and docs are in:
-
-**`INTENTS_PHASE_2_source.tar.gz`**
-
-Unzip with:
-```bash
-tar -xzf INTENTS_PHASE_2_source.tar.gz
-```
-
-This archive contains the complete local `INTENTS_REPO` tree (excluding `node_modules`, `.git`, and lockfile) so another AI or developer can continue from a known-good snapshot.
 
 ---
 
@@ -131,10 +111,9 @@ INTENTS PHASE 2/
 ├── AGENT.md                  ← agent next steps + hard constraints
 ├── AGENTS.md                 ← longer agent notes
 ├── TOKEN_ECONOMICS.md
-├── package.json / package-lock.json
-├── INTENTS_PHASE_2_source.tar.gz   ← full remaining source archive
+├── package.json              ← no lockfile committed yet
 ├── docs/                     ← locked product rules (do not edit lightly)
-├── migrations/               ← SQL schema (0001–0012 + auth)
+├── migrations/               ← SQL schema (0001–0013 + auth)
 ├── scripts/                  ← migrate + many verify-*.mjs rule checkers
 ├── src/
 │   ├── lib/                  ← core business rules
@@ -154,8 +133,6 @@ INTENTS PHASE 2/
 
 ```bash
 cd "INTENTS PHASE 2"
-# optional: unpack full source if needed
-tar -xzf INTENTS_PHASE_2_source.tar.gz
 npm install
 npm run dev
 ```
@@ -167,12 +144,19 @@ With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Post
 
 ```bash
 npm run typecheck
-npm test
-node --experimental-strip-types scripts/verify-one-interest.mjs
+npm test   # see note below about TEST_DATABASE_URL
 node --experimental-strip-types scripts/verify-intent-overlap.mjs
-node --experimental-strip-types scripts/verify-launch.mjs
-# ... many more verify-*.mjs scripts exist for individual rules
+# ... other scripts/verify-*.mjs check individual rules
 ```
+
+The token, match and migration tests (`scripts/epic2-behaviour.test.mjs`, T1–T9) need a throwaway Postgres whose database name contains `test`. Without it they fail with "TEST_DATABASE_URL is unset":
+
+```bash
+npm run db:migrate   # with DATABASE_URL pointing at the test database (T1–T3 expect the tables to exist)
+TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
+```
+
+Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` folder this export does not include (brand-check, with-app-env, og hand-over). One (migration-plan "auth schema ships outside the globbed directory") expects the template's empty `migrations/` folder. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README).
 
 ---
 
@@ -189,6 +173,7 @@ node --experimental-strip-types scripts/verify-launch.mjs
 - Events + OODA metrics (emit-only)
 - Intent overlap scoring + deal-breaker neighbor logic
 - Epic 2 Phase 1: UTC `day_key`, atomic token deduction in transaction, singleton db, Zod on POST /interests, migrations via script only
+- QA follow-up (migration 0013): interest cost must match its level; one match per pair, ever (a new interest to a matched pair returns `409 already_matched`); profile ids checked by shape, not as UUIDs, in view/pass profile. Details in `docs/EPIC2_NOTES.md`.
 
 ---
 
@@ -208,7 +193,7 @@ node --experimental-strip-types scripts/verify-launch.mjs
 - Do not add client-supplied `senderId` on interest POST (Zod enforces this).
 - Reciprocate spends tokens; there is no refund on match.
 - Compatibility score is internal only — never send it to the client.
-- Full remaining source is in `INTENTS_PHASE_2_source.tar.gz`.
+- Full source is unpacked in this folder (the old `INTENTS_PHASE_2_source.tar.gz` was removed).
 
 ---
 
@@ -223,4 +208,4 @@ node --experimental-strip-types scripts/verify-launch.mjs
 
 **Last sync**: 2026-10-29  
 **Source**: Local `INTENTS_REPO` + locked docs from project memory / artifacts.  
-**Archive**: `INTENTS_PHASE_2_source.tar.gz` contains the complete remaining source tree.
+**Historical files**: see `../archive/`.

@@ -1,28 +1,12 @@
-# @intents/api
+# INTENTS
 
-Sprint 1 backend. **Epic 1 (schema) is in place.**
+Scarcity-based dating MVP. Intent is a signal, never an entitlement.
 
-## Epic 1 delivered
-
-- Drizzle schema: `users`, `profiles`, `interests`, `token_accounts`, `matches`
-- Interest statuses: `pending | matched | expired | dismissed | blocked_closed` (no `revoked`)
-- Partial unique index: one `pending` interest per sender→recipient
-- Token account checks: `balance >= 0`, `daily_spend` 0–10
-- SQL migration + down script under `drizzle/`
-- Locked level maps + sort fixture unit tests
-
-## Setup
+- **Current app:** [`INTENTS PHASE 2/`](INTENTS%20PHASE%202/README.md) — start with its `README.md`, then `AGENT.md`.
+- **History:** [`archive/`](archive/) — the Sprint-1 backend, quick-starts and old handover zips. The Mechanics & Economy Workbook and QA findings are in Google Drive (links in `archive/docs/README.md`). These are kept for reference only; locked docs in Phase 2 override them.
 
 ```bash
-# from repo root
-docker compose up -d
-cd apps/api
-cp .env.example .env
+cd "INTENTS PHASE 2"
 npm install
-npm run db:migrate
-npm test
+npm run dev
 ```
-
-## Next (Epic 2.1)
-
-`POST /api/v1/interests` per `docs/11_TECHNICAL_ARCHITECTURE.md` and `docs/15_SPRINT1_TECHNICAL_PLAN.md`.

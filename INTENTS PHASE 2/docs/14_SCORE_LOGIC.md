@@ -101,6 +101,37 @@ This is not an auction. Spending 5 does not buy the top of the inbox.
 
 ---
 
+## Worked examples
+
+Compatibility 80, Interested (+0) → 80  
+Compatibility 74, Strong (+7) → 81  
+Strong is above. The gap was 6, inside the 7-point window.
+
+Compatibility 80, Interested (+0) → 80  
+Compatibility 75, Highly interested (+5) → 80  
+Tie on score. Newer interest wins the tie-break.
+
+Compatibility 80, Interested (+0) → 80  
+Compatibility 72, Strong (+7) → 79  
+The more compatible person stays above. The gap was 8.
+
+Compatibility 80, Highly interested (+5) → 85  
+Compatibility 78, Strong (+7) → 85  
+Tie on score. Newer interest wins. Strong’s extra step over High is only 2 points.
+
+---
+
+## What this score does not do
+
+- Create a match
+- Force a reply
+- Change token cost
+- Show the sender where they landed
+- Change because someone paid
+- Include block, report, or message rates in MVP
+
+---
+
 ## Status
 LOCKED — 2026-10-15. Inbox boost revised the same day by owner: Highly interested +5, Strong +7.  
 Intent overlap revised 2026-10-18 by owner: neighbor windows for score and deal-breakers. Discover and token rules are unchanged. A further change to weights, boosts, or inputs requires a new Gate.
