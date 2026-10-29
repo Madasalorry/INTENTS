@@ -176,7 +176,7 @@ npm run db:migrate   # with DATABASE_URL pointing at the test database (T1–T3 
 TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
 ```
 
-Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` folder this export does not include (brand-check, with-app-env, og hand-over). One (migration-plan "auth schema ships outside the globbed directory") expects the template's empty `migrations/` folder. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README). Their expiry, events, OODA and unmatch checks are now in `scripts/rules-behaviour.test.mjs`, which runs on in-memory PGLite and needs no database. It also covers the scheduled expiry job.
+Expect 0 failures and 9 skipped tests. The skipped ones are retired Grok App Builder template tests, marked `skip: "retired: …"` in brand-check, check-auth-invariant, with-app-env, write-atomic and migration-plan. Eight need the `.grok/` folder this export does not include. One expects the template's empty `migrations/` folder. The scripts they test are still used, so only those test cases are skipped. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README). Their expiry, events, OODA and unmatch checks are now in `scripts/rules-behaviour.test.mjs`, which runs on in-memory PGLite and needs no database. It also covers the scheduled expiry job.
 
 ---
 
