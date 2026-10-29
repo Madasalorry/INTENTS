@@ -1,0 +1,49 @@
+# AGENT.md — continue the INTENTS MVP
+
+Read the locked docs before changing code. Do not invent product rules.
+
+## Read order
+
+1. `README.md`
+2. `docs/07_GATE_Noddy_Allowance_Levels.md`
+3. `docs/14_SCORE_LOGIC.md`
+4. `docs/13_MATCH_LOGIC.md`
+5. `docs/12_COPY_RULES.md`
+6. `docs/09_EVENT_ANALYTICS_SCHEMA.md`
+7. `docs/11_MVP_FEATURE_CHECKLIST.md`
+
+## Hard constraints
+
+- 10 tokens a day. Costs are 1 / 3 / 5. The recipient sees a badge, never the cost.
+- One interest per profile until expiry. A second pending interest is `409` and does not spend.
+- Discover sorts by compatibility only. Inbox boost is +0 / +5 / +7, not an older +0 / +2 / +4.
+- Profile intents are `relationship`, `dating`, `drinks`, `not_sure`, `explore`, `nsa`.
+- Same intent +20. One step +14. Two steps +7. Working it out +10. Farther is 0.
+- A deal-breaker is off by default. If set, it keeps that intent and its neighbors, both ways.
+- Match is mutual. No refund on match, dismiss, block, report, or unmatch.
+- Expiry refunds the original cost once. `daily_spend` does not change.
+- Do not add paid packs, revoke-to-upgrade, or stake-gated photos or bios.
+- Do not show compatibility scores.
+
+## Where the rules live in code
+
+- `src/lib/intents-allocate.ts` — costs, badges, boosts, spend, expiry
+- `src/lib/intents-profile.ts` — intent labels and neighbor windows
+- `src/lib/intents-score.ts` — compatibility and inbox key
+- `src/lib/intents.functions.ts` — server functions the UI calls
+- `src/routes/index.tsx` — Discover, Inbox, Chat, You (Edit / Preview)
+- `migrations/` — schema, including `0010_variant.sql` and `0012_intent_levels.sql`
+
+## Suggested next tickets
+
+1. Move photo files off the app disk to object storage. Keep the `/uploads/...` paths the UI already stores.
+2. Run `expireDue` on a schedule, not only when a list or send path is hit.
+3. Leave `events.variant` null until an A/B test is designed. Do not change weights inside the test.
+
+## How to check your work
+
+- A second interest on the same pending pair returns 409 and does not spend.
+- Inbox JSON has a badge and does not contain cost or balance.
+- Reciprocate creates one match. Tokens stay spent.
+- A Serious Relationship deal-breaker still shows Dating, and hides Short-term or FWB.
+- Block, report, and flag do not notify the other person and do not refund.

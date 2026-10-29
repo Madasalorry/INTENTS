@@ -1,0 +1,191 @@
+# INTENTS PHASE 2 — AI Handover Package
+
+**Project**: INTENTS — scarcity-based dating MVP  
+**Repo folder**: `INTENTS PHASE 2/`  
+**Status**: Epic 1 integrity + Epic 2 Phase 1 (A–E) implemented and behaviourally tested. Full frontend + backend rules live in this tree.  
+**Audience**: Any AI agent or human continuing the work. Do **not** invent product rules. Locked docs win.
+
+---
+
+## What this is
+
+INTENTS is a dating product where **intent is a signal, never an entitlement**.
+
+- Users get a hard daily token allowance (10).
+- Sending interest costs 1 / 3 / 5 tokens depending on level.
+- Recipient sees only a badge (“Interested” / “Highly interested” / “Strong interest”), never the cost or remaining balance.
+- Discover is sorted by compatibility only. Inbox gets a boost by level.
+- Match is mutual only. No refunds on match, dismiss, block, report, or unmatch.
+- Expiry (7 days) refunds the original cost once; `daily_spend` is unchanged.
+
+This folder contains the complete source needed for another model to pick up, understand the locked rules, and continue without breaking economics or safety invariants.
+
+---
+
+## Read order (mandatory)
+
+1. This `README.md`
+2. `AGENT.md` (next-step guidance + hard constraints)
+3. `docs/07_GATE_Noddy_Allowance_Levels.md` — token economics
+4. `docs/14_SCORE_LOGIC.md` — compatibility & intent overlap
+5. `docs/13_MATCH_LOGIC.md`
+6. `docs/12_COPY_RULES.md`
+7. `docs/09_EVENT_ANALYTICS_SCHEMA.md`
+8. `docs/11_MVP_FEATURE_CHECKLIST.md`
+9. `docs/EPIC2_NOTES.md` — carry-forward notes from QA
+10. `TOKEN_ECONOMICS.md` (short summary)
+
+---
+
+## Locked rules (do not change without explicit product decision)
+
+| Rule | Value |
+|------|--------|
+| Daily allowance | 10 tokens. Hard reset. No rollover. |
+| Daily spend cap | 10 (even after refunds) |
+| Levels / costs | Standard 1 · High 3 · Strong 5 |
+| Badges | Interested · Highly interested · Strong interest |
+| One interest per profile | Until expiry. Second attempt → 409, no spend |
+| Discover | Compatibility only. Closed until viewer has ≥1 photo |
+| Inbox | Compatibility, then boost (+0 / +5 / +7), then newest |
+| Profile intents | relationship, dating, drinks, not_sure, explore, nsa |
+| Intent overlap | Same +20, neighbor +14, two steps +7, Working it out +10 |
+| Deal-breaker | Off by default. If set, keeps that intent + neighbors (both ways) |
+| Match | Mutual only. Any level mix. Tokens stay spent. |
+| Expiry | 7 days. Refund original cost once. `daily_spend` unchanged |
+| Recipient payload | Badge only. Never cost, balance, or score |
+| Block / report / flag | No notice to the other person. No refund. |
+
+---
+
+## Tech stack & dependencies
+
+### Runtime
+- **Frontend / full-stack**: TanStack Start + React 19 + Vite 8
+- **Styling**: Tailwind CSS 4 + Radix UI primitives
+- **Auth**: `better-auth` (~1.6.30)
+- **Validation**: Zod 4
+- **State**: Zustand + TanStack Query
+
+### Database
+- **Default / local**: `@electric-sql/pglite` (embedded Postgres in WASM) — zero-config
+- **Production / configured**: Postgres via `DATABASE_URL` (Neon or any Postgres).  
+  Code path: `src/lib/db.ts` — automatically switches on presence of `DATABASE_URL`.
+- **ORM / query**: Minimal custom SQL surface + Kysely types where used. Migrations are raw SQL under `migrations/`.
+- **Migration runner**: `scripts/migrate.mjs` (script-only; do not run ad-hoc SQL)
+
+### Key external / service dependencies
+- **None required for local run**.  
+  - No third-party dating APIs.  
+  - No payment processors (paid packs are explicitly out of scope).  
+  - Photos are currently written to `public/uploads` (local disk). Object storage is a known next item.  
+  - Analytics events are emit-only (schema locked in `docs/09_EVENT_ANALYTICS_SCHEMA.md`); no external analytics SaaS wired.
+- **Optional**: Set `DATABASE_URL` for real Postgres. Auth can be configured further via better-auth env vars if needed.
+
+### Notable packages (from `package.json`)
+- `@tanstack/react-start`, `@tanstack/react-router`, `@tanstack/react-query`
+- `better-auth`, `jose`
+- `@electric-sql/pglite`, `pg`, `kysely`
+- `zod`, `react-hook-form`
+- Full Radix set + `lucide-react`, `tailwindcss`, `recharts`, etc.
+
+See `package.json` for exact versions. Run `npm install` then `npm run dev`.
+
+---
+
+## Layout
+
+```
+INTENTS PHASE 2/
+├── README.md                 ← this file
+├── AGENT.md                  ← agent next steps + hard constraints
+├── AGENTS.md                 ← longer agent notes
+├── TOKEN_ECONOMICS.md
+├── package.json / package-lock.json
+├── docs/                     ← locked product rules (do not edit lightly)
+├── migrations/               ← SQL schema (0001–0012 + auth)
+├── scripts/                  ← migrate + many verify-*.mjs rule checkers
+├── src/
+│   ├── lib/                  ← core business rules
+│   │   ├── intents-allocate.ts   ← tokens, badges, boosts, spend, expiry
+│   │   ├── intents-score.ts      ← compatibility (internal only)
+│   │   ├── intents-profile.ts    ← intent labels + neighbor windows
+│   │   ├── intents.functions.ts  ← server functions UI calls
+│   │   └── db.ts                 ← PGLite vs Neon switch
+│   └── routes/               ← Discover, Inbox, Chat, You, API routes
+├── public/                   ← static + uploads (photos)
+└── server/                   ← middleware (PWA etc.)
+```
+
+---
+
+## How to run
+
+```bash
+cd "INTENTS PHASE 2"
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:8080/`.  
+With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Postgres.
+
+### Useful checks
+
+```bash
+npm run typecheck
+npm test
+node --experimental-strip-types scripts/verify-one-interest.mjs
+node --experimental-strip-types scripts/verify-intent-overlap.mjs
+node --experimental-strip-types scripts/verify-launch.mjs
+# ... many more verify-*.mjs scripts exist for individual rules
+```
+
+---
+
+## What is done (as of Phase 2 sync)
+
+- Auth + onboarding (token-rule ack, age 18+, photo required before Discover)
+- Profile (Edit / Preview), up to 6 photos (data-URL / file storage)
+- Token allocation with one-interest-per-pair rule (409 on second)
+- Discover (compatibility-first), Inbox (compatibility + boost)
+- Mutual match, chat (messages only on active match), unmatch
+- Hard filters (age, distance, intent deal-breaker, block, dismiss, incomplete)
+- Safety: block (hides both ways, no notice, no refund), report, message flag
+- Expiry refund path
+- Events + OODA metrics (emit-only)
+- Intent overlap scoring + deal-breaker neighbor logic
+- Epic 2 Phase 1: UTC `day_key`, atomic token deduction in transaction, singleton db, Zod on POST /interests, migrations via script only
+
+---
+
+## Known not-done / next tickets (from AGENT.md)
+
+1. Move photo files from local disk (`public/uploads`) to object storage (keep the `/uploads/...` paths the UI already stores).
+2. Run `expireDue` on a real schedule, not only when a list or send path is hit.
+3. Leave `events.variant` null until an A/B test is designed. Do not change weights inside the test.
+4. Paid packs, stake-gated reveals, and public scores stay out.
+
+---
+
+## Migration notes for another AI
+
+- All product numbers and behaviours are locked in the docs + the `src/lib/intents-*.ts` files. Prefer those over comments.
+- Tests live in `scripts/*.test.mjs` and some `src/**/*.test.ts`. Behavioural epic2 tests expect `TEST_DATABASE_URL` containing the string “test”.
+- Do not add client-supplied `senderId` on interest POST (Zod enforces this).
+- Reciprocate spends tokens; there is no refund on match.
+- Compatibility score is internal only — never send it to the client.
+
+---
+
+## Failures / known issues at sync time
+
+- Photos are still local-disk only (object storage not implemented).
+- Expiry is opportunistic (called on list/send paths), not cron-driven.
+- Existing GitHub root contains older Sprint-1 backend files and zips; this folder is the current complete Phase 2 snapshot.
+- Binary assets (sample images, icons) are present in `public/` but not critical for rule understanding.
+
+---
+
+**Last sync**: 2026-10-29  
+**Source**: Local `INTENTS_REPO` + locked docs from project memory / artifacts.
