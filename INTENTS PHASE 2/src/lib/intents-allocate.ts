@@ -120,13 +120,18 @@ export async function allocateInterest(
   );
   if (pending.length > 0) return { ok: false, code: 409, error: "active_interest_exists" };
 
-  const closed = await sql.query(
-    `select id from matches
-     where active = false
-       and ((user_a_id = $1 and user_b_id = $2) or (user_a_id = $2 and user_b_id = $1))`,
+  // One match per pair, ever (migration 0013). A matched pair has no pending
+  // interest left, so without this check a fresh interest + reciprocate would
+  // try to create a second match.
+  const matched = await sql.query(
+    `select active from matches
+     where (user_a_id = $1 and user_b_id = $2) or (user_a_id = $2 and user_b_id = $1)`,
     [senderId, recipientId],
   );
-  if (closed.length > 0) return { ok: false, code: 409, error: "unmatched_pair" };
+  if (matched.some((row) => row.active === false)) {
+    return { ok: false, code: 409, error: "unmatched_pair" };
+  }
+  if (matched.length > 0) return { ok: false, code: 409, error: "already_matched" };
 
   const today = dayKey(now);
   const cost = LEVEL_COST[levelRaw];

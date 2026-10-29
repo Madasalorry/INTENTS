@@ -14,6 +14,8 @@ Locked rules come from `INTENTS PHASE 2/docs/` and `src/lib/intents-*.ts`. Don't
 - Intents: `relationship`, `dating`, `drinks`, `not_sure`, `explore`, `nsa`. Same +20, one step +14, two steps +7, `not_sure` +10, farther 0.
 - A deal-breaker is off by default. When set, it keeps that intent and its neighbours, in both directions.
 - Matches are mutual only. No refund on match, dismiss, block, report or unmatch.
+- One match per pair, ever, even after unmatch (DB index `matches_one_per_pair`). Each interest's cost must equal its level's cost (`interests_level_cost_check`).
+- Profile ids are not UUIDs (better-auth ids, gate `sub`, `sample-*`). Validate them with the `profileId` check in `intents.functions.ts`.
 - Expiry after 7 days refunds the original cost once. `daily_spend` is unchanged.
 - Block, report and flag never notify the other person.
 - Never show compatibility scores. No paid packs, revoke-to-upgrade, or stake-gated photos or bios.
@@ -22,4 +24,4 @@ Locked rules come from `INTENTS PHASE 2/docs/` and `src/lib/intents-*.ts`. Don't
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 
 ## Checks
-Run from `INTENTS PHASE 2/`: `npm run typecheck`, `npm test`, and `node --experimental-strip-types scripts/verify-<rule>.mjs` for the rule you touched. Migrations go through `scripts/migrate.mjs` only.
+Run from `INTENTS PHASE 2/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Nine Grok-template test failures are expected (see the Phase 2 README). Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.

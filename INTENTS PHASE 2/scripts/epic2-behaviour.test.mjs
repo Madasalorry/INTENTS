@@ -262,3 +262,110 @@ test("T6 migrations are idempotent and create token_accounts + interests", async
     await pool.end();
   }
 });
+
+// QA follow-up tests (migration 0013). Each applies migrations itself so it
+// does not depend on T6 having run first.
+async function migrateTestDb(url) {
+  await execFileAsync("node", [join(REPO, "scripts", "migrate.mjs")], {
+    env: { ...process.env, DATABASE_URL: url },
+    cwd: REPO,
+  });
+}
+
+async function cleanupMatches(sql, ids) {
+  await sql.query(`delete from matches where user_a_id = any($1) or user_b_id = any($1)`, [ids]);
+}
+
+test("T7 interest cost must match its level (1 / 3 / 5)", async () => {
+  const url = assertTestDb();
+  await migrateTestDb(url);
+  const pool = new pg.Pool({ connectionString: url, max: 2 });
+  const sql = makeSql(pool);
+  const sender = crypto.randomUUID();
+  const rec = crypto.randomUUID();
+  const ids = [sender, rec];
+  const insert = (level, cost) =>
+    sql.query(
+      `insert into interests (id, sender_id, recipient_id, level, cost, status, expires_at)
+       values ($1, $2, $3, $4, $5, 'expired', now())`,
+      [crypto.randomUUID(), sender, rec, level, cost],
+    );
+  try {
+    await seedUser(sql, sender, 10);
+    await seedUser(sql, rec, 10);
+    await assert.rejects(insert("standard", 5), { code: "23514" });
+    await assert.rejects(insert("strong", 3), { code: "23514" });
+    await insert("standard", 1);
+    await insert("high", 3);
+    await insert("strong", 5);
+  } finally {
+    await cleanup(sql, ids);
+    await pool.end();
+  }
+});
+
+test("T8 one match per pair, in either order, even after unmatch", async () => {
+  const url = assertTestDb();
+  await migrateTestDb(url);
+  const pool = new pg.Pool({ connectionString: url, max: 2 });
+  const sql = makeSql(pool);
+  const a = crypto.randomUUID();
+  const b = crypto.randomUUID();
+  const ids = [a, b];
+  const insert = (x, y, conflict = "") =>
+    sql.query(
+      `insert into matches (id, user_a_id, user_b_id, level_a, level_b)
+       values ($1, $2, $3, 'standard', 'standard') ${conflict} returning id`,
+      [`match-${crypto.randomUUID()}`, x, y],
+    );
+  try {
+    await insert(a, b);
+    await assert.rejects(insert(a, b), { code: "23505" });
+    await assert.rejects(insert(b, a), { code: "23505" });
+    await sql.query(`update matches set active = false where user_a_id = $1`, [a]);
+    await assert.rejects(insert(b, a), { code: "23505" });
+    // reciprocate relies on this: a clash inserts nothing instead of throwing.
+    assert.deepEqual(await insert(b, a, "on conflict do nothing"), []);
+  } finally {
+    await cleanupMatches(sql, ids);
+    await pool.end();
+  }
+});
+
+test("T9 no new interest to a matched or unmatched pair: 409, no spend", async () => {
+  const url = assertTestDb();
+  await migrateTestDb(url);
+  const { allocateInterest } = await loadAllocate();
+  const pool = new pg.Pool({ connectionString: url, max: 2 });
+  const sql = makeSql(pool);
+  const a = crypto.randomUUID();
+  const b = crypto.randomUUID();
+  const ids = [a, b];
+  try {
+    await seedUser(sql, a, 10);
+    await seedUser(sql, b, 10);
+    await sql.query(
+      `insert into matches (id, user_a_id, user_b_id, level_a, level_b)
+       values ($1, $2, $3, 'standard', 'high')`,
+      [`match-${crypto.randomUUID()}`, b, a],
+    );
+    const active = await allocateInterest(sql, a, b, "standard");
+    assert.equal(active.ok, false);
+    assert.equal(active.code, 409);
+    assert.equal(active.error, "already_matched");
+
+    await sql.query(`update matches set active = false where user_a_id = $1`, [b]);
+    const closed = await allocateInterest(sql, b, a, "standard");
+    assert.equal(closed.code, 409);
+    assert.equal(closed.error, "unmatched_pair");
+
+    const bal = await sql.query(`select user_id, balance from token_accounts where user_id = any($1)`, [ids]);
+    assert.deepEqual(bal.map((r) => Number(r.balance)), [10, 10]);
+    const rows = await sql.query(`select id from interests where sender_id = any($1)`, [ids]);
+    assert.equal(rows.length, 0);
+  } finally {
+    await cleanupMatches(sql, ids);
+    await cleanup(sql, ids);
+    await pool.end();
+  }
+});

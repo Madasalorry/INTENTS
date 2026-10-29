@@ -113,7 +113,7 @@ INTENTS PHASE 2/
 ├── TOKEN_ECONOMICS.md
 ├── package.json              ← no lockfile committed yet
 ├── docs/                     ← locked product rules (do not edit lightly)
-├── migrations/               ← SQL schema (0001–0012 + auth)
+├── migrations/               ← SQL schema (0001–0013 + auth)
 ├── scripts/                  ← migrate + many verify-*.mjs rule checkers
 ├── src/
 │   ├── lib/                  ← core business rules
@@ -144,12 +144,19 @@ With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Post
 
 ```bash
 npm run typecheck
-npm test
-node --experimental-strip-types scripts/verify-one-interest.mjs
+npm test   # see note below about TEST_DATABASE_URL
 node --experimental-strip-types scripts/verify-intent-overlap.mjs
-node --experimental-strip-types scripts/verify-launch.mjs
-# ... many more verify-*.mjs scripts exist for individual rules
+# ... other scripts/verify-*.mjs check individual rules
 ```
+
+The token, match and migration tests (`scripts/epic2-behaviour.test.mjs`, T1–T9) need a throwaway Postgres whose database name contains `test`. Without it they fail with "TEST_DATABASE_URL is unset":
+
+```bash
+npm run db:migrate   # with DATABASE_URL pointing at the test database (T1–T3 expect the tables to exist)
+TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
+```
+
+Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` folder this export does not include (brand-check, with-app-env, og hand-over). One (migration-plan "auth schema ships outside the globbed directory") expects the template's empty `migrations/` folder. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README).
 
 ---
 
@@ -166,6 +173,7 @@ node --experimental-strip-types scripts/verify-launch.mjs
 - Events + OODA metrics (emit-only)
 - Intent overlap scoring + deal-breaker neighbor logic
 - Epic 2 Phase 1: UTC `day_key`, atomic token deduction in transaction, singleton db, Zod on POST /interests, migrations via script only
+- QA follow-up (migration 0013): interest cost must match its level; one match per pair, ever (a new interest to a matched pair returns `409 already_matched`); profile ids checked by shape, not as UUIDs, in view/pass profile. Details in `docs/EPIC2_NOTES.md`.
 
 ---
 

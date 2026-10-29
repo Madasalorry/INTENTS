@@ -20,6 +20,10 @@ import {
   type InterestLevel,
 } from "@/lib/intents-allocate";
 
+// Profile ids are better-auth / gate ids or seeded `sample-*` ids, not UUIDs.
+// Bound the shape (printable, no spaces, ≤128); the profile lookup decides the rest.
+const profileId = z.string().regex(/^[\x21-\x7e]{1,128}$/);
+
 type ProfileInput = {
   displayName: string;
   age: number;
@@ -222,7 +226,7 @@ export const getPerson = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((userId: string) => userId)
   .handler(async ({ context, data: userId }) => {
-    if (!z.string().uuid().safeParse(userId).success || userId === context.userId) {
+    if (!profileId.safeParse(userId).success || userId === context.userId) {
       return { ok: false as const, error: "hidden" };
     }
     const sql = await getSql();
@@ -297,8 +301,15 @@ export const passPerson = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { userId: string }) => input)
   .handler(async ({ context, data }) => {
-    if (!data.userId || data.userId === context.userId) return { ok: false as const, error: "hidden" };
+    if (!profileId.safeParse(data.userId).success || data.userId === context.userId) {
+      return { ok: false as const, error: "hidden" };
+    }
     const sql = await getSql();
+    // passes.passed_id references profiles: an unknown id is "hidden", not a 500.
+    const person = await sql<{ user_id: string }>`
+      select user_id from profiles where user_id = ${data.userId}
+    `;
+    if (!person[0]) return { ok: false as const, error: "hidden" };
     await sql`
       insert into passes (user_id, passed_id) values (${context.userId}, ${data.userId})
       on conflict do nothing
@@ -703,11 +714,24 @@ export const reciprocate = createServerFn({ method: "POST" })
       update interests set status = 'matched', updated_at = now()
       where id = ${row.id} or id = ${back.interest_id}
     `;
-    const matchId = `match-${crypto.randomUUID()}`;
-    await sql`
+    // matches_one_per_pair (migration 0013) allows one match per pair. A
+    // concurrent reciprocate (double tap) can still get here second: keep the
+    // existing match rather than failing after the tokens are spent.
+    const created = await sql<{ id: string }>`
       insert into matches (id, user_a_id, user_b_id, level_a, level_b)
-      values (${matchId}, ${row.sender_id}, ${context.userId}, ${row.level}, ${data.level})
+      values (${`match-${crypto.randomUUID()}`}, ${row.sender_id}, ${context.userId}, ${row.level}, ${data.level})
+      on conflict do nothing
+      returning id
     `;
+    if (!created[0]) {
+      const existing = await sql<{ id: string }>`
+        select id from matches
+        where (user_a_id = ${row.sender_id} and user_b_id = ${context.userId})
+           or (user_a_id = ${context.userId} and user_b_id = ${row.sender_id})
+      `;
+      return { ok: true as const, match_id: existing[0].id, refunded: false };
+    }
+    const matchId = created[0].id;
     const query = sql.query.bind(sql);
     await record(query, "interest_reciprocated", {
       recipient_id: context.userId,
