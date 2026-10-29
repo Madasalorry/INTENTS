@@ -36,3 +36,11 @@ Open items from the 2026-10-19 QA report, fixed in `migrations/0013_interest_cos
 - 0013 refuses to apply, and rolls back, if existing rows already break either rule. Fix the data first; the migration never rewrites it.
 - Tests: `scripts/epic2-behaviour.test.mjs` T7 (cost/level), T8 (one match per pair, either order, after unmatch, `on conflict` returns nothing), T9 (`already_matched` / `unmatched_pair`, no spend).
 - Retired: seven `scripts/verify-*.mjs` written against the pre-Epic-2 `allocateInterest` signature or the old intent names. They are now in `archive/retired-scripts/`, with a README listing what they covered.
+
+## Scheduled expiry (2026-10-29)
+
+- [x] AGENT.md ticket 2. `vercel.json` cron `0 3 * * *` (daily, 03:00 UTC) calls `GET /api/cron/expire`, which runs `runExpiryJob` in `src/lib/intents-cron.ts` (it wraps `expireDue`). Expiry on list/send paths is unchanged.
+- The job requires `CRON_SECRET`. If it's unset, the route returns 503 and does nothing; a missing or wrong bearer returns 401. It is never open.
+- Daily because Vercel Hobby allows only daily crons, and anything more frequent fails the deploy. On Pro, `0 * * * *` (hourly) is fine.
+- Tests in `scripts/rules-behaviour.test.mjs`: secret unset, wrong or missing auth, two overlapping runs (each interest refunded once), and a re-run that does nothing. PGLite serialises queries, so the overlap test cannot prove row-level locking. On Postgres, `UPDATE … WHERE status = 'pending' RETURNING` claims each row once.
+- The retired verify-expiry, events, OODA and unmatch checks are ported to the same file.
