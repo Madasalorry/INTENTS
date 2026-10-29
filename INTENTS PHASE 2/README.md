@@ -22,6 +22,21 @@ This folder contains the complete source needed for another model to pick up, un
 
 ---
 
+## Note on older files at repo root
+
+The repository root still contains older Sprint-1 backend files, quick-start docs, the Mechanics & Economy Workbook, and several handover zips.  
+
+**These are historical.**  
+
+- Do not treat them as current product rules.  
+- The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files).  
+- The workbook and early quick-starts are useful for context and decision provenance, but later Gate decisions override them.  
+- Zips are previous export snapshots.  
+
+Prefer this `INTENTS PHASE 2/` tree for any new work or AI handover.
+
+---
+
 ## Read order (mandatory)
 
 1. This `README.md`
@@ -182,7 +197,7 @@ node --experimental-strip-types scripts/verify-launch.mjs
 
 - Photos are still local-disk only (object storage not implemented).
 - Expiry is opportunistic (called on list/send paths), not cron-driven.
-- Existing GitHub root contains older Sprint-1 backend files and zips; this folder is the current complete Phase 2 snapshot.
+- Older Sprint-1 files and zips remain at the repository root (see note above). This folder is the current complete Phase 2 snapshot.
 - Binary assets (sample images, icons) are present in `public/` but not critical for rule understanding.
 
 ---
