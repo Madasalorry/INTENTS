@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-All live work is in `INTENTS PHASE 2/`. `archive/` is history only: don't edit it or take rules from it.
+All live work is in `app/`. `archive/` is history only: don't edit it or take rules from it.
 
-Locked rules come from `INTENTS PHASE 2/docs/` and `src/lib/intents-*.ts`. Don't invent or change product rules without an explicit product decision. Read the specific doc only when a task touches that area:
+Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or change product rules without an explicit product decision. Read the specific doc only when a task touches that area:
 `07_GATE` (tokens) · `14_SCORE_LOGIC` · `13_MATCH_LOGIC` · `12_COPY_RULES` · `09_EVENT_ANALYTICS_SCHEMA` · `11_MVP_FEATURE_CHECKLIST` · `EPIC2_NOTES`.
 
 ## Fixed rules
@@ -24,4 +24,4 @@ Locked rules come from `INTENTS PHASE 2/docs/` and `src/lib/intents-*.ts`. Don't
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 
 ## Checks
-Run from `INTENTS PHASE 2/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Nine Grok-template test failures are expected (see the Phase 2 README). Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.
+Run from `app/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Nine Grok-template test failures are expected (see `app/README.md`). Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.

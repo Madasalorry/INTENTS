@@ -1,7 +1,7 @@
-# INTENTS PHASE 2 — AI Handover Package
+# INTENTS — Phase 2 app (AI Handover Package)
 
 **Project**: INTENTS — scarcity-based dating MVP  
-**Repo folder**: `INTENTS PHASE 2/`  
+**Repo folder**: `app/` (renamed from `INTENTS PHASE 2/` on 2026-10-29)  
 **Status**: Epic 1 integrity + Epic 2 Phase 1 (A–E) implemented and behaviourally tested. Full frontend + backend rules live in this tree.  
 **Audience**: Any AI agent or human continuing the work. Do **not** invent product rules. Locked docs win.
 
@@ -28,7 +28,7 @@ Sprint-1 backend files, quick-start docs and earlier handover zips now live in `
 
 **These are historical.** Do not treat them as current product rules. The locked rules live in this folder (`docs/`, `AGENT.md`, and the `src/lib/intents-*.ts` files). The workbook and early quick-starts are useful for decision provenance, but later Gate decisions override them.
 
-Prefer this `INTENTS PHASE 2/` tree for any new work or AI handover.
+Prefer this `app/` tree for any new work or AI handover.
 
 ---
 
@@ -106,7 +106,7 @@ See `package.json` for exact versions. Run `npm install` then `npm run dev`.
 ## Layout
 
 ```
-INTENTS PHASE 2/
+app/
 ├── README.md                 ← this file
 ├── AGENT.md                  ← agent next steps + hard constraints
 ├── AGENTS.md                 ← longer agent notes
@@ -132,7 +132,7 @@ INTENTS PHASE 2/
 ## How to run
 
 ```bash
-cd "INTENTS PHASE 2"
+cd app
 npm install
 npm run dev
 ```

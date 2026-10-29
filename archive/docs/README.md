@@ -1,6 +1,6 @@
 # archive/docs
 
-Historical notes. Locked rules in `INTENTS PHASE 2/docs/` override everything here.
+Historical notes. Locked rules in `app/docs/` override everything here.
 
 Moved to the owner's Google Drive (folder "INTENTS", private):
 - Mechanics & Economy Workbook v1.0 — https://docs.google.com/document/d/1480Cz9fwGRVjsfwD7kdlim-30yFyinRxUI7Fj8foOfM/edit
