@@ -10,3 +10,12 @@ cd app
 npm install
 npm run dev
 ```
+
+## Before deployment (Vercel)
+
+Not done yet. Complete these before the first Vercel deploy:
+
+- [ ] Set **`CRON_SECRET`** in the Vercel project's environment variables. Use a long random value, e.g. from `openssl rand -hex 32`. Without it, the daily expiry job (`/api/cron/expire`, 03:00 UTC) returns 503 and refunds only happen on list/send paths.
+- [ ] Set **`DATABASE_URL`** to a real Postgres (e.g. Neon). Without it, the app falls back to the embedded PGLite database, which won't keep data on Vercel. Run `npm run db:migrate` against it, through migration 0014.
+- [ ] The cron schedule is daily because the Vercel Hobby plan allows nothing more frequent. On Pro you can make it hourly in `app/vercel.json`.
+- [ ] Before a public launch: move photos from Postgres to object storage and restrict them to signed-in users (see `app/README.md`, "Photo storage (MVP)").

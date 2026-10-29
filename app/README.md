@@ -88,7 +88,7 @@ Prefer this `app/` tree for any new work or AI handover.
 - **None required for local run**.  
   - No third-party dating APIs.  
   - No payment processors (paid packs are explicitly out of scope).  
-  - Photos are currently written to `public/uploads` (local disk). Object storage is a known next item.  
+  - Photos are stored in Postgres (`photo_files`, migration 0014) and served from `/photos/<id>.<ext>`. This is a temporary MVP setup; see "Photo storage" below.  
   - Analytics events are emit-only (schema locked in `docs/09_EVENT_ANALYTICS_SCHEMA.md`); no external analytics SaaS wired.
 - **Optional**: Set `DATABASE_URL` for real Postgres. Auth can be configured further via better-auth env vars if needed.
 
@@ -140,6 +140,17 @@ npm run dev
 Open `http://127.0.0.1:8080/`.  
 With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Postgres.
 
+### Photo storage (MVP)
+
+Vercel does not keep files the app writes, so uploads are stored in Postgres:
+
+- **Uploading:** the browser resizes each photo. `savePhotos` stores it with `storePhoto` (`src/lib/intents-photos.ts`) in `photo_files` (migration 0014) and saves the path `/photos/<id>.<ext>` in `profiles.photos`.
+- **Serving:** `src/routes/photos/$id.ts` returns the image with a long cache header and `nosniff`. Unknown ids, or a wrong extension, get 404.
+- **Limits:** jpeg/png/webp only, at most 135,000 bytes each (enforced by the database), up to 6 per profile. That is about 0.8 MB per full profile.
+- **Who can see a photo:** anyone with the link. Ids are random UUIDs, like the old `/uploads` files. Restricting photos to signed-in users is a pre-launch item.
+- **Ownership:** a profile can only keep `/photos/` paths it owns, so it cannot reuse someone else's photo. Photos removed from a profile are deleted on save.
+- `/uploads/...` paths still work for static files in `public/uploads/` (the sample profiles' `sample.svg`). New uploads no longer write to disk. Photos uploaded locally before this change are not migrated; re-upload them.
+
 ### Scheduled expiry
 
 `vercel.json` has a Vercel Cron job that calls `GET /api/cron/expire` daily at 03:00 UTC (`0 3 * * *`). The route runs `runExpiryJob` (`src/lib/intents-cron.ts`). That expires pending interests older than 7 days, refunds each original cost once, and leaves `daily_spend` unchanged.
@@ -172,7 +183,7 @@ Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` 
 ## What is done (as of Phase 2 sync)
 
 - Auth + onboarding (token-rule ack, age 18+, photo required before Discover)
-- Profile (Edit / Preview), up to 6 photos (data-URL / file storage)
+- Profile (Edit / Preview), up to 6 photos (resized in the browser, stored in Postgres)
 - Token allocation with one-interest-per-pair rule (409 on second)
 - Discover (compatibility-first), Inbox (compatibility + boost)
 - Mutual match, chat (messages only on active match), unmatch
@@ -188,7 +199,7 @@ Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` 
 
 ## Known not-done / next tickets (from AGENT.md)
 
-1. Move photo files from local disk (`public/uploads`) to object storage (keep the `/uploads/...` paths the UI already stores).
+1. Photos: done for MVP, stored in Postgres. Before launch, move them to object storage (e.g. Vercel Blob); only `storePhoto` / `loadPhoto` and the route need to change.
 2. ~~Run `expireDue` on a real schedule.~~ Done: daily Vercel Cron (see "Scheduled expiry" below).
 3. Leave `events.variant` null until an A/B test is designed. Do not change weights inside the test.
 4. Paid packs, stake-gated reveals, and public scores stay out.
@@ -208,7 +219,7 @@ Expect 9 failures from Grok App Builder template tests. Eight need the `.grok/` 
 
 ## Failures / known issues at sync time
 
-- Photos are still local-disk only (object storage not implemented).
+- Photos live in Postgres for the MVP. That is fine for testing, but too heavy for launch.
 - Expiry runs daily (03:00 UTC) via Vercel Cron and also on list/send paths. It needs `CRON_SECRET` set in Vercel, or the job returns 503 and does nothing.
 - Older Sprint-1 files and zips remain at the repository root (see note above). This folder is the current complete Phase 2 snapshot.
 - Binary assets (sample images, icons) are present in `public/` but not critical for rule understanding.

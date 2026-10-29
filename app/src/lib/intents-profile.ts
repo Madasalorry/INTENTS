@@ -113,7 +113,8 @@ export function cleanPreferences(input: Partial<Preferences>): { ok: true; data:
 }
 
 const PHOTO_PREFIX = "data:image/";
-const STORED_PHOTO = /^\/uploads\/[a-z0-9-]+\.(jpg|png|webp|svg)$/;
+// /uploads/ = static files in public/ (sample.svg); /photos/ = stored in Postgres (migration 0014).
+const STORED_PHOTO = /^\/uploads\/[a-z0-9-]+\.(jpg|png|webp|svg)$|^\/photos\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 const PHOTO_MAX = 6;
 const PHOTO_CHARS = 180000;
 

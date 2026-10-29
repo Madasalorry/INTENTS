@@ -36,7 +36,7 @@ Read the locked docs before changing code. Do not invent product rules.
 
 ## Suggested next tickets
 
-1. Move photo files off the app disk to object storage. Keep the `/uploads/...` paths the UI already stores.
+1. ~~Move photo files off the app disk.~~ Done for MVP (2026-10-29): photos are stored in Postgres (`photo_files`, migration 0014) and served at `/photos/<id>.<ext>`. Before launch, move them to object storage and restrict access to signed-in users.
 2. ~~Run `expireDue` on a schedule.~~ Done 2026-10-29: Vercel Cron calls `GET /api/cron/expire` daily at 03:00 UTC (`vercel.json`), guarded by `CRON_SECRET`. See `src/lib/intents-cron.ts`.
 3. Leave `events.variant` null until an A/B test is designed. Do not change weights inside the test.
 
