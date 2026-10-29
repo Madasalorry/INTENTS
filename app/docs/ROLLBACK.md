@@ -14,7 +14,7 @@ git push -u origin revert-prN   # then open a PR
 
 | PR | Merge commit | What it changed | Database changes | Notes |
 |---|---|---|---|---|
-| #5 Skip retired Grok template tests | the merge commit of #5 (`git log --merges -1`) | Marks 9 tests as skipped; README and CLAUDE.md wording | none | Safe to revert any time. The 9 tests will fail again. |
+| #5 Skip retired Grok template tests | `bd00582ef3ffb2bb40887c4cae11b600a571aa44` | Marks 9 tests as skipped; README and CLAUDE.md wording | none | Safe to revert any time. The 9 tests will fail again. |
 | #4 Photos in Postgres | `f5879d0a2d97c2f6b27b417097d085bbd853e205` | `photo_files`, `/photos/$id` route, `savePhotos`, pre-deploy checklist | migration **0014** | See "Database" below. Photos uploaded since then would be lost, and the restored disk storage does not work on Vercel. |
 | #3 Rename to `app/`, rule tests, daily expiry | `96271e399c792efa014b20391e18246d59d0b28b` | Folder rename, `rules-behaviour.test.mjs`, `/api/cron/expire` + `vercel.json` cron | none | Removing the cron only stops the daily sweep; expiry still runs on list/send paths. |
 | #1 Tidy, QA fixes, CLAUDE.md | `3a3e24d56130c6efeded4f0dc0962df181d145f3` | Source unpacked, archive, lockfile, migration 0013, `already_matched`, profile id check | migration **0013** | Reverting brings back the UUID check that hid every profile. |
