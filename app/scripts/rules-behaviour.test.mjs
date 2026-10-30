@@ -14,6 +14,7 @@ import { runExpiryJob } from "../src/lib/intents-cron.ts";
 import { oodaFromEvents } from "../src/lib/intents-ooda.ts";
 import { loadPhoto, ownsPhotos, pruneRemovedPhotos, storePhoto } from "../src/lib/intents-photos.ts";
 import { unmatchPair } from "../src/lib/intents-unmatch.ts";
+import { badgeWord, setCopyMode, visibleCasualStyle } from "../src/lib/intents-mode.ts";
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 const DAY = "2026-10-18";
@@ -199,4 +200,45 @@ test("photos in the database: store, serve, ownership, size limit, prune", async
   assert.ok(await loadPhoto(query, png.slice("/photos/".length)), "kept photo stays");
   await pruneRemovedPhotos(query, "a", []);
   assert.deepEqual(await query(`select id from photo_files`), []);
+});
+
+test("casual mode: only for Short-term or FWB, resets when intent changes, viewer's own badge words", async () => {
+  const { query } = await freshDb([["a", 10], ["b", 10]]);
+  const mode = async (id) => (await query(`select copy_mode, casual_style from profiles where user_id = $1`, [id]))[0];
+
+  // Database refuses casual for any other intent, or without a style.
+  await assert.rejects(query(`update profiles set copy_mode = 'casual', casual_style = 'fwb' where user_id = 'a'`), { code: "23514" });
+  await query(`update profiles set intent = 'nsa' where user_id = 'a'`);
+  await assert.rejects(query(`update profiles set copy_mode = 'casual' where user_id = 'a'`), { code: "23514" });
+
+  // setCopyMode rules.
+  assert.deepEqual(await setCopyMode(query, "b", "casual", "fwb"), { ok: false, code: 409, error: "casual_needs_short_term" });
+  assert.deepEqual(await setCopyMode(query, "nobody", "casual", "fwb"), { ok: false, code: 404, error: "incomplete" });
+  assert.equal((await setCopyMode(query, "a", "casual", "spicy")).error, "unknown_style");
+  assert.equal((await setCopyMode(query, "a", "loud", null)).error, "unknown_mode");
+  assert.deepEqual(await setCopyMode(query, "a", "casual", "fwb"), { ok: true, copy_mode: "casual", casual_style: "fwb" });
+  assert.deepEqual(await mode("a"), { copy_mode: "casual", casual_style: "fwb" });
+  assert.deepEqual(await mode("b"), { copy_mode: "standard", casual_style: null }, "refused switch changed nothing");
+
+  // Changing intent away from nsa resets to standard (same SQL as savePreferences).
+  const setIntent = (id, intent) => query(
+    `update profiles set intent = $2,
+       copy_mode = case when $2::text = 'nsa' then copy_mode else 'standard' end,
+       casual_style = case when $2::text = 'nsa' then casual_style else null end
+     where user_id = $1`, [id, intent]);
+  await setIntent("a", "nsa");
+  assert.deepEqual(await mode("a"), { copy_mode: "casual", casual_style: "fwb" }, "staying nsa keeps casual");
+  await setIntent("a", "dating");
+  assert.deepEqual(await mode("a"), { copy_mode: "standard", casual_style: null }, "leaving nsa resets");
+  await assert.rejects(query(`update profiles set intent = 'dating', copy_mode = 'casual', casual_style = 'fun' where user_id = 'b'`), { code: "23514" });
+
+  // Badge words follow the viewer; still words, never numbers.
+  assert.equal(badgeWord("high", "standard"), "Highly interested");
+  assert.equal(badgeWord("high", "casual"), "Keen");
+  for (const level of ["standard", "high", "strong"]) for (const m of ["standard", "casual"]) assert.doesNotMatch(badgeWord(level, m), /\d/);
+
+  // Casual style shows only between two casual users.
+  assert.equal(visibleCasualStyle("casual", "casual", "fwb"), "Friends with benefits");
+  assert.equal(visibleCasualStyle("standard", "casual", "fwb"), null);
+  assert.equal(visibleCasualStyle("casual", "standard", null), null);
 });

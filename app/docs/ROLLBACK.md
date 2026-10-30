@@ -24,6 +24,14 @@ git push -u origin revert-prN   # then open a PR
 Migrations have no down scripts, and `scripts/migrate.mjs` only applies new files. Reverting code does **not** change a database. To undo a migration, run the SQL below by hand inside a transaction, after taking a backup (Neon has branches and point-in-time restore).
 
 ```sql
+-- undo 0015 (casual mode; everyone returns to standard wording)
+begin;
+alter table profiles drop constraint if exists profiles_copy_mode_check;
+alter table profiles drop column if exists casual_style;
+alter table profiles drop column if exists copy_mode;
+delete from _migrations where name = '0015_copy_mode.sql';
+commit;
+
 -- undo 0014 (deletes every stored photo; profiles keep dead /photos/ paths)
 begin;
 drop table if exists photo_files;
