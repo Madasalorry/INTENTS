@@ -200,6 +200,17 @@ npm run db:migrate   # with DATABASE_URL pointing at the test database (T1–T3 
 TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
 ```
 
+### Demo profiles (demo Stage C2)
+
+`seed/demo.config.json` holds 24 demo profiles (`demo-1` to `demo-24`, `is_sample = true`) in real towns within 100 km of London. Load them into a Postgres database after migrating:
+
+```bash
+DATABASE_URL=postgres://… npm run seed:demo             # insert or update; safe to re-run
+DATABASE_URL=postgres://… npm run seed:demo -- --reset  # delete demo-* rows only
+```
+
+Reset also removes interests, matches, messages, passes, blocks and reports that involve a demo profile, including a real user's interest in one. `events` are append-only and are kept. `npm run dev` uses an in-memory database and is not seeded.
+
 Expect 0 failures and 9 skipped tests. The skipped ones are retired Grok App Builder template tests, marked `skip: "retired: …"` in brand-check, check-auth-invariant, with-app-env, write-atomic and migration-plan. Eight need the `.grok/` folder this export does not include. One expects the template's empty `migrations/` folder. The scripts they test are still used, so only those test cases are skipped. Seven older `verify-*.mjs` scripts were retired to `../archive/retired-scripts/` (see its README). Their expiry, events, OODA and unmatch checks are now in `scripts/rules-behaviour.test.mjs`, which runs on in-memory PGLite and needs no database. It also covers the scheduled expiry job.
 
 ---
