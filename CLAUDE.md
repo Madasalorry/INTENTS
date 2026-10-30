@@ -21,6 +21,9 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 - Block, report and flag never notify the other person.
 - Never show compatibility scores. No paid packs, revoke-to-upgrade, or stake-gated photos or bios.
 
+## Pinned decisions (ask before any build)
+- **Email and password sign-in (pinned 2026-10-30).** Sign-in only goes through the Grok auth broker (Google/X), which rejects any redirect outside Grok (`localhost` gets "Invalid redirect URI", and the Google page 404s in iframes). The proposed fix: turn on `emailAndPasswordEnabled` (`src/lib/auth/email-password.ts`), add a sign-up/sign-in form to `/login`, show the Grok buttons only when the broker is configured, and check that Safari keeps the session cookie on `http://localhost`. **Before starting any new build, feature or deploy work, ask the user whether to include this.** Until then, local testing runs with sign-in off: `VITE_AUTH_ENABLED=false npm run dev` (one built-in "Dev User", so two-person flows can't be tested).
+
 ## Where rules live
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 

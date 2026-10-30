@@ -140,6 +140,16 @@ npm run dev
 Open `http://127.0.0.1:8080/`.  
 With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Postgres.
 
+### Local testing without sign-in
+
+Sign-in goes through Grok's auth broker, which only works on Grok's platform: on `localhost` it fails with "Invalid redirect URI". To look around locally, start the app with sign-in off:
+
+```bash
+VITE_AUTH_ENABLED=false npm run dev
+```
+
+You're signed in as a built-in "Dev User" and land on onboarding, then Discover. There's only one user, so matching between two people can't be tested this way. Email and password sign-in is pinned as a decision in `CLAUDE.md`.
+
 ### Device preview
 
 With the app running, open **http://localhost:8080/devices.html**. It shows the live app side by side in three phone frames, at each phone's real screen size (CSS pixels):
