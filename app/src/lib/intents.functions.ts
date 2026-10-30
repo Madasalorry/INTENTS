@@ -6,9 +6,9 @@ import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
 import { record } from "@/lib/intents-events";
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
-import { cleanDetails, cleanPhotos, cleanPreferences, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
+import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
 import { compatibility, inboxKey } from "@/lib/intents-score";
-import { intentCompatible } from "@/lib/intents-profile";
+import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { unmatchPair } from "@/lib/intents-unmatch";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
@@ -31,6 +31,7 @@ type ProfileInput = {
   ageMin: number;
   ageMax: number;
   maxDistanceKm: number;
+  gender: string;
 };
 
 function asProfile(input: unknown): ProfileInput {
@@ -43,6 +44,7 @@ function asProfile(input: unknown): ProfileInput {
     ageMin: Number(row.ageMin),
     ageMax: Number(row.ageMax),
     maxDistanceKm: Number(row.maxDistanceKm),
+    gender: String(row.gender ?? ""),
   };
 }
 
@@ -79,9 +81,13 @@ export const getMe = createServerFn({ method: "GET" })
       photos: string[];
       copy_mode: string;
       casual_style: string | null;
+      gender: string | null;
+      show_me: string;
+      interests: string[];
     }>`
       select display_name, age, city, intent, bio, height_cm, kids, smoking, drinking, prompts,
-             age_min, age_max, max_distance_km, intent_dealbreaker, photos, copy_mode, casual_style
+             age_min, age_max, max_distance_km, intent_dealbreaker, photos, copy_mode, casual_style,
+             gender, show_me, interests
       from profiles where user_id = ${context.userId}
     `;
     if (!profiles[0]) return { profile: null, balance: 10 };
@@ -96,6 +102,7 @@ export const getMe = createServerFn({ method: "GET" })
         ...row,
         prompts: Array.isArray(row.prompts) ? row.prompts : [],
         photos: Array.isArray(row.photos) ? row.photos : [],
+        interests: Array.isArray(row.interests) ? row.interests : [],
       },
       balance: Number(accounts[0]?.balance ?? 10),
     };
@@ -109,15 +116,16 @@ export const saveProfile = createServerFn({ method: "POST" })
     if (!Number.isFinite(data.age) || data.age < 18) return { ok: false as const, error: "age" };
     if (!INTENTS.includes(data.intent)) return { ok: false as const, error: "intent" };
     if (data.ageMin > data.ageMax || data.maxDistanceKm <= 0) return { ok: false as const, error: "preferences" };
+    if (data.gender && !(GENDERS as readonly string[]).includes(data.gender)) return { ok: false as const, error: "gender" };
 
     const sql = await getSql();
     const existing = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
     await sql`
       insert into profiles (
-        user_id, display_name, age, city, intent, age_min, age_max, max_distance_km, is_sample
+        user_id, display_name, age, city, intent, age_min, age_max, max_distance_km, is_sample, gender
       ) values (
         ${context.userId}, ${data.displayName}, ${data.age}, ${data.city}, ${data.intent},
-        ${data.ageMin}, ${data.ageMax}, ${data.maxDistanceKm}, false
+        ${data.ageMin}, ${data.ageMax}, ${data.maxDistanceKm}, false, ${data.gender || null}
       )
       on conflict (user_id) do update set
         display_name = excluded.display_name,
@@ -129,6 +137,7 @@ export const saveProfile = createServerFn({ method: "POST" })
         age_min = excluded.age_min,
         age_max = excluded.age_max,
         max_distance_km = excluded.max_distance_km,
+        gender = coalesce(excluded.gender, profiles.gender),
         updated_at = now()
     `;
     await ensureAccount(context.userId);
@@ -172,6 +181,8 @@ export const saveDetails = createServerFn({ method: "POST" })
         smoking = ${clean.data.smoking},
         drinking = ${clean.data.drinking},
         prompts = ${JSON.stringify(clean.data.prompts)}::jsonb,
+        gender = ${clean.data.gender || null},
+        interests = ${JSON.stringify(clean.data.interests)}::jsonb,
         updated_at = now()
       where user_id = ${context.userId}
       returning user_id
@@ -196,6 +207,7 @@ export const savePreferences = createServerFn({ method: "POST" })
         copy_mode = case when ${clean.data.intent}::text = 'nsa' then copy_mode else 'standard' end,
         casual_style = case when ${clean.data.intent}::text = 'nsa' then casual_style else null end,
         intent_dealbreaker = ${clean.data.intentDealbreaker},
+        show_me = ${clean.data.showMe},
         updated_at = now()
       where user_id = ${context.userId}
       returning user_id
@@ -269,8 +281,10 @@ export const getPerson = createServerFn({ method: "GET" })
       drinking: string;
       prompts: Prompt[];
       photos: string[];
+      interests: string[];
     }>`
-      select user_id, display_name, age, city, distance_km, intent, bio, height_cm, kids, smoking, drinking, prompts, photos
+      select user_id, display_name, age, city, distance_km, intent, bio, height_cm, kids, smoking, drinking, prompts, photos,
+             interests
       from profiles where user_id = ${userId}
     `;
     const person = rows[0];
@@ -305,6 +319,7 @@ export const getPerson = createServerFn({ method: "GET" })
         height_cm: person.height_cm == null ? null : Number(person.height_cm),
         prompts: Array.isArray(person.prompts) ? person.prompts : [],
         photos: Array.isArray(person.photos) ? person.photos : [],
+        interests: Array.isArray(person.interests) ? person.interests : [],
       },
       badge: incoming[0] ? badgeWord(incoming[0].level, viewerMode) : null,
       casual_style: visibleCasualStyle(viewerMode, theirMode[0]?.copy_mode, theirMode[0]?.casual_style),
@@ -407,10 +422,16 @@ export const listDiscover = createServerFn({ method: "GET" })
       viewer_intent: string;
       viewer_deal: string | null;
       other_deal: string | null;
+      viewer_show_me: string;
+      viewer_gender: string | null;
+      other_show_me: string;
+      other_gender: string | null;
     }>`
       select p.user_id, p.display_name, p.age, p.city, p.distance_km, p.intent, p.updated_at,
              me.age_min, me.age_max, me.max_distance_km, me.intent as viewer_intent,
-             me.intent_dealbreaker as viewer_deal, p.intent_dealbreaker as other_deal
+             me.intent_dealbreaker as viewer_deal, p.intent_dealbreaker as other_deal,
+             me.show_me as viewer_show_me, me.gender as viewer_gender,
+             p.show_me as other_show_me, p.gender as other_gender
       from profiles p
       join profiles me on me.user_id = ${context.userId}
       where p.user_id <> me.user_id
@@ -454,6 +475,8 @@ export const listDiscover = createServerFn({ method: "GET" })
       `;
     const items = rows
       .filter((row) => intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal))
+      // Both ways, like age (migration 0017; owner-approved, Discover only — not the Inbox).
+      .filter((row) => genderCompatible(row.viewer_show_me, row.viewer_gender, row.other_show_me, row.other_gender))
       .map((row) => ({
         user_id: row.user_id,
         display_name: row.display_name,

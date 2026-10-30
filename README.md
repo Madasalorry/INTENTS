@@ -18,8 +18,8 @@ Then open http://localhost:8080. **No login needed:** `npm run dev` always start
 Not done yet. Complete these before the first Vercel deploy:
 
 - [ ] Set **`CRON_SECRET`** in the Vercel project's environment variables. Use a long random value, e.g. from `openssl rand -hex 32`. Without it, the daily expiry job (`/api/cron/expire`, 03:00 UTC) returns 503 and refunds only happen on list/send paths.
-- [ ] Set **`DATABASE_URL`** to a real Postgres (e.g. Neon). Without it, the app falls back to the embedded PGLite database, which won't keep data on Vercel. Run `npm run db:migrate` against it, through migration 0016.
+- [ ] Set **`DATABASE_URL`** to a real Postgres (e.g. Neon). Without it, the app falls back to the embedded PGLite database, which won't keep data on Vercel. Run `npm run db:migrate` against it, through migration 0017.
 - [ ] The cron schedule is daily because the Vercel Hobby plan allows nothing more frequent. On Pro you can make it hourly in `app/vercel.json`.
-- [ ] Know how to undo a change before deploying: see [`app/docs/ROLLBACK.md`](app/docs/ROLLBACK.md). It covers reverting each PR and the manual SQL for migrations 0013–0016.
+- [ ] Know how to undo a change before deploying: see [`app/docs/ROLLBACK.md`](app/docs/ROLLBACK.md). It covers reverting each PR and the manual SQL for migrations 0013–0017.
 - [ ] Review **"DTF"** in the casual copy. It's allowed for testing only (pinned in `CLAUDE.md`, and in the Google Doc v1.1_SandC); keep or replace it before deploying.
 - [ ] Before a public launch: move photos from Postgres to object storage and restrict them to signed-in users (see `app/README.md`, "Photo storage (MVP)").

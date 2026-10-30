@@ -102,6 +102,21 @@ export const COPY = {
     promptIncomplete: "Finish a prompt, or leave it blank.",
     checkPreferences: "Check the age range and distance.",
 
+    // Gender, "Show me" and interests (demo Stage C1; labels owner-approved F-16)
+    fieldGender: "Gender",
+    genderMan: "Man",
+    genderWoman: "Woman",
+    genderNonBinary: "Non-binary",
+    genderPreferNot: "Prefer not to say",
+    fieldShowMe: "Show me",
+    showMeEveryone: "Everyone",
+    showMeMen: "Men",
+    showMeWomen: "Women",
+    showMeNonBinary: "Non-binary people",
+    fieldInterests: "Interests. Up to 8, separated by commas.",
+    interestsLine: "Interests: {list}",
+    interestsInvalid: "Up to 8 interests, 30 characters each.",
+
     // Discover
     discoverNeedsPhoto: "Add a photo on You before you browse. One is enough.",
     discoverEmpty: "No one new right now.",
