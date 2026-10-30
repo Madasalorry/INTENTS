@@ -36,9 +36,14 @@ export function isEmailAuthPath(pathname: string): boolean {
   return pathname.endsWith("/sign-up/email") || pathname.endsWith("/sign-in/email");
 }
 
-/** The email in an email sign-up or sign-in request body; null when missing. */
+/** True for endpoints that send mail to an address in the body (reset, verify). */
+export function isEmailSendPath(pathname: string): boolean {
+  return pathname.endsWith("/request-password-reset") || pathname.endsWith("/send-verification-email");
+}
+
+/** The email in an email auth or mail-sending request body; null when missing. */
 export function requestEmail(pathname: string, body: unknown): string | null | undefined {
-  if (!isEmailAuthPath(pathname)) return undefined;
+  if (!isEmailAuthPath(pathname) && !isEmailSendPath(pathname)) return undefined;
   const email = (body as { email?: unknown } | null)?.email;
   return typeof email === "string" ? email : null;
 }
