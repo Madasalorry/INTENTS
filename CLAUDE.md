@@ -18,6 +18,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 - Profile ids are not UUIDs (better-auth ids, gate `sub`, `sample-*`). Validate them with the `profileId` check in `intents.functions.ts`.
 - Expiry after 7 days refunds the original cost once. `daily_spend` is unchanged. Runs daily at 03:00 UTC via `/api/cron/expire` (needs `CRON_SECRET`) and on list/send paths.
 - Photos (MVP) are stored in Postgres `photo_files` and served from `/photos/<id>.<ext>`. Links are public but unguessable. A profile may only keep photos it owns. Don't write uploads to disk: Vercel doesn't keep them.
+- Casual mode (migration 0015, `intents-mode.ts`) is an opt-in wording layer only for intent `nsa` ("Short-term or FWB"), with a style of `fun`, `fwb` or `consistent`. Rules, tokens and scoring are unchanged. Every update that sets `intent` must reset `copy_mode` and `casual_style` in the same statement, or the `profiles_copy_mode_check` constraint rejects it. Badge words follow the **viewer's** mode (`badgeWord`). The casual style is shown only when both people are casual.
 - Block, report and flag never notify the other person.
 - Never show compatibility scores. No paid packs, revoke-to-upgrade, or stake-gated photos or bios.
 

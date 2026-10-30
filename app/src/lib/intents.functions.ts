@@ -10,8 +10,8 @@ import { cleanDetails, cleanPhotos, cleanPreferences, INTENTS, type Preferences,
 import { compatibility, inboxKey } from "@/lib/intents-score";
 import { intentCompatible } from "@/lib/intents-profile";
 import { unmatchPair } from "@/lib/intents-unmatch";
+import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
-  LEVEL_BADGE,
   allocateInterest,
   dayKey,
   expireDue,
@@ -77,9 +77,11 @@ export const getMe = createServerFn({ method: "GET" })
       max_distance_km: number;
       intent_dealbreaker: string | null;
       photos: string[];
+      copy_mode: string;
+      casual_style: string | null;
     }>`
       select display_name, age, city, intent, bio, height_cm, kids, smoking, drinking, prompts,
-             age_min, age_max, max_distance_km, intent_dealbreaker, photos
+             age_min, age_max, max_distance_km, intent_dealbreaker, photos, copy_mode, casual_style
       from profiles where user_id = ${context.userId}
     `;
     if (!profiles[0]) return { profile: null, balance: 10 };
@@ -122,6 +124,8 @@ export const saveProfile = createServerFn({ method: "POST" })
         age = excluded.age,
         city = excluded.city,
         intent = excluded.intent,
+        copy_mode = case when excluded.intent = 'nsa' then profiles.copy_mode else 'standard' end,
+        casual_style = case when excluded.intent = 'nsa' then profiles.casual_style else null end,
         age_min = excluded.age_min,
         age_max = excluded.age_max,
         max_distance_km = excluded.max_distance_km,
@@ -189,6 +193,8 @@ export const savePreferences = createServerFn({ method: "POST" })
         age_max = ${clean.data.ageMax},
         max_distance_km = ${clean.data.maxDistanceKm},
         intent = ${clean.data.intent},
+        copy_mode = case when ${clean.data.intent}::text = 'nsa' then copy_mode else 'standard' end,
+        casual_style = case when ${clean.data.intent}::text = 'nsa' then casual_style else null end,
         intent_dealbreaker = ${clean.data.intentDealbreaker},
         updated_at = now()
       where user_id = ${context.userId}
@@ -268,6 +274,10 @@ export const getPerson = createServerFn({ method: "GET" })
       from profiles where user_id = ${userId}
     `;
     const person = rows[0];
+    const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
+    const theirMode = await sql<{ copy_mode: string; casual_style: string | null }>`
+      select copy_mode, casual_style from profiles where user_id = ${userId}
+    `;
     if (!person) return { ok: false as const, error: "hidden" };
     const incoming = await sql<{ level: InterestLevel }>`
       select level from interests
@@ -296,10 +306,20 @@ export const getPerson = createServerFn({ method: "GET" })
         prompts: Array.isArray(person.prompts) ? person.prompts : [],
         photos: Array.isArray(person.photos) ? person.photos : [],
       },
-      badge: incoming[0] ? LEVEL_BADGE[incoming[0].level] : null,
+      badge: incoming[0] ? badgeWord(incoming[0].level, viewerMode) : null,
+      casual_style: visibleCasualStyle(viewerMode, theirMode[0]?.copy_mode, theirMode[0]?.casual_style),
       interest_sent: outgoing.length > 0,
       match_id: matched[0]?.id ?? null,
     };
+  });
+
+// Casual mode opt-in (migration 0015). Only "Short-term or FWB" users may switch to casual.
+export const setMode = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: { mode: string; style?: string | null }) => input)
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    return setCopyMode(sql.query.bind(sql), context.userId, data.mode, data.style ?? null);
   });
 
 export const passPerson = createServerFn({ method: "POST" })
@@ -595,6 +615,7 @@ export const listInbox = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     await expireDue(sql.query.bind(sql));
+    const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     const rows = await sql<{
       interest_id: string;
       level: InterestLevel;
@@ -657,7 +678,7 @@ export const listInbox = createServerFn({ method: "GET" })
           age: Number(row.age),
           city: row.city,
         },
-        badge: LEVEL_BADGE[row.level],
+        badge: badgeWord(row.level, viewerMode),
         created_at: row.created_at,
         sort: inboxKey(
           compatibility(
@@ -764,6 +785,7 @@ export const listMatches = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
+    const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     const rows = await sql<{
       id: string;
       other_id: string;
@@ -793,8 +815,8 @@ export const listMatches = createServerFn({ method: "GET" })
         id: row.id,
         other_id: row.other_id,
         display_name: row.display_name,
-        my_badge: LEVEL_BADGE[row.my_level],
-        their_badge: LEVEL_BADGE[row.their_level],
+        my_badge: badgeWord(row.my_level, viewerMode),
+        their_badge: badgeWord(row.their_level, viewerMode),
       })),
     };
   });

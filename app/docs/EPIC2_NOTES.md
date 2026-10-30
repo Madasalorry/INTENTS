@@ -45,6 +45,15 @@ Open items from the 2026-10-19 QA report, fixed in `migrations/0013_interest_cos
 - Tests in `scripts/rules-behaviour.test.mjs`: secret unset, wrong or missing auth, two overlapping runs (each interest refunded once), and a re-run that does nothing. PGLite serialises queries, so the overlap test cannot prove row-level locking. On Postgres, `UPDATE … WHERE status = 'pending' RETURNING` claims each row once.
 - The retired verify-expiry, events, OODA and unmatch checks are ported to the same file.
 
+## Casual mode, core (2026-10-30)
+
+- Migration 0015 adds `profiles.copy_mode` (standard or casual) and `profiles.casual_style` (fun, fwb or consistent). The check `profiles_copy_mode_check` allows casual only with `intent = 'nsa'` and a non-null style. The test caught a NULL loophole in `IN (...)`, which is now closed.
+- `src/lib/intents-mode.ts`: `setCopyMode` (409 `casual_needs_short_term` for other intents), `badgeWord(level, viewerMode)`, `visibleCasualStyle` (only between two casual users), `viewerCopyMode`.
+- Onboarding (`saveProfile`) and `savePreferences` reset the mode in the same SQL when intent leaves `nsa`.
+- `getPerson`, `listInbox` and `listMatches` return badge words in the viewer's mode. `getPerson` adds `casual_style`, which is null unless both people are casual. Event payloads keep Standard words.
+- New server function `setMode`. There is no UI yet: the onboarding opt-in, the You-tab switch and the casual copy layer are the next PR (steps 4–6). Casual wording is still an exploration draft (`claude/explore-casual`).
+- Tests: `scripts/rules-behaviour.test.mjs`, "casual mode".
+
 ## Photo storage in Postgres (2026-10-29)
 
 - [x] AGENT.md ticket 1, MVP version. `public/uploads` writes are gone, because Vercel does not keep runtime files. Migration 0014 adds `photo_files` (`owner_id` → profiles, mime jpeg/png/webp, `bytes` 1–135000).
