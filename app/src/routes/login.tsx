@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { GROK_PROVIDERS, authClient, authEnabled, signIn } from "@/lib/auth/client";
 import { getSignInOptions } from "@/lib/auth/sign-in-options.functions";
@@ -51,17 +51,27 @@ function EmailForm() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
     const result = creating
       ? await authClient.signUp.email({ email, password, name: name || email })
       : await authClient.signIn.email({ email, password });
     setBusy(false);
     if (result.error) {
-      setError(result.error.status === 403 ? t("loginNotAllowed") : t("loginFailed"));
+      const code = (result.error as { code?: string }).code;
+      if (code === "EMAIL_NOT_VERIFIED") setNotice(t("loginNotVerified"));
+      else setError(result.error.status === 403 ? t("loginNotAllowed") : t("loginFailed"));
+      return;
+    }
+    // With verification on, sign-up returns no session: ask for the email link.
+    if (creating && !(result.data as { token?: string | null } | null)?.token) {
+      setNotice(t("loginCheckEmail"));
+      setCreating(false);
       return;
     }
     window.location.assign("/");
@@ -92,9 +102,13 @@ function EmailForm() {
         />
       </label>
       {error && <p role="alert" className="text-sm">{error}</p>}
+      {notice && <p role="status" className="text-sm">{notice}</p>}
       <button type="submit" disabled={busy} className="min-h-12 w-full rounded-full bg-accent font-semibold text-accent-ink">
         {creating ? t("loginCreate") : t("loginSignIn")}
       </button>
+      {!creating && (
+        <Link to="/forgot-password" className="block text-sm text-muted">{t("loginForgot")}</Link>
+      )}
       <button type="button" className="text-sm text-muted" onClick={() => { setCreating(!creating); setError(""); }}>
         {creating ? t("loginSwitchToSignIn") : t("loginSwitchToCreate")}
       </button>

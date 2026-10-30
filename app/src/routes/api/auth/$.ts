@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { emailAllowed, isEmailAuthPath, requestEmail } from "@/lib/auth/allowlist";
+import { emailAllowed, isEmailAuthPath, isEmailSendPath, requestEmail } from "@/lib/auth/allowlist";
 import { auth } from "@/lib/auth/server";
 
 // Demo allowlist (DEMO_ALLOWED_EMAIL): refuse email sign-up and sign-in for
@@ -7,6 +7,15 @@ import { auth } from "@/lib/auth/server";
 // session (e.g. an older one) is still refused by requireUserId.
 async function guardedPost(request: Request): Promise<Response> {
   const pathname = new URL(request.url).pathname;
+  if (isEmailSendPath(pathname)) {
+    // Reset and verification mail go only to allowed addresses. The reply is the
+    // same either way, so it does not reveal who has an account.
+    const body = await request.clone().json().catch(() => null);
+    if (!emailAllowed(requestEmail(pathname, body), process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+      return Response.json({ status: true });
+    }
+    return auth.handler(request);
+  }
   if (!isEmailAuthPath(pathname)) return auth.handler(request);
   const method = pathname.endsWith("/sign-up/email") ? "sign_up" : "sign_in";
   const body = await request.clone().json().catch(() => null);
