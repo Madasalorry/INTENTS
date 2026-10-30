@@ -24,6 +24,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 
 ## Pinned (ask before the next significant PR)
 - **Email and password sign-in (pinned 2026-10-30).** `npm run dev` runs in dev-user mode (no login), because Grok/Google/X sign-in fails outside Grok's platform. Before opening the next significant PR, ask the owner whether to include: switching on `emailAndPasswordEnabled` (`src/lib/auth/email-password.ts`), a sign-up and sign-in form on `/login`, hiding the Grok provider buttons unless the broker is configured, and checking that the session cookie works in Safari on `http://localhost`. Google, X and Apple sign-in fixes stay deferred.
+- **"DTF" in casual copy (pinned 2026-10-30, review before deployment).** The owner allows "DTF – For one night only" as a casual choice for testing only (Google Doc v1.1_SandC, section 1, choice 6). It conflicts with the casual draft's banned-words list. Before any deployment, ask the owner to keep it (and update the banned list) or replace it.
 
 ## Where rules live
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
