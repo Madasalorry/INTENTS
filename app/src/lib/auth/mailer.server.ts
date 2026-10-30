@@ -14,7 +14,7 @@ export async function sendMail(to: string, subject: string, text: string): Promi
     console.log(`[mail not configured] to=${to} subject=${subject}\n${text}`);
     return;
   }
-  const response = await fetch("https://api.resend.com/emails", {
+  const response = await fetch(process.env.RESEND_API_URL ?? "https://api.resend.com/emails", {
     method: "POST",
     headers: {
       authorization: `Bearer ${process.env.RESEND_API_KEY}`,
