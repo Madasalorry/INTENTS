@@ -194,6 +194,10 @@ export const COPY = {
     // Discover
     discoverNeedsPhoto: "Add a photo on You before you browse. One is enough.",
     discoverEmpty: "No one new right now.",
+    discoverBrowse: "Browse profiles",
+    discoverPrevious: "Previous",
+    discoverNext: "Next",
+    discoverPosition: "{n} of {total}",
 
     // Inbox
     inboxEmpty: "Your inbox is quiet.",
