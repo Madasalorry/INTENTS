@@ -218,6 +218,11 @@ test("casual mode: only for Short-term or FWB, resets when intent changes, viewe
   assert.equal((await setCopyMode(query, "a", "loud", null)).error, "unknown_mode");
   assert.deepEqual(await setCopyMode(query, "a", "casual", "fwb"), { ok: true, copy_mode: "casual", casual_style: "fwb" });
   assert.deepEqual(await mode("a"), { copy_mode: "casual", casual_style: "fwb" });
+  for (const style of ["fun", "consistent", "exploring", "chat_first", "dtf", "fwb"]) {
+    assert.equal((await setCopyMode(query, "a", "casual", style)).ok, true, `${style} allowed (0016)`);
+  }
+  await assert.rejects(query(`update profiles set casual_style = 'spicy' where user_id = 'a'`), { code: "23514" });
+  assert.equal(visibleCasualStyle("casual", "casual", "chat_first"), "Chat first");
   assert.deepEqual(await mode("b"), { copy_mode: "standard", casual_style: null }, "refused switch changed nothing");
 
   // Changing intent away from nsa resets to standard (same SQL as savePreferences).
