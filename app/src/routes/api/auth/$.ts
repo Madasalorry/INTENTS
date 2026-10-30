@@ -11,7 +11,7 @@ async function guardedPost(request: Request): Promise<Response> {
     const body = await request.clone().json().catch(() => null);
     const email = requestEmail(pathname, body);
     if (!emailAllowed(email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
-      return Response.json({ code: "NOT_ALLOWED", message: "This demo is limited to its owner." }, { status: 403 });
+      return Response.json({ code: "NOT_ALLOWED", message: "This preview is private." }, { status: 403 });
     }
   }
   return auth.handler(request);
