@@ -31,15 +31,19 @@ Intent is a signal, never an entitlement. **Flirty, never forward without consen
 | "Same time next week?" | Anything that sounds like a transaction: "you owe me", "worth my tokens" |
 | "Your pace. Your call." | Ratings: "hot or not", "10/10" |
 
-## "Looking for" (three choices)
+## "Here for" (six casual styles)
 
 | Id (proposed) | Label | One-liner shown under it |
 |---|---|---|
 | `fun` | **Short-term fun** | Something good while it lasts. |
 | `fwb` | **Friends with benefits** | Friends first. The benefits are a bonus. |
 | `consistent` | **Consistent** | The same good thing, on repeat. |
+| `exploring` | **Exploring** | Let's see how it goes. |
+| `chat_first` | **Chat first** | The simple "jerk-zapper" route. |
+| `dtf` | **DTF** | For one night only. *Testing only; pinned for review before deployment (see `CLAUDE.md`).* |
 
-*This replaces the six current intents. Matching rules (`14_SCORE_LOGIC`) would need a new 3-step spectrum, e.g. fun ↔ fwb ↔ consistent. That's a product decision.*
+*Merged from the Google Doc v1.1_SandC, section 1 (30 Oct 2026): the owner added Exploring, Chat first and DTF.*
+*As built in PR #11, casual mode doesn't replace the six intents. It's a style that only "Short-term or FWB" (`nsa`) users can choose, so matching and scoring are unchanged. The app's database currently allows only `fun`, `fwb` and `consistent`; the three new styles need **migration 0016** before the app can store them.*
 
 ## Onboarding
 
@@ -92,6 +96,20 @@ No one owes anyone anything. That's what keeps it fun.
 1. *My kind of regular…*, e.g. "A standing date, a familiar face, no fuss."
 2. *What keeps it good, week after week…*, e.g. "Respect, discretion and a good sense of humour."
 
+*The anchors below are proposed and not yet reviewed in the Google Doc.*
+
+**Exploring**
+1. *What I'm curious about…*, e.g. "Meeting people I wouldn't usually cross paths with."
+2. *How I like to take it…*, e.g. "One step at a time, with plenty of laughing."
+
+**Chat first**
+1. *Good conversation looks like…*, e.g. "Quick wit, real questions, no copy-paste openers."
+2. *What I'd want to know before meeting…*, e.g. "That you're kind, curious and who you say you are."
+
+**DTF** *(testing only)*
+1. *My idea of a great night…*, e.g. "Good chemistry, a nice drink and no plans for the morning."
+2. *How I keep it clear and respectful…*, e.g. "Upfront about what I want, and I'll always ask."
+
 **Pool for everyone:** *Green light for me is…* · *Ask me about…* · *My boundaries, briefly…* · *The first drink's on…* · *I'm surprisingly good at…*
 
 ## Profile
@@ -132,11 +150,11 @@ Don't say they ignored you or saw it. *(unchanged)*
 
 ## Words we don't use
 
-*(Everything from the locked list, plus:)* DTF, hook up, NSA, smash, pics, send nudes, body ratings, "you owe me", "worth it", "easy", "tonight only".
+*(Everything from the locked list, plus:)* DTF *(except the DTF style label, allowed for testing only and pinned for review before deployment)*, hook up, NSA, smash, pics, send nudes, body ratings, "you owe me", "worth it", "easy", "tonight only".
 
 ## Open product decisions before any build
 
-1. Replace six intents with three, and the matching spectrum that goes with that (`14_SCORE_LOGIC`, `intents-profile.ts`, a migration for existing profiles).
+1. ~~Replace six intents with three.~~ Decided in PR #11: casual is a style within "Short-term or FWB", and the intents are unchanged. Open: **migration 0016** to allow the styles `exploring`, `chat_first` and `dtf`, plus keeping or replacing the DTF label before deployment.
 2. New badge words (needs a scheduled test; currently locked).
 3. Age and safety: 18+ is already required. Add a short consent and conduct note at sign-up.
 4. App store and payment-provider rules for casual-dating apps, and UK Online Safety Act duties: check before launch.
