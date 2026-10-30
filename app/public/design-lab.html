@@ -218,25 +218,25 @@ const DEVICES = [
 const OPTIONS = {
   compat: { title: "Compatibility (profile, Discover, inbox)", choices: [
     { id: "A", name: "Hidden", desc: "Order only. Nothing shown.", verdict: "ok" },
-    { id: "B", name: "Shared intent line", desc: "“You’re both looking for: Dating”.", verdict: "ok" },
+    { id: "B", name: "Shared intent line", desc: () => `“${C().both} ${C().intents[C().viewerIntent]}”.`, verdict: "ok" },
     { id: "C", name: "In-common chips", desc: "Highlights shared facts, e.g. Non-smoker.", verdict: "ok" },
   ]},
   badge: { title: "Intent badge (profile + inbox)", choices: [
     { id: "A", name: "Word pill", desc: "Neutral pill, same look for all levels.", verdict: "ok" },
-    { id: "B", name: "Quiet line", desc: "“Sent you: Highly interested” under the name, plus a one-time helper.", verdict: "ok" },
+    { id: "B", name: "Quiet line", desc: () => `“${C().sentYou} ${C().badge.high}” under the name, plus a one-time helper.`, verdict: "ok" },
     { id: "C", name: "Tone tint", desc: "Warmer tint for higher levels; still words, no medals.", verdict: "ok" },
   ]},
   badgePlace: { title: "Badge position on profile", choices: [
     { id: "A", name: "Under the name", desc: "Secondary to photo and name.", verdict: "ok" },
     { id: "B", name: "On the photo", desc: "Overlay on the first photo.", verdict: "warn", why: "A7: risks outranking the person" },
-    { id: "C", name: "Before the actions", desc: "Just above Express interest back.", verdict: "ok" },
+    { id: "C", name: "Before the actions", desc: () => `Just above ${C().back}.`, verdict: "ok" },
   ]},
 };
 const FACTORS = [
   { id: "distance", name: "Distance", desc: "“8 km away”. Already in the app.", verdict: "ok" },
   { id: "sharedPrompts", name: "Shared prompt answers", desc: "Marks prompts you both answered.", verdict: "ok" },
   { id: "lastActive", name: "Last active", desc: "“Active this week” on profiles.", verdict: "warn", why: "Needs decision: presence signal (close to banned “Seen”, A5); privacy" },
-  { id: "avgAllocation", name: "Their average allocation", desc: "“Usually sends Highly interested”.", verdict: "bad", why: "Breaks A1 (numbers/averages) and A3 (comparison between senders)" },
+  { id: "avgAllocation", name: "Their average allocation", desc: () => `“Usually sends ${C().badge.high}”.`, verdict: "bad", why: "Breaks A1 (numbers/averages) and A3 (comparison between senders)" },
   { id: "expiresIn", name: "Expires in X days", desc: "Countdown on incoming interest.", verdict: "bad", why: "Breaks A4 (countdown / implied debt)" },
   { id: "compatPercent", name: "Match %", desc: "“82% match”.", verdict: "bad", why: "Breaks A8 (no compatibility scores)" },
 ];
@@ -331,7 +331,7 @@ function renderOptions() {
   document.getElementById("options").innerHTML = Object.entries(OPTIONS).map(([key, o]) => `
     <fieldset><legend>${o.title}</legend>${o.choices.map((c) => `
       <label class="opt"><input type="radio" name="${key}" value="${c.id}" ${state[key] === c.id ? "checked" : ""}>
-        <span><b>${c.id}. ${c.name}</b><small>${c.desc}</small></span>${verdictTag(c.verdict)}</label>`).join("")}
+        <span><b>${c.id}. ${c.name}</b><small>${typeof c.desc === "function" ? c.desc() : c.desc}</small></span>${verdictTag(c.verdict)}</label>`).join("")}
     </fieldset>`).join("") + `
     <fieldset><legend>Badge level to preview</legend>${Object.entries(C().badge).map(([id, w]) => `
       <label class="opt"><input type="radio" name="profileLevel" value="${id}" ${state.profileLevel === id ? "checked" : ""}><span>${w}</span><span></span></label>`).join("")}
@@ -344,7 +344,7 @@ document.getElementById("options").addEventListener("change", (e) => {
 function renderFactors() {
   document.getElementById("factors").innerHTML = FACTORS.map((x) => `
     <label class="opt"><input type="checkbox" data-factor="${x.id}" ${state.factors[x.id] ? "checked" : ""}>
-      <span><b>${x.name}</b><small>${x.desc}</small></span>${verdictTag(x.verdict)}</label>`).join("");
+      <span><b>${x.name}</b><small>${typeof x.desc === "function" ? x.desc() : x.desc}</small></span>${verdictTag(x.verdict)}</label>`).join("");
 }
 document.getElementById("factors").addEventListener("change", (e) => {
   state.factors[e.target.dataset.factor] = e.target.checked; save(); renderScreen(); renderRules();
