@@ -22,3 +22,10 @@ New events added for the owner-only demo (approved in `STAGE_B_PLAN.md` on branc
 - **Session end:** not an event. Calculated as the last event in a session; a session with no events for 30 minutes counts as ended.
 - **Allocation cancelled** (brief): `interest_choice_opened` with no `interest_sent` from the same user to the same profile within 30 minutes.
 - **Demo data:** demo profiles' events carry `demo-*` user ids. Reset keeps events (F-20), so the dashboard filters them out by user id where needed.
+
+## Dashboard and CSV (Stage D2)
+
+- **`/admin/analytics`**: owner-only figures (brief §6): profiles available and viewed, view-to-interest conversion, interest levels, total and cancelled allocations, allowance spent and refunded, match outcomes, Discover lists and hidden-by-reason, sign-ins and sessions. Computed in `src/lib/intents-dashboard.ts` from the whole event log.
+- **`/admin/analytics.csv`**: every event row (`id, created_at, name, user_id, props`). Cells that start with `= + - @` are prefixed with `'` so spreadsheets don't run them as formulas.
+- **Access:** `requireOwner()` (`verify.server.ts`), checked on the server. The caller must be on a non-empty `DEMO_ALLOWED_EMAIL` list, even outside demo mode; otherwise 403 (401 when signed out). Dev-user mode (`npm run dev`, no database) is allowed.
+- **"Profiles available"** = other profiles with a photo (Discover's minimum), before age, distance, intent and gender filters.

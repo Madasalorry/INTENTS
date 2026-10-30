@@ -144,6 +144,7 @@ Open `http://localhost:8080/`.
 - **Safety:** dev-user mode refuses to start if `DATABASE_URL` is set (`verify.server.ts`), so it can't touch a real database. Unset `DATABASE_URL` to use it.
 - **One user only:** fine for checking screens and layout. You can't test two-person flows such as matching until a real local sign-in exists (see the pinned item in `CLAUDE.md`).
 - **`npm run dev:auth`** starts with sign-in on, as before. `npm run check:auth` compares the dev server with the build, so run it against `dev:auth`; with `dev`, it reports the intended difference.
+- **Owner analytics (Stage D).** Signed in as the owner, open `/admin/analytics` for the figures and `/admin/analytics.csv` for every event. Definitions: `docs/demo/EVENTS.md`.
 - **Owner-only demo (Stage C3).** Email and password sign-in is on (`src/lib/auth/email-password.ts`). On a Postgres database, run:
 
   ```bash
