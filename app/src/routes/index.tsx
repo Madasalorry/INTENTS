@@ -27,8 +27,21 @@ import {
   savePhotos,
   savePreferences,
 } from "@/lib/intents.functions";
-import { intentLabel, INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
-import { t } from "@/lib/copy";
+import { GENDERS, intentLabel, INTENTS, INTENT_LABELS, SHOW_ME } from "@/lib/intents-profile";
+import { t, type CopyKey } from "@/lib/copy";
+
+const GENDER_LABEL: Record<string, CopyKey> = {
+  man: "genderMan",
+  woman: "genderWoman",
+  non_binary: "genderNonBinary",
+  prefer_not: "genderPreferNot",
+};
+const SHOW_ME_LABEL: Record<string, CopyKey> = {
+  everyone: "showMeEveryone",
+  men: "showMeMen",
+  women: "showMeWomen",
+  non_binary: "showMeNonBinary",
+};
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -145,6 +158,7 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
     ageMin: 25,
     ageMax: 40,
     maxDistanceKm: 50,
+    gender: "",
   });
   const [error, setError] = useState("");
 
@@ -178,6 +192,7 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
           />
         </label>
         <Field label={t("fieldCity")} value={form.city} onChange={(city) => setForm({ ...form, city })} />
+        <GenderSelect value={form.gender} onChange={(gender) => setForm({ ...form, gender })} />
         <label className="block text-sm text-muted">
           {t("fieldIntent")}
           <select
@@ -267,6 +282,7 @@ function PublicProfile({
   smoking,
   drinking,
   prompts,
+  interests = [],
   line,
 }: {
   name: string;
@@ -280,6 +296,7 @@ function PublicProfile({
   smoking: string;
   drinking: string;
   prompts: { question: string; answer: string }[];
+  interests?: string[];
   line?: string;
 }) {
   return (
@@ -301,6 +318,7 @@ function PublicProfile({
       <div className="space-y-3 p-5">
         {bio && <p>{bio}</p>}
         {intent && <p className="text-sm text-muted">{intentLabel(intent)}</p>}
+        {interests.length > 0 && <p className="text-sm text-muted">{t("interestsLine", { list: interests.join(" · ") })}</p>}
         <ul className="text-sm text-muted">
           {heightCm != null && <li>{t("heightCm", { n: heightCm })}</li>}
           {kids && <li>{kids}</li>}
@@ -389,6 +407,7 @@ function OtherProfile({
         smoking={person.smoking ?? ""}
         drinking={person.drinking ?? ""}
         prompts={prompts}
+        interests={person.interests}
         line={t("distanceKm", { n: person.distance_km })}
       />
       <div className="space-y-3 p-5 pt-0">
@@ -432,13 +451,15 @@ function You() {
   const [age, setAge] = useState<number | null>(null);
   const [city, setCity] = useState("");
   const [note, setNote] = useState("");
-  const [rest, setRest] = useState({ heightCm: null as number | null, kids: "", smoking: "", drinking: "", prompts: [] as { question: string; answer: string }[] });
+  const [rest, setRest] = useState({ heightCm: null as number | null, kids: "", smoking: "", drinking: "", prompts: [] as { question: string; answer: string }[], gender: "", interests: [] as string[] });
+  const [interestsText, setInterestsText] = useState("");
   const [prefs, setPrefs] = useState({
     ageMin: 25,
     ageMax: 40,
     maxDistanceKm: 50,
     intent: "dating",
     intentDealbreaker: "",
+    showMe: "everyone",
   });
   const [photos, setPhotos] = useState<string[]>([]);
   const [screen, setScreen] = useState<"edit" | "preview">("edit");
@@ -457,13 +478,17 @@ function You() {
         smoking: profile.smoking ?? "",
         drinking: profile.drinking ?? "",
         prompts: Array.isArray(profile.prompts) ? profile.prompts : [],
+        gender: profile.gender ?? "",
+        interests: Array.isArray(profile.interests) ? profile.interests : [],
       });
+      setInterestsText((Array.isArray(profile.interests) ? profile.interests : []).join(", "));
       setPrefs({
         ageMin: profile.age_min,
         ageMax: profile.age_max,
         maxDistanceKm: profile.max_distance_km,
         intent: profile.intent,
         intentDealbreaker: profile.intent_dealbreaker ?? "",
+        showMe: profile.show_me ?? "everyone",
       });
       setPhotos(Array.isArray(profile.photos) ? profile.photos : []);
     });
@@ -503,6 +528,7 @@ function You() {
             smoking={rest.smoking}
             drinking={rest.drinking}
             prompts={rest.prompts}
+            interests={rest.interests}
           />
           <p className="text-sm text-muted">{t("previewNote")}</p>
         </>
@@ -578,6 +604,7 @@ function You() {
               ))}
             </select>
           </label>
+          <GenderSelect value={rest.gender} onChange={(gender) => setRest({ ...rest, gender })} />
           <label className="block text-sm text-muted">
             {t("fieldHeight")}
             <input
@@ -607,6 +634,14 @@ function You() {
             options={["", "no", "sometimes", "yes"]}
             onChange={(drinking) => setRest({ ...rest, drinking })}
           />
+          <Field
+            label={t("fieldInterests")}
+            value={interestsText}
+            onChange={(value) => {
+              setInterestsText(value);
+              setRest({ ...rest, interests: value.split(",").map((item) => item.trim()).filter(Boolean) });
+            }}
+          />
           <div className="space-y-3">
             {[0, 1, 2].map((index) => (
               <div key={index} className="space-y-2">
@@ -625,6 +660,20 @@ function You() {
           </div>
           <h3 className="font-display text-2xl">{t("whoYouSeeTitle")}</h3>
           <p className="text-sm text-muted">{t("whoYouSeeBody")}</p>
+          <label className="block text-sm text-muted">
+            {t("fieldShowMe")}
+            <select
+              value={prefs.showMe}
+              onChange={(event) => setPrefs({ ...prefs, showMe: event.target.value })}
+              className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-surface px-3"
+            >
+              {SHOW_ME.map((value) => (
+                <option key={value} value={value}>
+                  {t(SHOW_ME_LABEL[value])}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="grid grid-cols-2 gap-2">
             <NumberField label={t("fieldAgeFrom")} value={prefs.ageMin} onChange={(ageMin) => setPrefs({ ...prefs, ageMin })} />
             <NumberField label={t("fieldAgeTo")} value={prefs.ageMax} onChange={(ageMax) => setPrefs({ ...prefs, ageMax })} />
@@ -654,7 +703,12 @@ function You() {
               const preferences = await savePreferences({
                 data: { ...prefs, intentDealbreaker: prefs.intentDealbreaker || null },
               });
-              const problem = !details.ok && details.error === "prompts" ? t("promptIncomplete") : t("checkPreferences");
+              const problem =
+                !details.ok && details.error === "prompts"
+                  ? t("promptIncomplete")
+                  : !details.ok && details.error === "interests"
+                    ? t("interestsInvalid")
+                    : t("checkPreferences");
               setNote(details.ok && preferences.ok ? t("saved") : problem);
             }}
           >
@@ -664,6 +718,26 @@ function You() {
         </>
       )}
     </section>
+  );
+}
+
+function GenderSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block text-sm text-muted">
+      {t("fieldGender")}
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-surface px-3"
+      >
+        <option value="">{t("selectSkip")}</option>
+        {GENDERS.map((gender) => (
+          <option key={gender} value={gender}>
+            {t(GENDER_LABEL[gender])}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

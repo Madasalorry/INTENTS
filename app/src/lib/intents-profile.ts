@@ -3,6 +3,47 @@ const HABIT = ["", "no", "sometimes", "yes"];
 
 export type Prompt = { question: string; answer: string };
 
+// Demo Stage C1 (migration 0017). "" = gender not set.
+export const GENDERS = ["man", "woman", "non_binary", "prefer_not"] as const;
+export const SHOW_ME = ["everyone", "men", "women", "non_binary"] as const;
+const SHOW_ME_GENDER: Record<string, string> = { men: "man", women: "woman", non_binary: "non_binary" };
+const INTERESTS_MAX = 8;
+const INTEREST_CHARS = 30;
+
+/** Does `gender` fit a "show me" choice? Unset and prefer_not fit only "everyone". */
+export function showMeMatches(showMe: string, gender: string | null | undefined) {
+  if (showMe === "everyone") return true;
+  return Boolean(gender) && SHOW_ME_GENDER[showMe] === gender;
+}
+
+/** Both ways, like age: each person must fit the other's "show me". */
+export function genderCompatible(
+  viewerShowMe: string,
+  viewerGender: string | null | undefined,
+  otherShowMe: string,
+  otherGender: string | null | undefined,
+) {
+  return showMeMatches(viewerShowMe, otherGender) && showMeMatches(otherShowMe, viewerGender);
+}
+
+/** Trimmed, de-duplicated (case-insensitive), at most 8 items of 30 characters. */
+export function cleanInterests(input: unknown): { ok: true; data: string[] } | { ok: false; error: string } {
+  if (input == null) return { ok: true, data: [] };
+  if (!Array.isArray(input)) return { ok: false, error: "interests" };
+  const seen = new Set<string>();
+  const data: string[] = [];
+  for (const raw of input) {
+    const item = String(raw ?? "").trim().replace(/\s+/g, " ");
+    if (!item) continue;
+    if (item.length > INTEREST_CHARS) return { ok: false, error: "interests" };
+    if (seen.has(item.toLowerCase())) continue;
+    seen.add(item.toLowerCase());
+    data.push(item);
+  }
+  if (data.length > INTERESTS_MAX) return { ok: false, error: "interests" };
+  return { ok: true, data };
+}
+
 export type ProfileDetails = {
   bio: string;
   heightCm: number | null;
@@ -10,6 +51,8 @@ export type ProfileDetails = {
   smoking: string;
   drinking: string;
   prompts: Prompt[];
+  gender: string;
+  interests: string[];
 };
 
 export function cleanDetails(input: Partial<ProfileDetails>): { ok: true; data: ProfileDetails } | { ok: false; error: string } {
@@ -33,7 +76,11 @@ export function cleanDetails(input: Partial<ProfileDetails>): { ok: true; data: 
     answer: String(row?.answer ?? "").trim().slice(0, 140),
   }));
   if (cleanPrompts.some((row) => !row.question || !row.answer)) return { ok: false, error: "prompts" };
-  return { ok: true, data: { bio, heightCm, kids, smoking, drinking, prompts: cleanPrompts } };
+  const gender = String(input.gender ?? "");
+  if (gender && !(GENDERS as readonly string[]).includes(gender)) return { ok: false, error: "gender" };
+  const interests = cleanInterests(input.interests);
+  if (!interests.ok) return interests;
+  return { ok: true, data: { bio, heightCm, kids, smoking, drinking, prompts: cleanPrompts, gender, interests: interests.data } };
 }
 
 export const INTENT_LABELS: Record<string, string> = {
@@ -92,6 +139,7 @@ export type Preferences = {
   maxDistanceKm: number;
   intent: string;
   intentDealbreaker: string | null;
+  showMe: string;
 };
 
 export function cleanPreferences(input: Partial<Preferences>): { ok: true; data: Preferences } | { ok: false; error: string } {
@@ -109,7 +157,9 @@ export function cleanPreferences(input: Partial<Preferences>): { ok: true; data:
   }
   if (!INTENTS.includes(intent)) return { ok: false, error: "intent" };
   if (intentDealbreaker && !INTENTS.includes(intentDealbreaker)) return { ok: false, error: "dealbreaker" };
-  return { ok: true, data: { ageMin, ageMax, maxDistanceKm, intent, intentDealbreaker } };
+  const showMe = String(input.showMe ?? "everyone");
+  if (!(SHOW_ME as readonly string[]).includes(showMe)) return { ok: false, error: "show_me" };
+  return { ok: true, data: { ageMin, ageMax, maxDistanceKm, intent, intentDealbreaker, showMe } };
 }
 
 const PHOTO_PREFIX = "data:image/";
