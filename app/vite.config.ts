@@ -172,8 +172,8 @@ export default defineConfig(({ command, isPreview }) => ({
           nitro({
             preset: "vercel",
             // The build writes Vercel's own output (.vercel/output), so the
-            // daily expiry cron must be declared here as well as in
-            // vercel.json. Duplicate runs are safe (each interest is claimed once).
+            // daily expiry cron is declared here only. Do not repeat it in
+            // vercel.json: Vercel fails the build on a duplicated cron.
             vercel: { config: { crons: [{ path: "/api/cron/expire", schedule: "0 3 * * *" }] } },
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
