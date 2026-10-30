@@ -1,6 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { gateIdentityEnabled } from "./gate-identity.server";
-import { emailAllowed } from "./allowlist";
+import { emailAllowed, parseAllowlist } from "./allowlist";
 import { auth, authConfigured } from "./server";
 
 /**
@@ -131,4 +131,21 @@ export async function currentSessionId(bearerToken?: string): Promise<string | n
   }
   const session = await auth.api.getSession({ headers });
   return session?.session?.id ?? null;
+}
+
+/**
+ * Demo Stage D2: owner-only pages (analytics dashboard and CSV). Stricter than
+ * `requireUserId`: the caller must be on a non-empty `DEMO_ALLOWED_EMAIL` list,
+ * even outside demo mode. Dev-user mode (auth off, no database) is allowed, as
+ * there is only the one local user.
+ */
+export async function requireOwner(bearerToken?: string): Promise<string> {
+  if (!authConfigured && !gateIdentityEnabled()) return requireUserId(bearerToken);
+  const user = await getSessionUser(bearerToken);
+  if (!user) throw new UnauthorizedError();
+  const list = parseAllowlist(process.env.DEMO_ALLOWED_EMAIL);
+  if (list.length === 0 || !emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, "true")) {
+    throw new ForbiddenError();
+  }
+  return user.id;
 }

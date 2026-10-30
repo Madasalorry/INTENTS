@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
+import { Route as AdminAnalyticsDotcsvRouteImport } from './routes/admin/analytics[.]csv'
 import { Route as PhotosIdRouteImport } from './routes/photos/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronExpireRouteImport } from './routes/api/cron/expire'
@@ -24,6 +26,16 @@ const IndexRoute = IndexRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
+  id: '/admin/analytics',
+  path: '/admin/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAnalyticsDotcsvRoute = AdminAnalyticsDotcsvRouteImport.update({
+  id: '/admin/analytics.csv',
+  path: '/admin/analytics.csv',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PhotosIdRoute = PhotosIdRouteImport.update({
@@ -50,6 +62,8 @@ const ApiV1InterestsRoute = ApiV1InterestsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/analytics.csv': typeof AdminAnalyticsDotcsvRoute
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
@@ -58,6 +72,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/analytics.csv': typeof AdminAnalyticsDotcsvRoute
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
@@ -67,6 +83,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/analytics.csv': typeof AdminAnalyticsDotcsvRoute
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
@@ -77,6 +95,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/admin/analytics'
+    | '/admin/analytics.csv'
     | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
@@ -85,6 +105,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/admin/analytics'
+    | '/admin/analytics.csv'
     | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
@@ -93,6 +115,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/login'
+    | '/admin/analytics'
+    | '/admin/analytics.csv'
     | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
@@ -102,6 +126,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
+  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminAnalyticsDotcsvRoute: typeof AdminAnalyticsDotcsvRoute
   PhotosIdRoute: typeof PhotosIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronExpireRoute: typeof ApiCronExpireRoute
@@ -122,6 +148,20 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/analytics': {
+      id: '/admin/analytics'
+      path: '/admin/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/analytics.csv': {
+      id: '/admin/analytics.csv'
+      path: '/admin/analytics.csv'
+      fullPath: '/admin/analytics.csv'
+      preLoaderRoute: typeof AdminAnalyticsDotcsvRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/photos/$id': {
@@ -158,6 +198,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
+  AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminAnalyticsDotcsvRoute: AdminAnalyticsDotcsvRoute,
   PhotosIdRoute: PhotosIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronExpireRoute: ApiCronExpireRoute,
