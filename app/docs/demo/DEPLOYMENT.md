@@ -4,7 +4,7 @@
 
 ## Recommendation: Vercel Hobby + Neon free
 
-This is the route the app is already built for (`vercel.json`, daily cron, `DATABASE_URL`, `scripts/migrate.mjs` in `npm run build`), so nothing needs migrating.
+This is the route the app is already built for (`vercel.json`, daily cron in `vite.config.ts`, `DATABASE_URL`, `scripts/migrate.mjs` in `npm run build`), so nothing needs migrating.
 
 | Option | Fit | Notes |
 |---|---|---|
@@ -51,7 +51,7 @@ This is the route the app is already built for (`vercel.json`, daily cron, `DATA
    - the DEV MODE banner shows;
    - another email is refused ("This preview is private.");
    - `/admin/analytics` opens for you only;
-   - Vercel → Settings → Cron Jobs lists `/api/cron/expire` (daily, 03:00 UTC). It is declared in the build output (`vite.config.ts`) and in `vercel.json`; if both register, the job runs twice, which is safe.
+   - Vercel → Settings → Cron Jobs lists `/api/cron/expire` (daily, 03:00 UTC). It is declared once, in `vite.config.ts` (the build output). Declaring it in `vercel.json` as well fails the Vercel build.
 
 **HTTPS** is automatic on `*.vercel.app`. Sign-in cookies are `Secure`, so the site must be served over HTTPS (or `localhost`).
 

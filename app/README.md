@@ -186,7 +186,7 @@ Vercel does not keep files the app writes, so uploads are stored in Postgres:
 
 ### Scheduled expiry
 
-A Vercel Cron job calls `GET /api/cron/expire` daily at 03:00 UTC (`0 3 * * *`). It is declared in `vercel.json` and in the Nitro `vercel` options in `vite.config.ts`, because the build writes Vercel's own output (`.vercel/output/config.json`); keep the two in step. The route runs `runExpiryJob` (`src/lib/intents-cron.ts`). That expires pending interests older than 7 days, refunds each original cost once, and leaves `daily_spend` unchanged.
+A Vercel Cron job calls `GET /api/cron/expire` daily at 03:00 UTC (`0 3 * * *`). It is declared once, in the Nitro `vercel` options in `vite.config.ts`, because the build writes Vercel's own output (`.vercel/output/config.json`). Do not also add it to `vercel.json`: Vercel fails the build on a duplicated cron. The route runs `runExpiryJob` (`src/lib/intents-cron.ts`). That expires pending interests older than 7 days, refunds each original cost once, and leaves `daily_spend` unchanged.
 
 - **Set `CRON_SECRET`** in the Vercel project's environment variables. Vercel sends it as `Authorization: Bearer …`. With no secret set, the route returns 503; with a wrong one, it returns 401.
 - **Why daily:** the Vercel Hobby plan allows cron jobs at most once a day, and anything more frequent fails the deploy. List/send paths still expire interests in between, so a refund can land up to a day late only for users who aren't active. On Vercel Pro you can switch to hourly (`0 * * * *`).
