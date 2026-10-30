@@ -42,7 +42,7 @@
 |---|---|
 | Sample profiles mixed in | The 4 original `sample-*` profiles (from migration 0002) also appear in Discover, and showed first in testing. Hide them in demo mode only with a decision (it's a Discover change). |
 | Distance is a fixed number | Each profile has one `distance_km` from the London centre; there are no coordinates. Two demo users in different towns are both measured from London. DISC-01. |
-| No email verification or password reset | Fine for one owner; needed before anyone else is invited. |
+| Email verification and password reset | Built on branch `claude/email-verify-reset` (Resend). Not yet tried against a live Resend account; needs `RESEND_API_KEY` and `MAIL_FROM`. DB tests not yet run against a test Postgres. |
 | Placeholder photos | All demo profiles use `/uploads/sample.svg` until generated photos exist (F-14, F-17). |
 | `npm run dev` is not seeded | It uses an in-memory database. Demo profiles need Postgres. |
 | Events keep demo ids after reset | Append-only (F-20). The dashboard counts all events. |
