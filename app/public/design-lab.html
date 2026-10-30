@@ -141,6 +141,7 @@
   </aside>
 
   <main class="center">
+    <div class="devices" id="mode" role="radiogroup" aria-label="Copy mode" style="font-weight:600;color:var(--ink)"></div>
     <nav class="stepper" id="stepper" aria-label="Screens"></nav>
     <div class="devices" id="devices"></div>
     <div class="phone"><div class="screen" id="screen"></div></div>
@@ -162,7 +163,46 @@
 
 <script>
 // ---------- definitions ----------
-const BADGE_WORDS = { standard: "Interested", high: "Highly interested", strong: "Strong interest" };
+// Per-mode copy. Standard = locked docs/12_COPY_RULES.md. Casual = exploration draft
+// docs/explore/12_COPY_RULES_CASUAL.md (not locked, not used by the app).
+const COPY = {
+  standard: {
+    name: "Standard",
+    badge: { standard: "Interested", high: "Highly interested", strong: "Strong interest" },
+    intents: { relationship: "Serious Relationship", dating: "Dating", drinks: "Grab a drink", not_sure: "Working it out", explore: "Exploring", nsa: "Short-term or FWB" },
+    viewerIntent: "dating", defaultIntent: "dating",
+    landing: { eyebrow: "Intents", title: "A quieter kind of interest.", body: "You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.", button: "Start" },
+    sheet: { title: "How interested are you?", remaining: "You have 7 tokens left today. They only see the word.", confirm: "Send", foot: "No one is owed a reply." },
+    express: "Express interest", back: "Express interest back", pass: "Not for me", inbox: "Inbox",
+    helper: "A badge shows how interested they are. You don’t have to reply.", sentYou: "Sent you:",
+    lookingFor: "Looking for:", both: "You’re both looking for:",
+    prompts: {
+      relationship: [["What does settling down look like to you?", "Shared Sundays and someone to plan the next ten years with."], ["Why is now the right time for something serious?", "I’ve done the career push. I’d like to build something now."]],
+      dating: [["What are you hoping dating leads to?", "Open to it becoming something; mainly want to meet good people."], ["What makes a first date feel right to you?", "Somewhere we can actually talk. A walk beats a loud bar."]],
+      drinks: [["What’s your ideal drink-and-chat spot?", "A quiet pub with a fire and a decent wine list."], ["What makes you say yes to a spontaneous drink?", "Good company and a five-minute plan."]],
+      not_sure: [["What are you still figuring out?", "Whether I want something steady or just good company."], ["What would help you know when it feels right?", "Easy conversation, and not having to perform."]],
+      explore: [["What are you curious to explore?", "Meeting people outside my usual circle."], ["Why is now a good time to explore?", "New city, new chapter, keen to say yes more."]],
+      nsa: [["What does short-term mean for you right now?", "Fun, honest company without long-term plans."], ["What matters to you to keep things clear and respectful?", "Being upfront, kind and clear about expectations."]],
+    },
+  },
+  casual: {
+    name: "Casual (draft)",
+    badge: { standard: "Curious", high: "Keen", strong: "Very keen" },
+    intents: { fun: "Short-term fun", fwb: "Friends with benefits", consistent: "Consistent" },
+    viewerIntent: "fwb", defaultIntent: "fwb",
+    landing: { eyebrow: "Intents", title: "Chemistry first. Plans optional.", body: "You get 10 tokens a day. Show how keen you are. They only see a word, never the number. No one owes anyone anything.", button: "Let’s see who’s around" },
+    sheet: { title: "How keen are you?", remaining: "You have 7 tokens left today. They only see the word.", confirm: "Send it", foot: "Your pace. Your call." },
+    express: "Show interest", back: "Return the favour", pass: "Not my type", inbox: "Inbox",
+    helper: "A badge shows how keen they are. You don’t owe them a thing.", sentYou: "Feeling:",
+    lookingFor: "Here for:", both: "You’re both here for:",
+    prompts: {
+      fun: [["My idea of a good time…", "Late dinner, later drinks, no alarm."], ["Why short-term suits me right now…", "Busy year. Great moments over a big plan."]],
+      fwb: [["What makes a good friend, with benefits…", "Laughs first, honesty always, no awkward Mondays."], ["How I keep it simple…", "Clear chats, no mind games, still friends after."]],
+      consistent: [["My kind of regular…", "A standing date, a familiar face, no fuss."], ["What keeps it good, week after week…", "Respect, discretion and a good sense of humour."]],
+    },
+  },
+};
+const C = () => COPY[state.mode];
 const SCREENS = [
   { id: "landing", label: "1 Landing", note: "First screen. Explains the mechanic in one idea." },
   { id: "discover", label: "2 Discover", note: "Compatibility-first order. No badge here — the viewer hasn't received interest from this person." },
@@ -200,7 +240,7 @@ const FACTORS = [
   { id: "expiresIn", name: "Expires in X days", desc: "Countdown on incoming interest.", verdict: "bad", why: "Breaks A4 (countdown / implied debt)" },
   { id: "compatPercent", name: "Match %", desc: "“82% match”.", verdict: "bad", why: "Breaks A8 (no compatibility scores)" },
 ];
-const DEFAULT_MODULES = [
+const DEFAULT_MODULES_STANDARD = [
   { id: "photos", label: "Photos", on: true, fields: { count: "3" } },
   { id: "basics", label: "Name · age · city", on: true, fields: { name: "Jordan", age: "31", city: "London" } },
   { id: "intent", label: "Relationship intent", on: true, fields: { intent: "dating" } },
@@ -210,17 +250,28 @@ const DEFAULT_MODULES = [
   { id: "prompt3", label: "Prompt 3", on: false, fields: { q: "Green flag", a: "Asks a second question." } },
   { id: "facts", label: "Facts", on: true, fields: { height: "178 cm", kids: "Wants someday", smoking: "Non-smoker", drinking: "Socially" } },
 ];
-const INTENT_LABELS = { relationship: "Relationship", dating: "Dating", drinks: "Drinks", not_sure: "Working it out", explore: "Exploring", nsa: "No strings" };
-const VIEWER = { intent: "dating", facts: ["Non-smoker", "Wants someday"], prompts: ["A perfect Sunday"] };
+const VIEWER = { facts: ["Non-smoker", "Wants someday"], prompts: ["A perfect Sunday"] };
 const INBOX = [
   { name: "Jordan", age: 31, city: "London", level: "high", common: "Non-smoker" },
   { name: "Casey", age: 27, city: "London", level: "standard", common: "Socially" },
   { name: "Morgan", age: 33, city: "Brighton", level: "strong", common: "Wants someday" },
 ];
 
+function defaultModules(mode) {
+  const mods = structuredClone(DEFAULT_MODULES_STANDARD);
+  const c = COPY[mode];
+  mods.find((m) => m.id === "intent").fields.intent = c.defaultIntent;
+  mods.find((m) => m.id === "intent").label = mode === "casual" ? "Here for" : "Relationship intent";
+  const [p1, p2] = c.prompts[c.defaultIntent];
+  Object.assign(mods.find((m) => m.id === "prompt1").fields, { q: p1[0], a: p1[1] });
+  Object.assign(mods.find((m) => m.id === "prompt2").fields, { q: p2[0], a: p2[1] });
+  if (mode === "casual") mods.find((m) => m.id === "bio").fields.bio = "Good company, better timing. Here for a laugh and whatever follows.";
+  return mods;
+}
+
 // ---------- state ----------
-const KEY = "intents-design-lab-v1";
-const defaults = () => ({ screen: "profile", device: "iphone", modules: structuredClone(DEFAULT_MODULES),
+const KEY = "intents-design-lab-v2";
+const defaults = () => ({ mode: "standard", saved: {}, screen: "profile", device: "iphone", modules: defaultModules("standard"),
   compat: "B", badge: "A", badgePlace: "A", factors: { distance: true }, profileLevel: "high", sheetLevel: "standard" });
 let state = defaults();
 try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) state = Object.assign(defaults(), saved); } catch {}
@@ -248,13 +299,19 @@ function renderModules() {
 }
 function fieldInput(m, k, v) {
   const label = { count: "Number of photos (1–6)", q: "Question", a: "Answer" }[k] || k[0].toUpperCase() + k.slice(1);
-  if (m.id === "intent") return `<label>${label}<select data-field="${k}">${Object.entries(INTENT_LABELS)
-    .map(([id, l]) => `<option value="${id}" ${id === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
+  if (m.id === "intent") return `<label>${label}<select data-field="${k}">${Object.entries(C().intents)
+    .map(([id, l]) => `<option value="${id}" ${id === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <button type="button" data-act="suggest" style="border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px">Use suggested prompts for this choice</button>`;
   if (k === "bio" || k === "a") return `<label>${label}<textarea data-field="${k}" maxlength="${k === "bio" ? 300 : 120}">${esc(v)}</textarea></label>`;
   return `<label>${label}<input type="text" data-field="${k}" value="${esc(v)}" maxlength="60"></label>`;
 }
 document.getElementById("modules").addEventListener("click", (e) => {
   const act = e.target.dataset.act; if (!act || act === "toggle") return;
+  if (act === "suggest") {
+    const pair = C().prompts[f("intent", "intent")] || [];
+    pair.forEach(([q, a], n) => { const pm = mod("prompt" + (n + 1)); Object.assign(pm.fields, { q, a }); pm.on = true; });
+    save(); renderModules(); renderScreen(); renderRules(); return;
+  }
   const i = +e.target.closest(".mod").dataset.i, j = act === "up" ? i - 1 : i + 1;
   [state.modules[i], state.modules[j]] = [state.modules[j], state.modules[i]];
   save(); renderModules(); renderScreen();
@@ -276,7 +333,7 @@ function renderOptions() {
       <label class="opt"><input type="radio" name="${key}" value="${c.id}" ${state[key] === c.id ? "checked" : ""}>
         <span><b>${c.id}. ${c.name}</b><small>${c.desc}</small></span>${verdictTag(c.verdict)}</label>`).join("")}
     </fieldset>`).join("") + `
-    <fieldset><legend>Badge level to preview</legend>${Object.entries(BADGE_WORDS).map(([id, w]) => `
+    <fieldset><legend>Badge level to preview</legend>${Object.entries(C().badge).map(([id, w]) => `
       <label class="opt"><input type="radio" name="profileLevel" value="${id}" ${state.profileLevel === id ? "checked" : ""}><span>${w}</span><span></span></label>`).join("")}
     </fieldset>`;
 }
@@ -293,7 +350,16 @@ document.getElementById("factors").addEventListener("change", (e) => {
   state.factors[e.target.dataset.factor] = e.target.checked; save(); renderScreen(); renderRules();
 });
 
+function setMode(mode) {
+  if (mode === state.mode) return;
+  state.saved[state.mode] = state.modules;
+  state.mode = mode;
+  state.modules = state.saved[mode] || defaultModules(mode);
+  save(); renderAll();
+}
 function renderStepper() {
+  document.getElementById("mode").innerHTML = Object.entries(COPY).map(([id, c]) => `
+    <label><input type="radio" name="mode" value="${id}" ${state.mode === id ? "checked" : ""}>${c.name}</label>`).join("");
   document.getElementById("stepper").innerHTML = `<button type="button" data-step="-1" aria-label="Previous screen">←</button>` +
     SCREENS.map((s) => `<button type="button" data-screen="${s.id}" aria-pressed="${state.screen === s.id}">${s.label}</button>`).join("") +
     `<button type="button" data-step="1" aria-label="Next screen">→</button>`;
@@ -306,6 +372,7 @@ document.getElementById("stepper").addEventListener("click", (e) => {
   else { const i = SCREENS.findIndex((s) => s.id === state.screen); state.screen = SCREENS[(i + +b.dataset.step + SCREENS.length) % SCREENS.length].id; }
   save(); renderStepper(); renderScreen();
 });
+document.getElementById("mode").addEventListener("change", (e) => setMode(e.target.value));
 document.getElementById("devices").addEventListener("change", (e) => { state.device = e.target.value; save(); renderScreen(); });
 addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea, select")) return;
@@ -314,17 +381,17 @@ addEventListener("keydown", (e) => {
 
 // ---------- in-phone pieces ----------
 function badge(level, where) {
-  const w = BADGE_WORDS[level];
-  if (state.badge === "B") return `<div class="badge-quiet">Sent you: <b>${w}</b></div>` +
-    (where === "profile" ? `<div class="helper">A badge shows how interested they are. You don’t have to reply.</div>` : "");
+  const w = C().badge[level];
+  if (state.badge === "B") return `<div class="badge-quiet">${C().sentYou} <b>${w}</b></div>` +
+    (where === "profile" ? `<div class="helper">${C().helper}</div>` : "");
   if (state.badge === "C") return `<span class="badge-tint lvl-${level}">${w}</span>`;
   return `<span class="badge-pill">${w}</span>`;
 }
 function compat(person) {
   const intent = person?.intent ?? f("intent", "intent");
-  if (state.compat === "B") return intent === VIEWER.intent
-    ? `<div class="extra">You’re both looking for: <b>${INTENT_LABELS[intent]}</b></div>`
-    : `<div class="extra">Looking for: <b>${INTENT_LABELS[intent] ?? ""}</b></div>`;
+  if (state.compat === "B") return intent === C().viewerIntent
+    ? `<div class="extra">${C().both} <b>${C().intents[intent]}</b></div>`
+    : `<div class="extra">${C().lookingFor} <b>${C().intents[intent] ?? ""}</b></div>`;
   if (state.compat === "C") {
     const shared = person?.common ? [person.common] : Object.values(mod("facts")?.fields ?? {}).filter((v) => VIEWER.facts.includes(v));
     return shared.length ? `<div class="facts" style="margin-top:6px">${shared.map((s) => `<span class="chip common">In common · ${esc(s)}</span>`).join("")}</div>` : "";
@@ -353,7 +420,7 @@ function profileBody(where) {
     } else if (m.id === "basics") {
       parts.push(`<div class="name display">${esc(m.fields.name)}, ${esc(m.fields.age)}</div><div class="muted">${esc(m.fields.city)}</div>${extras(where)}${showBadge && state.badgePlace === "A" ? badgeHtml : ""}`);
     } else if (m.id === "intent") {
-      parts.push(state.compat === "B" ? compat() : `<div class="extra">Looking for: <b>${INTENT_LABELS[m.fields.intent]}</b></div>`);
+      parts.push(state.compat === "B" ? compat() : `<div class="extra">${C().lookingFor} <b>${C().intents[m.fields.intent] ?? ""}</b></div>`);
     } else if (m.id === "bio") {
       parts.push(`<div class="card">${esc(m.fields.bio)}</div>`);
     } else if (m.id.startsWith("prompt")) {
@@ -372,25 +439,25 @@ const tabbar = (active) => `<div class="tabbar">${["Discover", "Inbox", "Matches
 
 const SCREEN_HTML = {
   landing: () => `<div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:40px">
-      <div class="eyebrow">Intents</div><div class="h1 display">A quieter kind of interest.</div>
-      <p class="muted" style="font-size:17px">You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.</p>
-      <button class="btn" style="margin-top:20px">Start</button></div>`,
+      <div class="eyebrow">${C().landing.eyebrow}</div><div class="h1 display">${C().landing.title}</div>
+      <p class="muted" style="font-size:17px">${C().landing.body}</p>
+      <button class="btn" style="margin-top:20px">${C().landing.button}</button></div>`,
   discover: () => `<div class="scroll">${profileBody("discover")}
-      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">Express interest</button><button class="btn ghost">Not for me</button></div></div>${tabbar("Discover")}`,
+      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">${C().express}</button><button class="btn ghost">${C().pass}</button></div></div>${tabbar("Discover")}`,
   profile: () => `<div class="scroll">${profileBody("profile")}
-      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">Express interest back</button><button class="btn ghost">Not for me</button></div>
+      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">${C().back}</button><button class="btn ghost">${C().pass}</button></div>
       <p class="muted" style="text-align:center;font-size:13px">Block · Report</p></div>${tabbar("Inbox")}`,
   sheet: () => `<div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:0">
-      <div class="sheet"><div class="display" style="font-size:22px">How interested are you?</div>
-      <p class="muted" style="margin:4px 0 6px">You have 7 tokens left today. They only see the word.</p>
-      ${Object.entries(BADGE_WORDS).map(([id, w], i) => `<div class="level ${state.sheetLevel === id ? "sel" : ""}" data-level="${id}"><span>${w}</span><span class="muted">${[1, 3, 5][i]} token${i ? "s" : ""}</span></div>`).join("")}
-      <button class="btn" style="margin-top:14px">Send</button>
-      <p class="muted" style="text-align:center;font-size:13px">No one is owed a reply.</p></div></div>`,
-  inbox: () => `<div class="scroll"><div class="display" style="font-size:26px;margin:4px 0 8px">Inbox</div>
+      <div class="sheet"><div class="display" style="font-size:22px">${C().sheet.title}</div>
+      <p class="muted" style="margin:4px 0 6px">${C().sheet.remaining}</p>
+      ${Object.entries(C().badge).map(([id, w], i) => `<div class="level ${state.sheetLevel === id ? "sel" : ""}" data-level="${id}"><span>${w}</span><span class="muted">${[1, 3, 5][i]} token${i ? "s" : ""}</span></div>`).join("")}
+      <button class="btn" style="margin-top:14px">${C().sheet.confirm}</button>
+      <p class="muted" style="text-align:center;font-size:13px">${C().sheet.foot}</p></div></div>`,
+  inbox: () => `<div class="scroll"><div class="display" style="font-size:26px;margin:4px 0 8px">${C().inbox}</div>
       ${INBOX.map((p) => `<div class="row"><div class="avatar"></div><div class="who"><b>${p.name}, ${p.age}</b>
-        <div class="muted">${p.city}</div>${state.compat === "B" ? compat({ intent: "dating" }) : state.compat === "C" ? compat(p) : ""}${extras("inbox")}</div>
+        <div class="muted">${p.city}</div>${state.compat === "B" ? compat({ intent: C().viewerIntent }) : state.compat === "C" ? compat(p) : ""}${extras("inbox")}</div>
         <div>${badge(p.level, "inbox")}</div></div>`).join("")}
-      ${state.badge === "B" ? `<div class="helper">A badge shows how interested they are. You don’t have to reply.</div>` : ""}</div>${tabbar("Inbox")}`,
+      ${state.badge === "B" ? `<div class="helper">${C().helper}</div>` : ""}</div>${tabbar("Inbox")}`,
 };
 function renderScreen() {
   const d = DEVICES.find((x) => x.id === state.device);
@@ -411,6 +478,7 @@ function renderRules() {
   }
   for (const x of FACTORS) if (state.factors[x.id]) items.push({ v: x.verdict, t: x.name, why: x.why || "Meets the checklist." });
   if (!on("photos")) items.push({ v: "warn", t: "Photos hidden", why: "Photos are required (1–6) in the MVP checklist." });
+  if (state.mode === "casual") items.unshift({ v: "warn", t: "Casual mode (exploration draft)", why: "New badge words and 3 “Here for” choices replace locked copy (doc 12) and the 6 intents. Needs a product decision; see docs/explore/12_COPY_RULES_CASUAL.md." });
   const n = (v) => items.filter((i) => i.v === v).length;
   document.getElementById("summary").innerHTML = n("bad") ? `<span style="color:var(--bad)">${n("bad")} break a locked rule</span>`
     : n("warn") ? `<span style="color:var(--warn)">${n("warn")} need a product decision</span>` : `<span style="color:var(--ok)">All choices pass</span>`;
@@ -419,7 +487,7 @@ function renderRules() {
 
 // ---------- tools ----------
 document.getElementById("copy").onclick = async () => {
-  const out = { compat: state.compat, badge: state.badge, badgePlace: state.badgePlace,
+  const out = { mode: state.mode, compat: state.compat, badge: state.badge, badgePlace: state.badgePlace,
     factors: Object.keys(state.factors).filter((k) => state.factors[k]),
     modules: state.modules.map((m) => ({ id: m.id, on: m.on, ...m.fields })) };
   const text = JSON.stringify(out, null, 2);
