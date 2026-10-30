@@ -3,7 +3,8 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
-import { record } from "@/lib/intents-events";
+import { record, recordOnce } from "@/lib/intents-events";
+import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analytics";
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
 import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
@@ -26,6 +27,13 @@ const profileId = z.string().regex(/^[\x21-\x7e]{1,128}$/);
 // Demo mode (DEMO_MODE=true): new users start at the demo centre (F-13) and the
 // app shows the DEV MODE banner.
 const demoMode = () => process.env.DEMO_MODE?.trim() === "true";
+
+// Demo Stage D: the session id for analytics de-duplication (never the token).
+// Imported lazily so server-only auth code stays out of the browser bundle.
+async function sessionId(): Promise<string> {
+  const { currentSessionId } = await import("@/lib/auth/verify.server");
+  return (await currentSessionId().catch(() => null)) ?? "none";
+}
 
 type ProfileInput = {
   displayName: string;
@@ -94,6 +102,8 @@ export const getMe = createServerFn({ method: "GET" })
              gender, show_me, interests
       from profiles where user_id = ${context.userId}
     `;
+    const sid = await sessionId();
+    await recordOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
     if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode() };
     await ensureAccount(context.userId);
     await expireDue(sql.query.bind(sql));
@@ -205,6 +215,11 @@ export const savePreferences = createServerFn({ method: "POST" })
     const clean = cleanPreferences(data);
     if (!clean.ok) return clean;
     const sql = await getSql();
+    const before = await sql<Record<string, unknown>>`
+      select age_min as "ageMin", age_max as "ageMax", max_distance_km as "maxDistanceKm", intent,
+             intent_dealbreaker as "intentDealbreaker", show_me as "showMe"
+      from profiles where user_id = ${context.userId}
+    `;
     const rows = await sql<{ user_id: string }>`
       update profiles set
         age_min = ${clean.data.ageMin},
@@ -220,6 +235,10 @@ export const savePreferences = createServerFn({ method: "POST" })
       returning user_id
     `;
     if (!rows[0]) return { ok: false as const, error: "incomplete" };
+    const fields = changedCriteria(before[0] ?? {}, { ...clean.data });
+    if (fields.length > 0) {
+      await record(sql.query.bind(sql), "search_criteria_changed", { user_id: context.userId, fields });
+    }
     return { ok: true as const };
   });
 
@@ -300,6 +319,12 @@ export const getPerson = createServerFn({ method: "GET" })
       select copy_mode, casual_style from profiles where user_id = ${userId}
     `;
     if (!person) return { ok: false as const, error: "hidden" };
+    const sid = await sessionId();
+    await recordOnce(sql.query.bind(sql), "profile_viewed", `profile_viewed:${sid}:${context.userId}:${userId}`, {
+      user_id: context.userId,
+      profile_id: userId,
+      session_id: sid,
+    });
     const incoming = await sql<{ level: InterestLevel }>`
       select level from interests
       where sender_id = ${userId} and recipient_id = ${context.userId} and status = 'pending'
@@ -514,8 +539,45 @@ export const listDiscover = createServerFn({ method: "GET" })
       }))
       .sort((a, b) => b.sort - a.sort || String(b.updated_at).localeCompare(String(a.updated_at)))
       .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
+    await noteDiscoverShown(sql.query.bind(sql), context.userId, items.map((item) => item.user_id));
     return { items, incomplete: null };
   });
+
+// Demo Stage D: profiles_displayed (list size) and profiles_filtered_out (counts
+// by reason), once per session for the same list. A separate read-only count;
+// the Discover query and order above are unchanged.
+async function noteDiscoverShown(query: (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>, userId: string, shown: string[]) {
+  const sid = await sessionId();
+  const key = `${sid}:${userId}:${listKey(shown)}`;
+  const fresh = await recordOnce(query, "profiles_displayed", `profiles_displayed:${key}`, {
+    user_id: userId,
+    session_id: sid,
+    count: shown.length,
+  });
+  if (!fresh) return;
+  const viewer = (await query(`select intent, intent_dealbreaker, show_me, gender from profiles where user_id = $1`, [userId]))[0];
+  const candidates = await query(
+    `select p.user_id,
+            jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) >= 1 and length(trim(p.city)) > 0 as has_photo,
+            (p.age between me.age_min and me.age_max and me.age between p.age_min and p.age_max) as age_ok,
+            (p.distance_km <= me.max_distance_km and me.distance_km <= p.max_distance_km) as distance_ok,
+            p.intent, p.intent_dealbreaker as other_deal, p.show_me as other_show_me, p.gender as other_gender
+     from profiles p join profiles me on me.user_id = $1
+     where p.user_id <> me.user_id`,
+    [userId],
+  );
+  const counts = filteredOutCounts(
+    candidates as never,
+    {
+      intent: String(viewer?.intent ?? ""),
+      deal: (viewer?.intent_dealbreaker as string | null) ?? null,
+      showMe: String(viewer?.show_me ?? "everyone"),
+      gender: (viewer?.gender as string | null) ?? null,
+    },
+    new Set(shown),
+  );
+  await record(query, "profiles_filtered_out", { user_id: userId, session_id: sid, ...counts });
+}
 
 const interestSchema = z.object({
   recipientId: z.string().min(1),
