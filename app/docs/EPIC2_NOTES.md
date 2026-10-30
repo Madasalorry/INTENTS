@@ -54,6 +54,13 @@ Open items from the 2026-10-19 QA report, fixed in `migrations/0013_interest_cos
 - New server function `setMode`. There is no UI yet: the onboarding opt-in, the You-tab switch and the casual copy layer are the next PR (steps 4–6). Casual wording is still an exploration draft (`claude/explore-casual`).
 - Tests: `scripts/rules-behaviour.test.mjs`, "casual mode".
 
+## Wording in one place (2026-10-30)
+
+- All on-screen wording from `src/routes/index.tsx` and `login.tsx` moved to `src/lib/copy.ts` (95 keys). Components call `t("key", vars)`. There is no visible change.
+- Kept inline on purpose: stored data values (kids, smoking and drinking options), report reasons sent to the server, tab ids, and the "Looking for" labels in `intents-profile.ts`.
+- Checked by a before/after text snapshot of 12 screens and states, captured with Playwright on an empty database: all identical. `scripts/copy.test.mjs` covers placeholders and the locked badge words.
+- Next: a casual wording set alongside `standard`, chosen by the viewer's `copy_mode`.
+
 ## Six casual styles (2026-10-30)
 
 - Migration 0016 replaces `profiles_copy_mode_check` to allow `exploring`, `chat_first` and `dtf` alongside `fun`, `fwb` and `consistent` (from the Google Doc v1.1_SandC). `CASUAL_STYLES` and `CASUAL_STYLE_LABEL` in `intents-mode.ts` are updated to match.
