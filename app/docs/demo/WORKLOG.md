@@ -1,0 +1,158 @@
+# INTENTS demo — work log
+
+Running log for the demo extension (`INTENTS_DEMO_IMPLEMENTATION_BRIEF.md`). Newest entries at the bottom. Each entry: what was done, how it was checked, result.
+
+## 2026-10-30 — Session start: steps 1–3
+
+- **Branch:** `claude/demo-brief` (brief committed as `f06aba3`, pushed; no PR). `main` at `5c02a17`.
+- **Plan:** (1) settle the brief's "Needs approval" items, (2) Stage A repository assessment (read-only), (3) decide whether to PR the brief to `main`.
+- **Rules for this run:** no app code changes, no installs, no auth/DB/env/deploy changes, no workflows. Errors and gaps go to `FIXES.md`.
+
+## Step 1 — Owner decisions (4 of 7 settled)
+
+- **F-04:** DISC-01 is the name (DMech becomes "DISC-01 (was DMech)").
+- **F-05:** `npm run dev` stays dev-user; `dev:auth` and the hosted demo use email/password with the `DEMO_ALLOWED_EMAIL` allowlist.
+- **F-06:** about 70% of seeds are `nsa`; about half of those are casual, across all 6 styles including a few `dtf`.
+- **F-07:** keep DTF for the hosted demo. Logged F-08 (separate review before any public launch).
+- **Deferred to after Stage A:** F-01 gender, F-02 coordinates, F-03 interests (data model).
+- **Check:** decisions recorded in FIXES.md; F-04–F-07 now marked Decided with follow-up actions; no other files touched.
+
+## Step 2 — Stage A repository assessment (read-only)
+
+- **Written:** `STAGE_A_ASSESSMENT.md`.
+- **Checked by:**
+  - reading `package.json`, the route list, `src/lib`, every `alter table profiles` in the migrations, `listDiscover` and `compatibility()`, the auth flags, the `record()` event names and `vercel.json`;
+  - searching src and migrations for gender, interests and coordinates (none found).
+- **New issues:** F-09 to F-15 (7). F-15 is marked "to verify" rather than asserted.
+- **No files outside `app/docs/demo/` changed.**
+- **Double-check:** confirmed 4 sample profiles, the photo rule on both sides (`listDiscover`), and activity up to 10 points (`intents-score.ts`). The assessment was corrected to say so.
+
+## Step 1 (continued) — Data-model decisions
+
+- **F-01:** gender field **plus** a "show me" filter (owner-approved exception to the discoverability parking lot), defaulting to "everyone". Sub-decisions logged as F-16.
+- **F-02/F-09:** distance means "distance from the demo centre" (100 km or less); no schema change for distance.
+- **F-03:** a display-only interests list, not used in scoring.
+
+## Step 3 — PR of the brief and docs to `main`
+
+- **Owner chose "not yet".** Everything stays on `claude/demo-brief` until Stage B is planned.
+
+## Summary at end of steps 1–3
+
+- Decided: F-01 to F-07 and F-09 (demo).
+- Open: F-08 (public-launch review), F-10, F-11, F-12, F-13, F-14, F-15 (verify), F-16 (Stage B).
+- Next: Stage B, the implementation plan. It starts with F-16 and F-14 (seed photos).
+
+## Step 1 (continued) — F-16 and F-14
+
+- **F-16 (b):** the gender filter works **both ways**. Still open: (a) gender options and (c) wording.
+- **F-14:** photos will be generated later.
+- **New F-17:** without photos, seeds are invisible in Discover (both people need a photo). Proposed interim fix: the existing `/uploads/sample.svg` placeholder. Awaiting the owner's OK.
+
+## Step 1 (continued) — F-16 and F-17 settled
+
+- **F-16:** Man / Woman / Non-binary plus "Prefer not to say"; both ways; field "Show me" (Everyone / Men / Women / Non-binary people), default Everyone. To confirm in the Stage B plan: "Prefer not to say" profiles show only to "Everyone" viewers.
+- **F-17:** seeds use the `/uploads/sample.svg` placeholder until generated photos exist.
+- **Status:** every decision needed for Stage B is made. Open items are now only implementation work or later checks (F-08, F-10 to F-13, F-15).
+
+## Stage B — Implementation plan drafted (awaiting approval)
+
+- **Checked first:**
+  - the session exposes the user's email (`VerifiedUser`), so the allowlist goes in `requireUserId`;
+  - sign-up arrives through the `/api/auth/$` handler;
+  - `listInbox` applies only `intentCompatible`.
+- **Written:** `STAGE_B_PLAN.md`, covering stages C1–F with files, migration 0017, tests and rollback approach.
+- **New issues:** F-18 (public photo links) and F-19 (gender filter scope).
+- **Open tickets noted** in `FIXES.md` under "Carry into Stage B", each mapped in the plan.
+- **6 approvals** are needed before Stage C (listed at the end of the plan). No app code changed.
+
+## Stage B — Approved
+
+- **Demo centre:** London.
+- **Approved:** F-16 (`prefer_not` and unset match only "Everyone"), F-19 (Discover only), F-13 (owner at the centre in demo mode), F-18 (photos need sign-in in demo mode).
+- **Plan and order approved:** C1 → C2 → C3 → D → E → F, each PR waiting for the owner's go. Starting C1.
+
+## Stage C1 — Profile fields built (PR #18, awaiting go)
+
+- **Branch:** `claude/c1-profile-fields`, commit `bc77fda`.
+- **Built:** migration 0017 (`gender`, `show_me` default `everyone`, `interests` up to 8), `showMeMatches` / `genderCompatible` / `cleanInterests` in `intents-profile.ts`, the Discover filter (both ways), onboarding and You-tab fields, interests on profiles, wording in `copy.ts`, 5 new tests, the CLAUDE.md rule, README and ROLLBACK (0017 undo SQL).
+- **Checks:** typecheck passes; `npm test` 212 pass, 0 fail, 9 skipped (plus 59/59); 12-screen snapshot shows only the new fields on onboarding and You; 0017 applied on Postgres and re-run is a no-op; undo SQL dry-run passed; live check: "Show me: Women" hides the 4 genderless samples, "Everyone" shows them.
+- **F-15 resolved:** the score reads only `other.activeAt`. No change needed.
+- **Next:** C2 seed script, after #18 is merged.
+
+## Stage C1 merged; C2 seed script built (PR #19, awaiting go)
+
+- **C1:** PR #18 merged (`cfd0df7`).
+- **C2 built** on `claude/c2-seed-demo`: `seed/demo.config.json` (24 profiles: 12 men, 12 women, ages 18–60, unique towns 15–85 km from London, 17 nsa with 9 casual across all 6 styles), `scripts/seed-demo-lib.mjs`, `scripts/seed-demo.mjs`, `npm run seed:demo [-- --reset]`, 6 tests, README and ROLLBACK notes.
+- **Checks:** typecheck passes; `npm test` 218 pass, 0 fail, 9 skipped (plus 59/59); on Postgres, seeding twice gives 24 rows and reset leaves only the 4 samples.
+- **New issue F-20:** reset keeps events because they are append-only. Needs approval.
+- **Limit:** `npm run dev` (in-memory) is not seeded, so there is no browser check until C3.
+
+## C2 merged; C3 sign-in and allowlist built (PR #20, awaiting go)
+
+- **C2:** PR #19 merged (`0029481`). F-20 approved as built.
+- **Missed in C2 and fixed in C3:** F-13 (new users start at `distance_km = 0` in demo mode).
+- **C3 built** on `claude/c3-signin-allowlist`:
+  - email/password sign-in;
+  - the `DEMO_ALLOWED_EMAIL` allowlist at sign-up and sign-in and in `requireUserId` (403);
+  - a fail-closed `DEMO_MODE`;
+  - the DEV MODE banner;
+  - `/photos/*` needs sign-in in demo mode;
+  - Grok buttons only when the broker is configured;
+  - CLAUDE.md pins updated (email resolved, DTF kept, DISC-01).
+- **Checks:**
+  - typecheck passes; `npm test` 222 pass, 0 fail, 9 skipped (plus 59/59);
+  - live `dev:auth` on Postgres: stranger sign-up and sign-in 403, owner 200, a stranger's existing session refused 403, photos 401/403/200;
+  - browser: owner onboarding, banner and Discover work;
+  - `npm run dev` snapshot identical to C1.
+- **Limits:** no email verification or password reset (fine for one owner).
+
+## C3 merged; D1 events built (PR #21, awaiting go)
+
+- **C3:** PR #20 merged (`b745a51`) with the owner's wording set A.
+- **D1 built** on `claude/d1-events`:
+  - 7 events: `sign_in`, `sign_in_failed`, `session_start`, `profiles_displayed`, `profiles_filtered_out`, `search_criteria_changed`, `profile_viewed`;
+  - `recordOnce` de-duplication;
+  - `docs/demo/EVENTS.md` and a dated addendum to the locked `09` (catalogue unchanged).
+- **Checks:**
+  - typecheck passes; `npm test` 226 pass, 0 fail, 9 skipped (plus 59/59);
+  - live run on Postgres: every event fired, refreshes didn't double-count, and the filter counts added up to all other profiles;
+  - dev snapshot identical.
+- **Note:** `docs/demo/` existed only on this branch, so D1 creates `app/docs/demo/` on main with `EVENTS.md`. The demo docs here are to be merged to main at handover (Stage F).
+
+## D1 merged; D2 dashboard built (PR #22, awaiting go)
+
+- **D1:** PR #21 merged (`2d69a29`).
+- **D2 built** on `claude/d2-dashboard`:
+  - `/admin/analytics` (the brief's 7 figures plus access and discovery) and `/admin/analytics.csv`;
+  - `requireOwner` (server-side; a non-empty allowlist is required).
+- **Correction:** the plan said "10 metrics", but the brief lists 7. All 7 are built.
+- **Checks:**
+  - typecheck passes; `npm test` 229 pass, 0 fail, 9 skipped (plus 59/59);
+  - live: CSV 401 / 200 / 403 as expected, and CSV rows equal the database rows;
+  - phone and desktop render cleanly; a bar-scaling bug was found in the screenshot and fixed;
+  - dev snapshot identical.
+
+## D2 merged; Stages E and F (one PR, owner's choice)
+
+- **D2:** PR #22 merged (`5066c50`).
+- **E:**
+  - `.env.example` with placeholders only; `.gitignore` gains an exception so it's tracked;
+  - `DEPLOYMENT.md`: Vercel Hobby plus Neon recommended, with Supabase and Cloudflare compared. Steps, checklist and undo included. **Not deployed.**
+  - The plan's `APP_ENV` variable was dropped: nothing in the code reads it.
+- **F:**
+  - signed-in click-through on 3 device sizes: all steps passed, no horizontal scroll, no errors;
+  - `HANDOVER.md`; ROLLBACK rows for #15–#22;
+  - the demo docs (brief, assessment, plan, worklog, fixes) are now on main.
+- **New finding:** the 4 old `sample-*` profiles show in Discover with the demo profiles, and came first. Logged in HANDOVER as an open item; hiding them would be a Discover change, so it needs a decision.
+
+## Review of E and F, and fixes (PR #23)
+
+Owner asked for a check of E and F. Found and fixed:
+1. **Cron missing from the Vercel build output.** The build writes `.vercel/output/config.json`, which had no cron; `vercel.json` alone may not register it. Added it to the Nitro `vercel` options in `vite.config.ts`. Rebuilt and confirmed: `crons: [{ path: "/api/cron/expire", schedule: "0 3 * * *" }]`. Running twice is safe.
+2. **`.env.example` advised copying to `.env.local`.** Nothing loads `.env` files, so those values would be ignored. Now it says to set them in the host's settings or on the command line.
+3. **DEPLOYMENT:** the Framework Preset wording, the undo step (delete the project instead of "Pause") and the Mac update steps (`git pull`, `npm ci`) before seeding.
+4. **FIXES:** F-11 and F-12 marked Done; C1 shown as merged.
+5. **HANDOVER:** real test figures and PR number; the build check; main is now the master copy of these docs.
+6. **ROLLBACK:** #17 can only be reverted after #18–#22.
+7. **README:** links to DEPLOYMENT, HANDOVER and `.env.example`; the cron note. **CLAUDE.md:** the photo rule mentions the demo-mode sign-in.

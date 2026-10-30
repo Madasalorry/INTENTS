@@ -144,6 +144,7 @@ Open `http://localhost:8080/`.
 - **Safety:** dev-user mode refuses to start if `DATABASE_URL` is set (`verify.server.ts`), so it can't touch a real database. Unset `DATABASE_URL` to use it.
 - **One user only:** fine for checking screens and layout. You can't test two-person flows such as matching until a real local sign-in exists (see the pinned item in `CLAUDE.md`).
 - **`npm run dev:auth`** starts with sign-in on, as before. `npm run check:auth` compares the dev server with the build, so run it against `dev:auth`; with `dev`, it reports the intended difference.
+- **Deploying the demo:** `docs/demo/DEPLOYMENT.md` (steps, not yet run), with the settings listed in `.env.example`. State of the demo and open issues: `docs/demo/HANDOVER.md`.
 - **Owner analytics (Stage D).** Signed in as the owner, open `/admin/analytics` for the figures and `/admin/analytics.csv` for every event. Definitions: `docs/demo/EVENTS.md`.
 - **Owner-only demo (Stage C3).** Email and password sign-in is on (`src/lib/auth/email-password.ts`). On a Postgres database, run:
 
@@ -185,7 +186,7 @@ Vercel does not keep files the app writes, so uploads are stored in Postgres:
 
 ### Scheduled expiry
 
-`vercel.json` has a Vercel Cron job that calls `GET /api/cron/expire` daily at 03:00 UTC (`0 3 * * *`). The route runs `runExpiryJob` (`src/lib/intents-cron.ts`). That expires pending interests older than 7 days, refunds each original cost once, and leaves `daily_spend` unchanged.
+A Vercel Cron job calls `GET /api/cron/expire` daily at 03:00 UTC (`0 3 * * *`). It is declared in `vercel.json` and in the Nitro `vercel` options in `vite.config.ts`, because the build writes Vercel's own output (`.vercel/output/config.json`); keep the two in step. The route runs `runExpiryJob` (`src/lib/intents-cron.ts`). That expires pending interests older than 7 days, refunds each original cost once, and leaves `daily_spend` unchanged.
 
 - **Set `CRON_SECRET`** in the Vercel project's environment variables. Vercel sends it as `Authorization: Bearer …`. With no secret set, the route returns 503; with a wrong one, it returns 401.
 - **Why daily:** the Vercel Hobby plan allows cron jobs at most once a day, and anything more frequent fails the deploy. List/send paths still expire interests in between, so a refund can land up to a day late only for users who aren't active. On Vercel Pro you can switch to hourly (`0 * * * *`).

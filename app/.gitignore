@@ -4,3 +4,4 @@ node_modules/
 rendered/
 handover_extract/
 .env*
+!.env.example
