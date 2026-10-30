@@ -55,6 +55,8 @@
 
 - **VIEW-01:** Should users get an indication of how often they have been viewed? Not decided and not built (see `CLAUDE.md`, Pinned).
 
+- **DB-READONLY:** remove before the final deploy. In the Neon SQL Editor run `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM intents_readonly; REVOKE USAGE ON SCHEMA public FROM intents_readonly; DROP ROLE intents_readonly;`, then delete `NEON_READONLY_URL` from the cloud environment settings. The role can read chat messages.
+
 ## Where the demo docs live
 
 `app/docs/demo/` on main is the master copy. The old `claude/demo-brief` branch has an earlier copy and can be deleted.
