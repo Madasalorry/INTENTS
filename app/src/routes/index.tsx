@@ -81,9 +81,12 @@ function App() {
   const [balance, setBalance] = useState(10);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState<{ id: string; text: string }[]>([]);
+  const [demo, setDemo] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
 
   async function refreshMe() {
     const me = await getMe();
+    setDemo(me.demoMode);
     setReady(Boolean(me.profile));
     setBalance(me.balance);
     setName(me.profile?.display_name ?? "");
@@ -92,8 +95,22 @@ function App() {
   }
 
   useEffect(() => {
-    refreshMe().catch(() => setReady(false));
+    refreshMe().catch((err) => {
+      if ((err as Error)?.message === "Forbidden") setForbidden(true);
+      setReady(false);
+    });
   }, []);
+
+  if (forbidden) {
+    return (
+      <main className="mx-auto max-w-md px-6 py-16">
+        <p className="text-muted">{t("notAllowed")}</p>
+        <div className="mt-6">
+          <UserButton />
+        </div>
+      </main>
+    );
+  }
 
   if (ready === null) {
     return <main className="mx-auto max-w-md px-6 py-16 text-muted">{t("loadingAllowance")}</main>;
@@ -102,6 +119,11 @@ function App() {
 
   return (
     <main className="mx-auto min-h-screen max-w-md px-5 pb-28 pt-6">
+      {demo && (
+        <p role="status" className="mb-4 rounded-2xl border border-line px-4 py-2 text-xs text-muted">
+          <span className="font-semibold tracking-[0.12em]">{t("devModeLabel")}</span> {t("devModeBody")}
+        </p>
+      )}
       <header className="mb-6 flex items-center justify-between">
         <div>
           <p className="font-display text-xs tracking-[0.18em] text-muted">{t("appName")}</p>

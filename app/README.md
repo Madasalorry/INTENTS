@@ -144,6 +144,13 @@ Open `http://localhost:8080/`.
 - **Safety:** dev-user mode refuses to start if `DATABASE_URL` is set (`verify.server.ts`), so it can't touch a real database. Unset `DATABASE_URL` to use it.
 - **One user only:** fine for checking screens and layout. You can't test two-person flows such as matching until a real local sign-in exists (see the pinned item in `CLAUDE.md`).
 - **`npm run dev:auth`** starts with sign-in on, as before. `npm run check:auth` compares the dev server with the build, so run it against `dev:auth`; with `dev`, it reports the intended difference.
+- **Owner-only demo (Stage C3).** Email and password sign-in is on (`src/lib/auth/email-password.ts`). On a Postgres database, run:
+
+  ```bash
+  DATABASE_URL=postgres://… DEMO_MODE=true DEMO_ALLOWED_EMAIL=you@example.com BETTER_AUTH_SECRET=<random 32+ characters> npm run dev:auth
+  ```
+
+  Then create your account at `/login`. Any other email is refused at sign-up and sign-in (403), and the server refuses any other session on every call. With `DEMO_MODE=true` and no `DEMO_ALLOWED_EMAIL`, no one can sign in. The Grok buttons show only when `GROK_AUTH_CLIENT_ID` and `GROK_AUTH_CLIENT_SECRET` are set. Keep the values in your shell or the host's settings, never in the repository.
 - **Deployed builds are unaffected:** `npm run build` doesn't use the dev script, and Vercel sets the sign-in flag itself.
 
 ### Device preview

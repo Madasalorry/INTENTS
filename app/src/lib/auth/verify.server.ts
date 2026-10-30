@@ -1,5 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { gateIdentityEnabled } from "./gate-identity.server";
+import { emailAllowed } from "./allowlist";
 import { auth, authConfigured } from "./server";
 
 /**
@@ -42,6 +43,19 @@ export class UnauthorizedError extends Error {
   }
 }
 
+/**
+ * Thrown by `requireUserId` when the caller is signed in but not on the demo
+ * allowlist (`DEMO_ALLOWED_EMAIL`, see `./allowlist`). Carries `status: 403`;
+ * match `err.message === "Forbidden"` client-side.
+ */
+export class ForbiddenError extends Error {
+  readonly status = 403;
+  constructor() {
+    super("Forbidden");
+    this.name = "ForbiddenError";
+  }
+}
+
 export type VerifiedUser = { id: string; email: string | null };
 
 /**
@@ -79,6 +93,7 @@ export async function getSessionUser(
  * - Auth disabled (`VITE_AUTH_ENABLED=false`) + `DATABASE_URL` set -> throw (fail
  *   closed): one shared dev user on a real database would let every visitor
  *   read/write everyone's rows.
+ * - Signed in but not on the demo allowlist -> throws `ForbiddenError`.
  * - Auth disabled + no database -> the shared dev user id.
  */
 export async function requireUserId(bearerToken?: string): Promise<string> {
@@ -93,5 +108,9 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
   }
   const user = await getSessionUser(bearerToken);
   if (!user) throw new UnauthorizedError();
+  // Demo allowlist: checked here, on the server, for every caller.
+  if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+    throw new ForbiddenError();
+  }
   return user.id;
 }
