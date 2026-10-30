@@ -14,6 +14,12 @@ git push -u origin revert-prN   # then open a PR
 
 | PR | Merge commit | What it changed | Database changes | Notes |
 |---|---|---|---|---|
+| #12 Pin "DTF" review before deployment | `be6a1da6f41f5ea95311a4473c0239fb09b85db5` | `CLAUDE.md` pinned item; README "Before deployment" line | none | Docs only. Safe to revert any time. |
+| #11 Casual mode core | `306293671a78b9063b524dbf1dc63e643f2aba28` | `copy_mode` / `casual_style`, `intents-mode.ts`, `setMode`, badge words follow the viewer's mode, intent changes reset the mode | migration **0015** | See "Database" below. Reverting the code alone leaves the columns and check in place. The older code doesn't reset the mode, so an intent change for a casual user would then be rejected by the check. Undo 0015 too, or first set everyone back to standard. |
+| #10 `npm run dev` starts in dev-user mode | `5cc8caa6ddd5dca3f7a6c2d9c7340f2ae0602915` | `dev` script sets `VITE_AUTH_ENABLED=false`; `dev:auth` added; docs | none | Reverting brings back the login screen locally, which fails off Grok ("Invalid redirect URI"). |
+| #8 No-bid design rules (locked) and design lab | `3d252ed8696d0b4797f82bf03f3a443551e3cb37` | `docs/15_NO_BID_DESIGN_RULES.md`, `public/design-lab.html`, README, `CLAUDE.md` | none | Static page and docs only. Its branch also contains merge `9bda18d` (README conflict resolved); `git revert -m 1` on the PR's merge handles both. |
+| #7 Device preview page | `cbe8016dc9419137da3cdf6cc5ee98069d67f7eb` | `public/devices.html`, README section | none | Static page only. Safe to revert any time. Revert #8 first if both go, because they edit the same README spot. |
+| #6 Record #5's merge commit in this file | `49f846f9d10364fa5ca09fe121e993127dc344a6` | One line in this file | none | Docs only; there's no reason to revert it. |
 | #5 Skip retired Grok template tests | `bd00582ef3ffb2bb40887c4cae11b600a571aa44` | Marks 9 tests as skipped; README and CLAUDE.md wording | none | Safe to revert any time. The 9 tests will fail again. |
 | #4 Photos in Postgres | `f5879d0a2d97c2f6b27b417097d085bbd853e205` | `photo_files`, `/photos/$id` route, `savePhotos`, pre-deploy checklist | migration **0014** | See "Database" below. Photos uploaded since then would be lost, and the restored disk storage does not work on Vercel. |
 | #3 Rename to `app/`, rule tests, daily expiry | `96271e399c792efa014b20391e18246d59d0b28b` | Folder rename, `rules-behaviour.test.mjs`, `/api/cron/expire` + `vercel.json` cron | none | Removing the cron only stops the daily sweep; expiry still runs on list/send paths. |
