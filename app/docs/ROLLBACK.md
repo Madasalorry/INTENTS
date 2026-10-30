@@ -31,6 +31,8 @@ git push -u origin revert-prN   # then open a PR
 
 Migrations have no down scripts, and `scripts/migrate.mjs` only applies new files. Reverting code does **not** change a database. To undo a migration, run the SQL below by hand inside a transaction, after taking a backup (Neon has branches and point-in-time restore).
 
+Demo profiles (C2) are data, not a migration: remove them with `npm run seed:demo -- --reset`.
+
 ```sql
 -- undo 0017 (gender, show me, interests; everyone's Discover goes back to no gender filter)
 begin;
