@@ -390,6 +390,7 @@ function OtherProfile({
   const prompts = person.prompts as { question: string; answer: string }[];
 
   async function choose(level: "standard" | "high" | "strong") {
+    if (!interestId) noteChoiceOpened({ data: { profileId: userId } });
     const result = interestId
       ? await reciprocate({ data: { interestId, level } })
       : await sendInterest({ data: { recipientId: userId, level } });
@@ -825,28 +826,42 @@ function Discover({
     });
   }, []);
 
-  const person = items[0];
-  useEffect(() => {
-    if (!person) return;
-    noteChoiceOpened({ data: { profileId: person.user_id } });
-  }, [person?.user_id]);
+  // Browse without spending: Previous/Next only move through the loaded list.
+  const [position, setPosition] = useState(0);
+  const index = Math.min(position, Math.max(items.length - 1, 0));
+  const person = items[index];
   if (incomplete === "photo") {
     return <p className="text-muted">{t("discoverNeedsPhoto")}</p>;
   }
   if (!person) return <p className="text-muted">{t("discoverEmpty")}</p>;
 
+  const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
+
   return (
-    <OtherProfile
-      key={person.user_id}
-      userId={person.user_id}
-      balance={balance}
-      onSpent={async () => {
-        setItems((current) => current.slice(1));
-        await onSpent();
-      }}
-      onLeft={() => setItems((current) => current.slice(1))}
-      onMatched={onMatched}
-    />
+    <div className="space-y-3">
+      <OtherProfile
+        key={person.user_id}
+        userId={person.user_id}
+        balance={balance}
+        onSpent={async () => {
+          removeCurrent();
+          await onSpent();
+        }}
+        onLeft={removeCurrent}
+        onMatched={onMatched}
+      />
+      {items.length > 1 && (
+        <nav className="flex items-center justify-between text-sm" aria-label={t("discoverBrowse")}>
+          <button type="button" disabled={index === 0} className="min-h-11 px-3 disabled:opacity-40" onClick={() => setPosition(index - 1)}>
+            {t("discoverPrevious")}
+          </button>
+          <span className="text-muted">{t("discoverPosition", { n: index + 1, total: items.length })}</span>
+          <button type="button" disabled={index >= items.length - 1} className="min-h-11 px-3 disabled:opacity-40" onClick={() => setPosition(index + 1)}>
+            {t("discoverNext")}
+          </button>
+        </nav>
+      )}
+    </div>
   );
 }
 

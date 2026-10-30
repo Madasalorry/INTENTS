@@ -21,6 +21,7 @@ New events added for the owner-only demo (approved in `STAGE_B_PLAN.md` on branc
 - **Filtered out:** each other profile is counted once, under the first rule that hides it: photo (no photo or city), age (both ways), distance (both ways), intent (deal-breakers), gender ("Show me", both ways). Everything else is `other` (already sent, passed, blocked, reported, dismissed, ended match). `count` + all reasons = every other profile. This is a separate read-only count; Discover's query and order are unchanged. A viewer with no photo gets no Discover list, so no event.
 - **Session end:** not an event. Calculated as the last event in a session; a session with no events for 30 minutes counts as ended.
 - **Allocation cancelled** (brief): `interest_choice_opened` with no `interest_sent` from the same user to the same profile within 30 minutes.
+  - *Changed with Discover browsing (Previous/Next):* `interest_choice_opened` now fires when the user taps a level, just before the send, not when a profile is shown. It no longer counts views, so this metric reads near zero. Use `profile_viewed` for views.
 - **Demo data:** demo profiles' events carry `demo-*` user ids. Reset keeps events (F-20), so the dashboard filters them out by user id where needed.
 
 ## Dashboard and CSV (Stage D2)

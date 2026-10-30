@@ -51,6 +51,10 @@
 | `profiles.compatibility` unused | Left alone (F-10). DISC-01. |
 | Photos in Postgres | Fine for the demo. Move to object storage before launch (README "Known not-done"). |
 
+## Decisions pinned for later
+
+- **VIEW-01:** Should users get an indication of how often they have been viewed? Not decided and not built (see `CLAUDE.md`, Pinned).
+
 ## Where the demo docs live
 
 `app/docs/demo/` on main is the master copy. The old `claude/demo-brief` branch has an earlier copy and can be deleted.

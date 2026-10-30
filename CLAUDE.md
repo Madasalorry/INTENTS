@@ -31,6 +31,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
   1. **Current state:** map how distance, "Looking for" (intent overlap and deal-breakers), hard filters (age, distance, block, dismiss) and interests/facts combine today in Discover order and Inbox order (`intents-score.ts`, `intents-profile.ts`, `listDiscover` / `listInbox`).
   2. **Alternatives:** compare other compatibility and discovery models (for example distance bands, weighted versus gated intent, reciprocal scoring, freshness or rotation, small-pool fairness) against `docs/15_NO_BID_DESIGN_RULES.md` and `14_SCORE_LOGIC.md`.
   3. **Interaction:** how a change to discovery mechanics would change who looks compatible, and how a change to scoring would change who gets seen (pool size, fairness, casual mode). Any change to the locked score or order rules needs an explicit product decision.
+- **VIEW-01, view indicator (pinned 2026-10-30, decide later, NOT now).** Open question: "Should users get an indication of how often they have been viewed?" Do not build or decide it yet. It would touch the no-view-receipts rule (`11_MVP_FEATURE_CHECKLIST`) and `profile_viewed` data, so it needs an explicit product decision.
 
 ## Where rules live
 All on-screen wording is in `src/lib/copy.ts` (`t("key")`); don't write wording inline in components. Stored data values (kids, smoking and drinking options, report reasons) and the "Looking for" labels stay where they are.
