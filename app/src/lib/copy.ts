@@ -24,6 +24,19 @@ export const COPY = {
     loginBody: "Ten tokens a day. One interest per person. They see a badge, never the number.",
     loginContinueWith: "Continue with {provider}",
     loginDisabled: "Sign-in is disabled.",
+    // Email sign-in (demo Stage C3)
+    loginEmail: "Email",
+    loginPassword: "Password. At least 8 characters.",
+    loginName: "Your name",
+    loginSignIn: "Sign in",
+    loginCreate: "Create account",
+    loginSwitchToCreate: "New here? Create an account",
+    loginSwitchToSignIn: "Have an account? Sign in",
+    loginFailed: "That didn’t work. Check your email and password.",
+    loginNotAllowed: "This demo is limited to its owner.",
+    notAllowed: "This demo is limited to its owner. Sign out to use another account.",
+    devModeLabel: "DEV MODE",
+    devModeBody: "Owner-only demo. Profiles here are samples, not real people.",
 
     // App shell
     loadingAllowance: "Loading your allowance…",

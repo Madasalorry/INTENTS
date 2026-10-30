@@ -23,6 +23,10 @@ import {
 // Bound the shape (printable, no spaces, ≤128); the profile lookup decides the rest.
 const profileId = z.string().regex(/^[\x21-\x7e]{1,128}$/);
 
+// Demo mode (DEMO_MODE=true): new users start at the demo centre (F-13) and the
+// app shows the DEV MODE banner.
+const demoMode = () => process.env.DEMO_MODE?.trim() === "true";
+
 type ProfileInput = {
   displayName: string;
   age: number;
@@ -90,7 +94,7 @@ export const getMe = createServerFn({ method: "GET" })
              gender, show_me, interests
       from profiles where user_id = ${context.userId}
     `;
-    if (!profiles[0]) return { profile: null, balance: 10 };
+    if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode() };
     await ensureAccount(context.userId);
     await expireDue(sql.query.bind(sql));
     const accounts = await sql<{ balance: number }>`
@@ -105,6 +109,7 @@ export const getMe = createServerFn({ method: "GET" })
         interests: Array.isArray(row.interests) ? row.interests : [],
       },
       balance: Number(accounts[0]?.balance ?? 10),
+      demoMode: demoMode(),
     };
   });
 
@@ -122,10 +127,12 @@ export const saveProfile = createServerFn({ method: "POST" })
     const existing = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
     await sql`
       insert into profiles (
-        user_id, display_name, age, city, intent, age_min, age_max, max_distance_km, is_sample, gender
+        user_id, display_name, age, city, intent, age_min, age_max, max_distance_km, is_sample, gender,
+        distance_km
       ) values (
         ${context.userId}, ${data.displayName}, ${data.age}, ${data.city}, ${data.intent},
-        ${data.ageMin}, ${data.ageMax}, ${data.maxDistanceKm}, false, ${data.gender || null}
+        ${data.ageMin}, ${data.ageMax}, ${data.maxDistanceKm}, false, ${data.gender || null},
+        ${demoMode() ? 0 : 12}
       )
       on conflict (user_id) do update set
         display_name = excluded.display_name,

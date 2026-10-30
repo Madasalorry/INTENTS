@@ -21,7 +21,10 @@ export const Route = createFileRoute("/api/v1/interests")({
         let userId: string;
         try {
           userId = await requireUserId(bearer);
-        } catch {
+        } catch (err) {
+          if ((err as { status?: number }).status === 403) {
+            return Response.json({ error: "forbidden" }, { status: 403 });
+          }
           return Response.json({ error: "unauthorized" }, { status: 401 });
         }
         const parsed = interestBody.safeParse(await request.json().catch(() => null));
