@@ -1,0 +1,443 @@
+<!doctype html>
+<!-- Design lab: a clickable mock of the main screens with editable profile modules,
+     three display options each for compatibility and intent badges (profile + inbox),
+     and optional extra factors. Every choice is checked against
+     docs/15_NO_BID_DESIGN_RULES.md. Static mock data only; nothing touches the app's
+     database. Choices persist in this browser and can be copied as JSON. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INTENTS design lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4efe6; --surface: #fffdf8; --ink: #1c1915; --muted: #6b645b;
+    --accent: #b4532a; --accent-ink: #fff8f3; --line: #e4dcd0;
+    --ok: #2f6b3a; --warn: #8a5a00; --bad: #a3261b; --panel: #ebe5da;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--panel); color: var(--ink);
+    font: 14px/1.45 "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .display { font-family: "Fraunces", Georgia, serif; }
+
+  /* layout: controls | phone | rules */
+  .lab { display: grid; grid-template-columns: minmax(280px, 340px) 1fr minmax(240px, 300px);
+    gap: 16px; padding: 12px 16px 24px; min-height: 100vh; }
+  @media (max-width: 1100px) { .lab { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 8px; }
+  .panel h2:first-child { margin-top: 0; }
+  .controls { overflow: auto; max-height: calc(100vh - 36px); position: sticky; top: 12px; }
+
+  /* stepper */
+  .stepper { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .stepper button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; }
+  .stepper button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .center { display: flex; flex-direction: column; align-items: center; }
+  .devices { display: flex; gap: 6px; margin-bottom: 10px; color: var(--muted); }
+  .devices label { display: flex; gap: 4px; align-items: center; }
+
+  /* modules editor */
+  .mod { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: #fffaf2; }
+  .mod-head { display: flex; align-items: center; gap: 6px; }
+  .mod-head strong { flex: 1; }
+  .mod-head button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; width: 26px; height: 26px; padding: 0; }
+  .mod .fields { display: grid; gap: 6px; margin-top: 6px; }
+  .mod input[type=text], .mod textarea, .mod select { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: var(--surface); }
+  .mod textarea { resize: vertical; min-height: 54px; }
+  .mod.off .fields { display: none; }
+  .mod.off strong { color: var(--muted); text-decoration: line-through; }
+
+  /* options */
+  fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 10px; padding: 8px 10px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .opt { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: start; padding: 4px 0; }
+  .opt small { display: block; color: var(--muted); }
+  .verdict { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .v-ok { background: #e3f0e4; color: var(--ok); } .v-warn { background: #f8ecd2; color: var(--warn); } .v-bad { background: #f6dcd8; color: var(--bad); }
+
+  /* phone */
+  .phone { background: #111; padding: 12px; border-radius: 52px; box-shadow: 0 18px 40px rgb(0 0 0 / .22); }
+  .screen { width: var(--w, 393px); height: var(--h, 852px); background: var(--bg); border-radius: 40px; overflow: hidden;
+    position: relative; display: flex; flex-direction: column; transition: width .2s, height .2s; }
+  .status { height: 50px; flex: none; }
+  .scroll { flex: 1; overflow-y: auto; padding: 0 18px 90px; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; padding: 10px 14px 22px;
+    background: rgb(244 239 230 / .95); border-top: 1px solid var(--line); }
+  .tabbar span { flex: 1; text-align: center; padding: 8px 0; border-radius: 999px; color: var(--muted); }
+  .tabbar span.on { background: var(--ink); color: var(--surface); }
+  .note { margin-top: 10px; color: var(--muted); max-width: 420px; text-align: center; font-size: 13px; }
+
+  /* in-phone components */
+  .eyebrow { letter-spacing: .2em; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .h1 { font-size: 34px; line-height: 1.1; margin: 8px 0 12px; }
+  .muted { color: var(--muted); }
+  .btn { display: block; width: 100%; border: 0; border-radius: 999px; padding: 13px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .photo { aspect-ratio: 4 / 5; border-radius: 18px; background: linear-gradient(160deg, #d9c9b3, #b99e80); position: relative; overflow: hidden; }
+  .photo .dots { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; gap: 4px; justify-content: center; }
+  .photo .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .6); }
+  .photo .dots i:first-child { background: #fff; }
+  .name { font-size: 26px; margin: 12px 0 2px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }
+  .prompt-q { font-size: 13px; color: var(--muted); }
+  .prompt-a { font-size: 18px; margin-top: 2px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+  .chip.common { border-color: #cdb79c; background: #f6ecdf; }
+  .extra { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .extra.bad { color: var(--bad); }
+  .flag { outline: 2px dashed var(--bad); outline-offset: 3px; border-radius: 6px; }
+
+  /* badge styles */
+  .badge-pill { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 13px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+  .badge-quiet { font-size: 14px; color: var(--muted); }
+  .badge-quiet b { color: var(--ink); font-weight: 600; }
+  .badge-tint { display: inline-block; border-radius: 10px; padding: 4px 11px; font-size: 13px; font-weight: 600; }
+  .lvl-standard.badge-tint { background: #f1e9de; color: #5c4a35; }
+  .lvl-high.badge-tint { background: #ecdccb; color: #6a3f22; }
+  .lvl-strong.badge-tint { background: #e7cdb9; color: #7a2f12; }
+  .helper { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* inbox */
+  .row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .avatar { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(160deg, #d9c9b3, #b99e80); flex: none; }
+  .row .who { flex: 1; min-width: 0; }
+  .row .who b { display: block; font-size: 16px; }
+
+  /* sheet */
+  .sheet { background: var(--surface); border-radius: 22px 22px 0 0; padding: 18px; margin: 0 -18px; box-shadow: 0 -8px 24px rgb(0 0 0 / .08); }
+  .level { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px; margin-top: 8px; background: var(--bg); }
+  .level.sel { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+
+  /* rules panel */
+  .rules ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .rules li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fffaf2; }
+  .rules li small { display: block; color: var(--muted); margin-top: 2px; }
+  .summary { font-weight: 600; margin-bottom: 8px; }
+  .tools { display: grid; gap: 6px; margin-top: 12px; }
+  .tools button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px; }
+  .copied { color: var(--ok); font-size: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="lab">
+  <aside class="panel controls" aria-label="Controls">
+    <h2>Profile modules</h2>
+    <p class="muted" style="margin:0 0 8px">Tick to show, ↑↓ to reorder, edit the text.</p>
+    <div id="modules"></div>
+
+    <h2>Display options</h2>
+    <div id="options"></div>
+
+    <h2>Other factors</h2>
+    <div id="factors"></div>
+  </aside>
+
+  <main class="center">
+    <nav class="stepper" id="stepper" aria-label="Screens"></nav>
+    <div class="devices" id="devices"></div>
+    <div class="phone"><div class="screen" id="screen"></div></div>
+    <p class="note" id="note"></p>
+  </main>
+
+  <aside class="panel rules" aria-label="Rules check">
+    <h2>Rules check</h2>
+    <p class="muted" style="margin:0 0 8px">Against <code>docs/15_NO_BID_DESIGN_RULES.md</code>.</p>
+    <div class="summary" id="summary"></div>
+    <ul id="verdicts"></ul>
+    <div class="tools">
+      <button id="copy" type="button">Copy my choices (JSON)</button>
+      <button id="reset" type="button">Reset to defaults</button>
+      <div class="copied" id="copied" role="status"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ---------- definitions ----------
+const BADGE_WORDS = { standard: "Interested", high: "Highly interested", strong: "Strong interest" };
+const SCREENS = [
+  { id: "landing", label: "1 Landing", note: "First screen. Explains the mechanic in one idea." },
+  { id: "discover", label: "2 Discover", note: "Compatibility-first order. No badge here — the viewer hasn't received interest from this person." },
+  { id: "profile", label: "3 Profile", note: "Someone who sent you interest. Shows the badge and compatibility options." },
+  { id: "sheet", label: "4 Interest sheet", note: "Sender's private view. Costs are shown only here." },
+  { id: "inbox", label: "5 Inbox", note: "Incoming interest. Order uses compatibility + a small hidden boost; it's never labelled." },
+];
+const DEVICES = [
+  { id: "iphone", label: "iPhone 15 Pro", w: 393, h: 852 },
+  { id: "s23", label: "Galaxy S23 Ultra", w: 384, h: 824 },
+  { id: "a51", label: "Galaxy A51", w: 412, h: 914 },
+];
+const OPTIONS = {
+  compat: { title: "Compatibility (profile, Discover, inbox)", choices: [
+    { id: "A", name: "Hidden", desc: "Order only. Nothing shown.", verdict: "ok" },
+    { id: "B", name: "Shared intent line", desc: "“You’re both looking for: Dating”.", verdict: "ok" },
+    { id: "C", name: "In-common chips", desc: "Highlights shared facts, e.g. Non-smoker.", verdict: "ok" },
+  ]},
+  badge: { title: "Intent badge (profile + inbox)", choices: [
+    { id: "A", name: "Word pill", desc: "Neutral pill, same look for all levels.", verdict: "ok" },
+    { id: "B", name: "Quiet line", desc: "“Sent you: Highly interested” under the name, plus a one-time helper.", verdict: "ok" },
+    { id: "C", name: "Tone tint", desc: "Warmer tint for higher levels; still words, no medals.", verdict: "ok" },
+  ]},
+  badgePlace: { title: "Badge position on profile", choices: [
+    { id: "A", name: "Under the name", desc: "Secondary to photo and name.", verdict: "ok" },
+    { id: "B", name: "On the photo", desc: "Overlay on the first photo.", verdict: "warn", why: "A7: risks outranking the person" },
+    { id: "C", name: "Before the actions", desc: "Just above Express interest back.", verdict: "ok" },
+  ]},
+};
+const FACTORS = [
+  { id: "distance", name: "Distance", desc: "“8 km away”. Already in the app.", verdict: "ok" },
+  { id: "sharedPrompts", name: "Shared prompt answers", desc: "Marks prompts you both answered.", verdict: "ok" },
+  { id: "lastActive", name: "Last active", desc: "“Active this week” on profiles.", verdict: "warn", why: "Needs decision: presence signal (close to banned “Seen”, A5); privacy" },
+  { id: "avgAllocation", name: "Their average allocation", desc: "“Usually sends Highly interested”.", verdict: "bad", why: "Breaks A1 (numbers/averages) and A3 (comparison between senders)" },
+  { id: "expiresIn", name: "Expires in X days", desc: "Countdown on incoming interest.", verdict: "bad", why: "Breaks A4 (countdown / implied debt)" },
+  { id: "compatPercent", name: "Match %", desc: "“82% match”.", verdict: "bad", why: "Breaks A8 (no compatibility scores)" },
+];
+const DEFAULT_MODULES = [
+  { id: "photos", label: "Photos", on: true, fields: { count: "3" } },
+  { id: "basics", label: "Name · age · city", on: true, fields: { name: "Jordan", age: "31", city: "London" } },
+  { id: "intent", label: "Relationship intent", on: true, fields: { intent: "dating" } },
+  { id: "bio", label: "Bio", on: true, fields: { bio: "Weekend walker, weekday cook. Happiest somewhere with a view and a decent coffee." } },
+  { id: "prompt1", label: "Prompt 1", on: true, fields: { q: "A perfect Sunday", a: "Long breakfast, longer walk." } },
+  { id: "prompt2", label: "Prompt 2", on: true, fields: { q: "I’m quietly proud of", a: "Learning to bake proper bread." } },
+  { id: "prompt3", label: "Prompt 3", on: false, fields: { q: "Green flag", a: "Asks a second question." } },
+  { id: "facts", label: "Facts", on: true, fields: { height: "178 cm", kids: "Wants someday", smoking: "Non-smoker", drinking: "Socially" } },
+];
+const INTENT_LABELS = { relationship: "Relationship", dating: "Dating", drinks: "Drinks", not_sure: "Working it out", explore: "Exploring", nsa: "No strings" };
+const VIEWER = { intent: "dating", facts: ["Non-smoker", "Wants someday"], prompts: ["A perfect Sunday"] };
+const INBOX = [
+  { name: "Jordan", age: 31, city: "London", level: "high", common: "Non-smoker" },
+  { name: "Casey", age: 27, city: "London", level: "standard", common: "Socially" },
+  { name: "Morgan", age: 33, city: "Brighton", level: "strong", common: "Wants someday" },
+];
+
+// ---------- state ----------
+const KEY = "intents-design-lab-v1";
+const defaults = () => ({ screen: "profile", device: "iphone", modules: structuredClone(DEFAULT_MODULES),
+  compat: "B", badge: "A", badgePlace: "A", factors: { distance: true }, profileLevel: "high", sheetLevel: "standard" });
+let state = defaults();
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) state = Object.assign(defaults(), saved); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mod = (id) => state.modules.find((m) => m.id === id);
+const on = (id) => mod(id)?.on;
+const f = (id, k) => mod(id)?.fields[k] ?? "";
+const verdictTag = (v) => `<span class="verdict v-${v}">${{ ok: "Passes", warn: "Needs decision", bad: "Breaks rule" }[v]}</span>`;
+
+// ---------- controls ----------
+function renderModules() {
+  const el = document.getElementById("modules");
+  el.innerHTML = state.modules.map((m, i) => `
+    <div class="mod ${m.on ? "" : "off"}" data-i="${i}">
+      <div class="mod-head">
+        <input type="checkbox" ${m.on ? "checked" : ""} data-act="toggle" aria-label="Show ${esc(m.label)}">
+        <strong>${esc(m.label)}</strong>
+        <button type="button" data-act="up" aria-label="Move up" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button type="button" data-act="down" aria-label="Move down" ${i === state.modules.length - 1 ? "disabled" : ""}>↓</button>
+      </div>
+      <div class="fields">${Object.entries(m.fields).map(([k, v]) => fieldInput(m, k, v)).join("")}</div>
+    </div>`).join("");
+}
+function fieldInput(m, k, v) {
+  const label = { count: "Number of photos (1–6)", q: "Question", a: "Answer" }[k] || k[0].toUpperCase() + k.slice(1);
+  if (m.id === "intent") return `<label>${label}<select data-field="${k}">${Object.entries(INTENT_LABELS)
+    .map(([id, l]) => `<option value="${id}" ${id === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
+  if (k === "bio" || k === "a") return `<label>${label}<textarea data-field="${k}" maxlength="${k === "bio" ? 300 : 120}">${esc(v)}</textarea></label>`;
+  return `<label>${label}<input type="text" data-field="${k}" value="${esc(v)}" maxlength="60"></label>`;
+}
+document.getElementById("modules").addEventListener("click", (e) => {
+  const act = e.target.dataset.act; if (!act || act === "toggle") return;
+  const i = +e.target.closest(".mod").dataset.i, j = act === "up" ? i - 1 : i + 1;
+  [state.modules[i], state.modules[j]] = [state.modules[j], state.modules[i]];
+  save(); renderModules(); renderScreen();
+});
+document.getElementById("modules").addEventListener("change", (e) => {
+  if (e.target.dataset.act !== "toggle") return;
+  state.modules[+e.target.closest(".mod").dataset.i].on = e.target.checked;
+  save(); renderModules(); renderScreen(); renderRules();
+});
+document.getElementById("modules").addEventListener("input", (e) => {
+  const k = e.target.dataset.field; if (!k) return;
+  state.modules[+e.target.closest(".mod").dataset.i].fields[k] = e.target.value;
+  save(); renderScreen();
+});
+
+function renderOptions() {
+  document.getElementById("options").innerHTML = Object.entries(OPTIONS).map(([key, o]) => `
+    <fieldset><legend>${o.title}</legend>${o.choices.map((c) => `
+      <label class="opt"><input type="radio" name="${key}" value="${c.id}" ${state[key] === c.id ? "checked" : ""}>
+        <span><b>${c.id}. ${c.name}</b><small>${c.desc}</small></span>${verdictTag(c.verdict)}</label>`).join("")}
+    </fieldset>`).join("") + `
+    <fieldset><legend>Badge level to preview</legend>${Object.entries(BADGE_WORDS).map(([id, w]) => `
+      <label class="opt"><input type="radio" name="profileLevel" value="${id}" ${state.profileLevel === id ? "checked" : ""}><span>${w}</span><span></span></label>`).join("")}
+    </fieldset>`;
+}
+document.getElementById("options").addEventListener("change", (e) => {
+  state[e.target.name] = e.target.value; save(); renderScreen(); renderRules();
+});
+
+function renderFactors() {
+  document.getElementById("factors").innerHTML = FACTORS.map((x) => `
+    <label class="opt"><input type="checkbox" data-factor="${x.id}" ${state.factors[x.id] ? "checked" : ""}>
+      <span><b>${x.name}</b><small>${x.desc}</small></span>${verdictTag(x.verdict)}</label>`).join("");
+}
+document.getElementById("factors").addEventListener("change", (e) => {
+  state.factors[e.target.dataset.factor] = e.target.checked; save(); renderScreen(); renderRules();
+});
+
+function renderStepper() {
+  document.getElementById("stepper").innerHTML = `<button type="button" data-step="-1" aria-label="Previous screen">←</button>` +
+    SCREENS.map((s) => `<button type="button" data-screen="${s.id}" aria-pressed="${state.screen === s.id}">${s.label}</button>`).join("") +
+    `<button type="button" data-step="1" aria-label="Next screen">→</button>`;
+  document.getElementById("devices").innerHTML = DEVICES.map((d) => `
+    <label><input type="radio" name="device" value="${d.id}" ${state.device === d.id ? "checked" : ""}>${d.label}</label>`).join("");
+}
+document.getElementById("stepper").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.screen) state.screen = b.dataset.screen;
+  else { const i = SCREENS.findIndex((s) => s.id === state.screen); state.screen = SCREENS[(i + +b.dataset.step + SCREENS.length) % SCREENS.length].id; }
+  save(); renderStepper(); renderScreen();
+});
+document.getElementById("devices").addEventListener("change", (e) => { state.device = e.target.value; save(); renderScreen(); });
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea, select")) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") document.querySelector(`[data-step="${e.key === "ArrowRight" ? 1 : -1}"]`).click();
+});
+
+// ---------- in-phone pieces ----------
+function badge(level, where) {
+  const w = BADGE_WORDS[level];
+  if (state.badge === "B") return `<div class="badge-quiet">Sent you: <b>${w}</b></div>` +
+    (where === "profile" ? `<div class="helper">A badge shows how interested they are. You don’t have to reply.</div>` : "");
+  if (state.badge === "C") return `<span class="badge-tint lvl-${level}">${w}</span>`;
+  return `<span class="badge-pill">${w}</span>`;
+}
+function compat(person) {
+  const intent = person?.intent ?? f("intent", "intent");
+  if (state.compat === "B") return intent === VIEWER.intent
+    ? `<div class="extra">You’re both looking for: <b>${INTENT_LABELS[intent]}</b></div>`
+    : `<div class="extra">Looking for: <b>${INTENT_LABELS[intent] ?? ""}</b></div>`;
+  if (state.compat === "C") {
+    const shared = person?.common ? [person.common] : Object.values(mod("facts")?.fields ?? {}).filter((v) => VIEWER.facts.includes(v));
+    return shared.length ? `<div class="facts" style="margin-top:6px">${shared.map((s) => `<span class="chip common">In common · ${esc(s)}</span>`).join("")}</div>` : "";
+  }
+  return "";
+}
+function extras(where) {
+  const out = [];
+  const fx = state.factors;
+  if (fx.distance) out.push(`<div class="extra">8 km away</div>`);
+  if (fx.lastActive) out.push(`<div class="extra">Active this week</div>`);
+  if (fx.avgAllocation && where !== "discover") out.push(`<div class="extra bad flag">Usually sends Highly interested</div>`);
+  if (fx.expiresIn && where === "inbox") out.push(`<div class="extra bad flag">Expires in 3 days</div>`);
+  if (fx.compatPercent) out.push(`<div class="extra bad flag">82% match</div>`);
+  return out.join("");
+}
+function profileBody(where) {
+  const showBadge = where === "profile";
+  const badgeHtml = showBadge ? `<div style="margin-top:6px">${badge(state.profileLevel, "profile")}</div>` : "";
+  const parts = [];
+  for (const m of state.modules) {
+    if (!m.on) continue;
+    if (m.id === "photos") {
+      const n = Math.max(1, Math.min(6, parseInt(m.fields.count) || 1));
+      parts.push(`<div class="photo">${showBadge && state.badgePlace === "B" ? `<div style="position:absolute;top:12px;left:12px">${badge(state.profileLevel, "photo")}</div>` : ""}<div class="dots">${"<i></i>".repeat(n)}</div></div>`);
+    } else if (m.id === "basics") {
+      parts.push(`<div class="name display">${esc(m.fields.name)}, ${esc(m.fields.age)}</div><div class="muted">${esc(m.fields.city)}</div>${extras(where)}${showBadge && state.badgePlace === "A" ? badgeHtml : ""}`);
+    } else if (m.id === "intent") {
+      parts.push(state.compat === "B" ? compat() : `<div class="extra">Looking for: <b>${INTENT_LABELS[m.fields.intent]}</b></div>`);
+    } else if (m.id === "bio") {
+      parts.push(`<div class="card">${esc(m.fields.bio)}</div>`);
+    } else if (m.id.startsWith("prompt")) {
+      const shared = state.factors.sharedPrompts && VIEWER.prompts.includes(m.fields.q);
+      parts.push(`<div class="card"><div class="prompt-q">${esc(m.fields.q)}${shared ? " · you answered this too" : ""}</div><div class="prompt-a display">${esc(m.fields.a)}</div></div>`);
+    } else if (m.id === "facts") {
+      parts.push(`<div class="card"><div class="facts">${Object.values(m.fields).filter(Boolean).map((v) =>
+        `<span class="chip ${state.compat === "C" && VIEWER.facts.includes(v) ? "common" : ""}">${esc(v)}</span>`).join("")}</div></div>`);
+    }
+  }
+  if (state.compat === "C" && !on("facts")) parts.push(compat());
+  if (showBadge && state.badgePlace === "C") parts.push(`<div style="margin-top:14px">${badge(state.profileLevel, "profile")}</div>`);
+  return parts.join("");
+}
+const tabbar = (active) => `<div class="tabbar">${["Discover", "Inbox", "Matches", "You"].map((t) => `<span class="${t === active ? "on" : ""}">${t}</span>`).join("")}</div>`;
+
+const SCREEN_HTML = {
+  landing: () => `<div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:40px">
+      <div class="eyebrow">Intents</div><div class="h1 display">A quieter kind of interest.</div>
+      <p class="muted" style="font-size:17px">You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.</p>
+      <button class="btn" style="margin-top:20px">Start</button></div>`,
+  discover: () => `<div class="scroll">${profileBody("discover")}
+      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">Express interest</button><button class="btn ghost">Not for me</button></div></div>${tabbar("Discover")}`,
+  profile: () => `<div class="scroll">${profileBody("profile")}
+      <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">Express interest back</button><button class="btn ghost">Not for me</button></div>
+      <p class="muted" style="text-align:center;font-size:13px">Block · Report</p></div>${tabbar("Inbox")}`,
+  sheet: () => `<div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:0">
+      <div class="sheet"><div class="display" style="font-size:22px">How interested are you?</div>
+      <p class="muted" style="margin:4px 0 6px">You have 7 tokens left today. They only see the word.</p>
+      ${Object.entries(BADGE_WORDS).map(([id, w], i) => `<div class="level ${state.sheetLevel === id ? "sel" : ""}" data-level="${id}"><span>${w}</span><span class="muted">${[1, 3, 5][i]} token${i ? "s" : ""}</span></div>`).join("")}
+      <button class="btn" style="margin-top:14px">Send</button>
+      <p class="muted" style="text-align:center;font-size:13px">No one is owed a reply.</p></div></div>`,
+  inbox: () => `<div class="scroll"><div class="display" style="font-size:26px;margin:4px 0 8px">Inbox</div>
+      ${INBOX.map((p) => `<div class="row"><div class="avatar"></div><div class="who"><b>${p.name}, ${p.age}</b>
+        <div class="muted">${p.city}</div>${state.compat === "B" ? compat({ intent: "dating" }) : state.compat === "C" ? compat(p) : ""}${extras("inbox")}</div>
+        <div>${badge(p.level, "inbox")}</div></div>`).join("")}
+      ${state.badge === "B" ? `<div class="helper">A badge shows how interested they are. You don’t have to reply.</div>` : ""}</div>${tabbar("Inbox")}`,
+};
+function renderScreen() {
+  const d = DEVICES.find((x) => x.id === state.device);
+  const scr = document.getElementById("screen");
+  scr.style.setProperty("--w", d.w + "px"); scr.style.setProperty("--h", d.h + "px");
+  scr.innerHTML = `<div class="status"></div>` + SCREEN_HTML[state.screen]();
+  document.getElementById("note").textContent = `${SCREENS.find((s) => s.id === state.screen).note} · ${d.label} ${d.w}×${d.h}`;
+  requestAnimationFrame(fit);
+  scr.querySelectorAll("[data-level]").forEach((el) => el.onclick = () => { state.sheetLevel = el.dataset.level; save(); renderScreen(); });
+}
+
+// ---------- rules ----------
+function renderRules() {
+  const items = [];
+  for (const [key, o] of Object.entries(OPTIONS)) {
+    const c = o.choices.find((x) => x.id === state[key]);
+    items.push({ v: c.verdict, t: `${o.title}: ${c.id}. ${c.name}`, why: c.why || "Meets the checklist." });
+  }
+  for (const x of FACTORS) if (state.factors[x.id]) items.push({ v: x.verdict, t: x.name, why: x.why || "Meets the checklist." });
+  if (!on("photos")) items.push({ v: "warn", t: "Photos hidden", why: "Photos are required (1–6) in the MVP checklist." });
+  const n = (v) => items.filter((i) => i.v === v).length;
+  document.getElementById("summary").innerHTML = n("bad") ? `<span style="color:var(--bad)">${n("bad")} break a locked rule</span>`
+    : n("warn") ? `<span style="color:var(--warn)">${n("warn")} need a product decision</span>` : `<span style="color:var(--ok)">All choices pass</span>`;
+  document.getElementById("verdicts").innerHTML = items.map((i) => `<li>${verdictTag(i.v)} <b>${esc(i.t)}</b><small>${esc(i.why)}</small></li>`).join("");
+}
+
+// ---------- tools ----------
+document.getElementById("copy").onclick = async () => {
+  const out = { compat: state.compat, badge: state.badge, badgePlace: state.badgePlace,
+    factors: Object.keys(state.factors).filter((k) => state.factors[k]),
+    modules: state.modules.map((m) => ({ id: m.id, on: m.on, ...m.fields })) };
+  const text = JSON.stringify(out, null, 2);
+  try { await navigator.clipboard.writeText(text); document.getElementById("copied").textContent = "Copied. Paste it to Claude."; }
+  catch { prompt("Copy your choices:", text); }
+};
+document.getElementById("reset").onclick = () => { state = defaults(); save(); renderAll(); };
+
+// Shrink the phone to fit the window (a 13" laptop is shorter than an 852-914 px phone).
+function fit() {
+  const ph = document.querySelector(".phone"); ph.style.zoom = 1;
+  const room = innerHeight - ph.getBoundingClientRect().top - 48;
+  ph.style.zoom = Math.max(0.5, Math.min(1, room / ph.offsetHeight));
+}
+addEventListener("resize", fit);
+
+function renderAll() { renderModules(); renderOptions(); renderFactors(); renderStepper(); renderScreen(); renderRules(); }
+renderAll();
+</script>
+</body>
+</html>

@@ -149,6 +149,15 @@ With the app running, open **http://localhost:8080/devices.html**. It shows the 
 
 The row shrinks to fit the window. Use **Path** to open another page in all three, for example `/login`. The frames share cookies, so signing in once signs in all three. It's a static file in `public/`, and the app code is unchanged.
 
+### Design lab
+
+With the app running, open **http://localhost:8080/design-lab.html**. It's a clickable mock of the main screens (Landing, Discover, Profile, Interest sheet, Inbox), using static sample data only.
+
+- **Left panel:** turn profile modules on or off, reorder them, and edit their text.
+- **Display options:** choose one of three options each for compatibility display, badge style and badge position, plus extra factors such as distance, last active or average allocation.
+- **Rules panel:** checks every choice against `docs/15_NO_BID_DESIGN_RULES.md` and marks it **Passes**, **Needs decision** or **Breaks rule**.
+- **Saving:** choices are kept in your browser. "Copy my choices" gives a short JSON summary you can paste to Claude.
+
 ### Photo storage (MVP)
 
 Vercel does not keep files the app writes, so uploads are stored in Postgres:
