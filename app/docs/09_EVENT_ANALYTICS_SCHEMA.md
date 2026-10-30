@@ -114,3 +114,8 @@ These are the numbers we actually look at in the OODA loop.
 ## Status
 Draft ready for review.  
 Once approved, this becomes the instrumentation contract for the MVP build.
+
+---
+
+## Addendum — demo events (2026-10-30)
+The owner-approved demo plan (`docs/demo/STAGE_B_PLAN.md`, Stage D) adds seven events: `sign_in`, `sign_in_failed`, `session_start`, `profiles_displayed`, `profiles_filtered_out`, `search_criteria_changed`, `profile_viewed`. Definitions and calculations are in `docs/demo/EVENTS.md`. The catalogue above is unchanged.

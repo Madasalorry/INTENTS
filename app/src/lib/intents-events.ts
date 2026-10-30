@@ -12,3 +12,15 @@ export async function record(query: Query, name: string, props: Record<string, u
     variant,
   ]);
 }
+
+/**
+ * Demo Stage D: record an event once per `dedupeKey` (e.g. session + profile),
+ * so a page refresh doesn't double-count views and displays. The key is kept in
+ * props. Events stay append-only: a duplicate is simply not inserted.
+ */
+export async function recordOnce(query: Query, name: string, dedupeKey: string, props: Record<string, unknown>) {
+  const seen = await query(`select 1 from events where name = $1 and props->>'dedupe_key' = $2 limit 1`, [name, dedupeKey]);
+  if (seen.length > 0) return false;
+  await record(query, name, { ...props, dedupe_key: dedupeKey });
+  return true;
+}

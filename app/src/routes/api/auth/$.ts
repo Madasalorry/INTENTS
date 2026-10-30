@@ -7,14 +7,35 @@ import { auth } from "@/lib/auth/server";
 // session (e.g. an older one) is still refused by requireUserId.
 async function guardedPost(request: Request): Promise<Response> {
   const pathname = new URL(request.url).pathname;
-  if (isEmailAuthPath(pathname)) {
-    const body = await request.clone().json().catch(() => null);
-    const email = requestEmail(pathname, body);
-    if (!emailAllowed(email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
-      return Response.json({ code: "NOT_ALLOWED", message: "This preview is private." }, { status: 403 });
-    }
+  if (!isEmailAuthPath(pathname)) return auth.handler(request);
+  const method = pathname.endsWith("/sign-up/email") ? "sign_up" : "sign_in";
+  const body = await request.clone().json().catch(() => null);
+  const email = requestEmail(pathname, body);
+  if (!emailAllowed(email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+    await noteSignIn("sign_in_failed", { method, reason: "not_allowed" });
+    return Response.json({ code: "NOT_ALLOWED", message: "This preview is private." }, { status: 403 });
   }
-  return auth.handler(request);
+  const response = await auth.handler(request);
+  if (response.ok) {
+    const result = await response.clone().json().catch(() => null);
+    await noteSignIn("sign_in", { user_id: result?.user?.id ?? null, method });
+  } else {
+    await noteSignIn("sign_in_failed", { method, reason: response.status === 401 ? "bad_credentials" : `status_${response.status}` });
+  }
+  return response;
+}
+
+// Demo Stage D analytics: ids and reasons only, never the email or password.
+// A failed write must not break sign-in.
+async function noteSignIn(name: string, props: Record<string, unknown>) {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { record } = await import("@/lib/intents-events");
+    const sql = await getSql();
+    await record(sql.query.bind(sql), name, props);
+  } catch {
+    // analytics is best effort here
+  }
 }
 
 export const Route = createFileRoute("/api/auth/$")({

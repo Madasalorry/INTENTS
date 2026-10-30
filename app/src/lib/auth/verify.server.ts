@@ -114,3 +114,21 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
   }
   return user.id;
 }
+
+/**
+ * Demo Stage D: the current session's id for analytics (`session_start` and the
+ * de-duplication keys). Better Auth's session id when signed in; "dev" in
+ * dev-user mode; null when signed out. Never the session token.
+ */
+export async function currentSessionId(bearerToken?: string): Promise<string | null> {
+  if (!authConfigured && !gateIdentityEnabled()) return "dev";
+  const request = getRequest();
+  if (!request) return null;
+  let headers = request.headers;
+  if (bearerToken) {
+    headers = new Headers(request.headers);
+    headers.set("Authorization", `Bearer ${bearerToken}`);
+  }
+  const session = await auth.api.getSession({ headers });
+  return session?.session?.id ?? null;
+}
