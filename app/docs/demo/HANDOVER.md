@@ -13,7 +13,7 @@
 | C3 | #20 | Email sign-in limited to `DEMO_ALLOWED_EMAIL` (server-side), DEV MODE banner, photos need sign-in, new users at the centre |
 | D1 | #21 | 7 analytics events with de-duplication: `EVENTS.md` |
 | D2 | #22 | Owner-only `/admin/analytics` and CSV export |
-| E + F | this PR | `.env.example`, `DEPLOYMENT.md`, this handover, the demo docs on main, ROLLBACK rows #15–#22 |
+| E + F | #23 | `.env.example`, `DEPLOYMENT.md`, this handover, the demo docs on main, ROLLBACK rows #15–#22, the expiry cron in the Vercel build output |
 
 **Unchanged:** token costs and limits, badges, matching, Discover order and score, Inbox, casual mode rules. `npm run dev` is still dev-user mode with no login.
 
@@ -25,7 +25,8 @@
 
 ## Final checks (2026-10-30)
 
-- `npm run typecheck` passes. `npm test`: see this PR (0 failures expected, 9 retired tests skipped).
+- `npm run typecheck` passes. `npm test`: 229 pass, 0 fail, 9 skipped (retired Grok tests), plus 59/59.
+- `npm run build` succeeds and writes `.vercel/output` with the daily expiry cron in `config.json`.
 - **Signed-in click-through** on Postgres in demo mode. Devices: iPhone 15 Pro (393×852), high-end Android (412×915), mid-range Android (360×800).
   - Steps: sign up / sign in → onboarding → You → photo → Discover → send "Interested" → Inbox → Chat → `/admin/analytics`.
   - All steps passed on all 3, with no horizontal scroll, no page errors and the DEV MODE banner present.
@@ -49,6 +50,10 @@
 | Casual wording | Kept for the private demo (DTF, F-07). Review before any public launch (F-08). |
 | `profiles.compatibility` unused | Left alone (F-10). DISC-01. |
 | Photos in Postgres | Fine for the demo. Move to object storage before launch (README "Known not-done"). |
+
+## Where the demo docs live
+
+`app/docs/demo/` on main is the master copy. The old `claude/demo-brief` branch has an earlier copy and can be deleted.
 
 ## Next: DISC-01 (pinned)
 

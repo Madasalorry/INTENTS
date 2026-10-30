@@ -145,3 +145,14 @@ Running log for the demo extension (`INTENTS_DEMO_IMPLEMENTATION_BRIEF.md`). New
   - `HANDOVER.md`; ROLLBACK rows for #15–#22;
   - the demo docs (brief, assessment, plan, worklog, fixes) are now on main.
 - **New finding:** the 4 old `sample-*` profiles show in Discover with the demo profiles, and came first. Logged in HANDOVER as an open item; hiding them would be a Discover change, so it needs a decision.
+
+## Review of E and F, and fixes (PR #23)
+
+Owner asked for a check of E and F. Found and fixed:
+1. **Cron missing from the Vercel build output.** The build writes `.vercel/output/config.json`, which had no cron; `vercel.json` alone may not register it. Added it to the Nitro `vercel` options in `vite.config.ts`. Rebuilt and confirmed: `crons: [{ path: "/api/cron/expire", schedule: "0 3 * * *" }]`. Running twice is safe.
+2. **`.env.example` advised copying to `.env.local`.** Nothing loads `.env` files, so those values would be ignored. Now it says to set them in the host's settings or on the command line.
+3. **DEPLOYMENT:** the Framework Preset wording, the undo step (delete the project instead of "Pause") and the Mac update steps (`git pull`, `npm ci`) before seeding.
+4. **FIXES:** F-11 and F-12 marked Done; C1 shown as merged.
+5. **HANDOVER:** real test figures and PR number; the build check; main is now the master copy of these docs.
+6. **ROLLBACK:** #17 can only be reverted after #18–#22.
+7. **README:** links to DEPLOYMENT, HANDOVER and `.env.example`; the cron note. **CLAUDE.md:** the photo rule mentions the demo-mode sign-in.

@@ -23,7 +23,7 @@ This is the route the app is already built for (`vercel.json`, daily cron, `DATA
 ## Steps (about 20 minutes, all free)
 
 1. **Neon:** create a project (region near London, e.g. `eu-west-2`). Copy the pooled connection string (`…?sslmode=require`).
-2. **Vercel:** "Add New Project" → import `Madasalorry/INTENTS` → **Root Directory: `app`**. Framework is detected from `vite`; leave the install command from `vercel.json`.
+2. **Vercel:** "Add New Project" → import `Madasalorry/INTENTS` → **Root Directory: `app`**. Leave the Framework Preset as detected (or "Other") and the install command from `vercel.json`: the build writes Vercel's own output format (`.vercel/output`, Nitro's `vercel` preset in `vite.config.ts`), which Vercel uses directly.
 3. **Environment variables** (Settings → Environment Variables, Production). Use `app/.env.example` as the list:
    - `DATABASE_URL`: the Neon string.
    - `BETTER_AUTH_SECRET`: `openssl rand -hex 32`.
@@ -31,10 +31,18 @@ This is the route the app is already built for (`vercel.json`, daily cron, `DATA
    - `VITE_AUTH_ENABLED=true`, `DEMO_MODE=true`, `DEMO_ALLOWED_EMAIL=<your email>`.
    - `CRON_SECRET`: `openssl rand -hex 32`.
 4. **Deploy.** `npm run build` applies every migration (0001–0017, including the sign-in tables) to Neon, so no manual step is needed.
-5. **Seed the demo profiles** from your Mac (once):
+5. **Seed the demo profiles** from your Mac (once). First bring your copy up to date:
 
    ```bash
-   cd ~/INTENTS/app && DATABASE_URL='<neon string>' npm run seed:demo
+   cd ~/INTENTS && git checkout main && git pull
+   ```
+
+   ```bash
+   cd ~/INTENTS/app && npm ci
+   ```
+
+   ```bash
+   DATABASE_URL='<neon string>' npm run seed:demo
    ```
 
 6. **Create your account** at `https://<project>.vercel.app/login` → "First time? Create an account", using the allowed email.
@@ -42,7 +50,7 @@ This is the route the app is already built for (`vercel.json`, daily cron, `DATA
    - the DEV MODE banner shows;
    - another email is refused ("This preview is private.");
    - `/admin/analytics` opens for you only;
-   - Vercel → Settings → Cron Jobs lists `/api/cron/expire`.
+   - Vercel → Settings → Cron Jobs lists `/api/cron/expire` (daily, 03:00 UTC). It is declared in the build output (`vite.config.ts`) and in `vercel.json`; if both register, the job runs twice, which is safe.
 
 **HTTPS** is automatic on `*.vercel.app`. Sign-in cookies are `Secure`, so the site must be served over HTTPS (or `localhost`).
 
@@ -52,6 +60,6 @@ Email sign-in needs none. Only if the Grok broker is ever used: register `https:
 
 ## Undo
 
-- **Take it offline:** Vercel → Project → Settings → "Pause" or delete the project. Neon: delete the project (or a branch).
+- **Take it offline:** delete the Vercel project (at the bottom of its Settings). Neon: delete the project (or a branch).
 - **Remove demo data only:** `DATABASE_URL='<neon string>' npm run seed:demo -- --reset`.
 - **Code and migrations:** `docs/ROLLBACK.md`.
