@@ -32,6 +32,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
   3. **Interaction:** how a change to discovery mechanics would change who looks compatible, and how a change to scoring would change who gets seen (pool size, fairness, casual mode). Any change to the locked score or order rules needs an explicit product decision.
 
 ## Where rules live
+All on-screen wording is in `src/lib/copy.ts` (`t("key")`); don't write wording inline in components. Stored data values (kids, smoking and drinking options, report reasons) and the "Looking for" labels stay where they are.
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 
 ## Checks

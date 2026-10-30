@@ -28,6 +28,7 @@ import {
   savePreferences,
 } from "@/lib/intents.functions";
 import { intentLabel, INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
+import { t } from "@/lib/copy";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -42,19 +43,19 @@ function Home() {
 function Landing({ checking }: { checking: boolean }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-end px-6 pb-16 pt-20">
-      <p className="font-display text-sm tracking-[0.2em] text-muted">INTENTS</p>
-      <h1 className="font-display mt-4 text-5xl leading-[1.05]">A quieter kind of interest.</h1>
+      <p className="font-display text-sm tracking-[0.2em] text-muted">{t("appName")}</p>
+      <h1 className="font-display mt-4 text-5xl leading-[1.05]">{t("landingTitle")}</h1>
       <p className="mt-5 max-w-sm text-lg text-muted">
-        You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.
+        {t("landingBody")}
       </p>
       {checking ? (
-        <p className="mt-10 text-muted">Checking your session…</p>
+        <p className="mt-10 text-muted">{t("landingChecking")}</p>
       ) : (
         <Link
           to="/login"
           className="mt-10 inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-accent-ink"
         >
-          Start
+          {t("landingStart")}
         </Link>
       )}
     </main>
@@ -82,7 +83,7 @@ function App() {
   }, []);
 
   if (ready === null) {
-    return <main className="mx-auto max-w-md px-6 py-16 text-muted">Loading your allowance…</main>;
+    return <main className="mx-auto max-w-md px-6 py-16 text-muted">{t("loadingAllowance")}</main>;
   }
   if (!ready) return <Onboarding onDone={refreshMe} />;
 
@@ -90,11 +91,11 @@ function App() {
     <main className="mx-auto min-h-screen max-w-md px-5 pb-28 pt-6">
       <header className="mb-6 flex items-center justify-between">
         <div>
-          <p className="font-display text-xs tracking-[0.18em] text-muted">INTENTS</p>
+          <p className="font-display text-xs tracking-[0.18em] text-muted">{t("appName")}</p>
           <p className="font-display text-2xl">{name}</p>
         </div>
         <div className="text-right">
-          <p className="text-sm text-muted">{balance} tokens today</p>
+          <p className="text-sm text-muted">{t("tokensToday", { n: balance })}</p>
           <UserButton />
         </div>
       </header>
@@ -109,7 +110,7 @@ function App() {
               setNotes((current) => current.filter((note) => note.id !== item.id));
             }}
           >
-            Okay
+            {t("ok")}
           </button>
         </p>
       ))}
@@ -149,9 +150,9 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
 
   return (
     <main className="mx-auto max-w-md px-6 py-10">
-      <h1 className="font-display text-4xl">How interest works</h1>
+      <h1 className="font-display text-4xl">{t("onboardingTitle")}</h1>
       <p className="mt-4 text-muted">
-        You get 10 tokens each day. Choose how strongly you want to express interest. They only see a simple badge — never the number. No one is owed a reply.
+        {t("onboardingBody")}
       </p>
       <form
         className="mt-8 space-y-3"
@@ -159,15 +160,15 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
           event.preventDefault();
           const result = await saveProfile({ data: form });
           if (!result.ok) {
-            setError("Add a name, a city, and an age of 18 or older.");
+            setError(t("onboardingError"));
             return;
           }
           await onDone();
         }}
       >
-        <Field label="Name" value={form.displayName} onChange={(displayName) => setForm({ ...form, displayName })} />
+        <Field label={t("fieldName")} value={form.displayName} onChange={(displayName) => setForm({ ...form, displayName })} />
         <label className="block text-sm text-muted">
-          Age
+          {t("fieldAge")}
           <input
             type="number"
             min={18}
@@ -176,9 +177,9 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
             className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-surface px-3"
           />
         </label>
-        <Field label="City" value={form.city} onChange={(city) => setForm({ ...form, city })} />
+        <Field label={t("fieldCity")} value={form.city} onChange={(city) => setForm({ ...form, city })} />
         <label className="block text-sm text-muted">
-          Intent
+          {t("fieldIntent")}
           <select
             value={form.intent}
             onChange={(event) => setForm({ ...form, intent: event.target.value })}
@@ -193,7 +194,7 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
         </label>
         {error && <p className="text-sm text-accent">{error}</p>}
         <button type="submit" className="min-h-12 w-full rounded-full bg-accent font-semibold text-accent-ink">
-          Start browsing
+          {t("onboardingSubmit")}
         </button>
       </form>
     </main>
@@ -217,7 +218,7 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
   if (!photos.length) {
     return (
       <div className="flex h-56 items-end bg-ink p-6 text-bg">
-        <p className="font-display text-5xl">{name.slice(0, 1) || "I"}</p>
+        <p className="font-display text-5xl">{name.slice(0, 1) || t("galleryInitialFallback")}</p>
       </div>
     );
   }
@@ -301,10 +302,10 @@ function PublicProfile({
         {bio && <p>{bio}</p>}
         {intent && <p className="text-sm text-muted">{intentLabel(intent)}</p>}
         <ul className="text-sm text-muted">
-          {heightCm != null && <li>{heightCm} cm</li>}
+          {heightCm != null && <li>{t("heightCm", { n: heightCm })}</li>}
           {kids && <li>{kids}</li>}
-          {smoking && <li>Smoking: {smoking}</li>}
-          {drinking && <li>Drinking: {drinking}</li>}
+          {smoking && <li>{t("smokingLine", { value: smoking })}</li>}
+          {drinking && <li>{t("drinkingLine", { value: drinking })}</li>}
         </ul>
         {prompts
           .filter((prompt) => prompt.question && prompt.answer)
@@ -343,8 +344,8 @@ function OtherProfile({
     getPerson({ data: userId }).then(setView);
   }, [userId]);
 
-  if (!view) return <p className="text-muted">Loading profile…</p>;
-  if (!view.ok) return <p className="text-muted">This profile is not available.</p>;
+  if (!view) return <p className="text-muted">{t("loadingProfile")}</p>;
+  if (!view.ok) return <p className="text-muted">{t("profileUnavailable")}</p>;
   const person = view.person;
   const prompts = person.prompts as { question: string; answer: string }[];
 
@@ -355,16 +356,16 @@ function OtherProfile({
     if (!result.ok) {
       setNote(
         result.error === "daily_spend_cap" || result.error === "insufficient_balance"
-          ? "Not enough for today."
+          ? t("notEnoughToday")
           : result.error === "active_interest_exists"
-            ? "You already sent interest. One signal until it expires."
-            : "That didn’t send.",
+            ? t("alreadySent")
+            : t("didNotSend"),
       );
       return;
     }
     if (interestId) onMatched();
     else {
-      setNote("Interest sent.");
+      setNote(t("interestSentNote"));
       await onSpent();
     }
   }
@@ -373,7 +374,7 @@ function OtherProfile({
     <article className="overflow-hidden rounded-3xl border border-line bg-surface">
       {onBack && (
         <button type="button" className="px-5 pt-4 text-sm text-muted" onClick={onBack}>
-          Back
+          {t("back")}
         </button>
       )}
       <PublicProfile
@@ -388,22 +389,22 @@ function OtherProfile({
         smoking={person.smoking ?? ""}
         drinking={person.drinking ?? ""}
         prompts={prompts}
-        line={`${person.distance_km} km`}
+        line={t("distanceKm", { n: person.distance_km })}
       />
       <div className="space-y-3 p-5 pt-0">
         {view.badge && <p className="inline-flex rounded-full bg-bg px-3 py-1 text-sm">{view.badge}</p>}
         {view.match_id ? (
           <button type="button" className="min-h-12 w-full rounded-full bg-accent font-semibold text-accent-ink" onClick={onMatched}>
-            Open chat
+            {t("openChat")}
           </button>
         ) : view.interest_sent ? (
-          <p className="text-sm">Interest sent</p>
+          <p className="text-sm">{t("interestSent")}</p>
         ) : (
           <div className="grid gap-2">
-            <p className="text-sm text-muted">{balance} tokens left today.</p>
-            <Choice label="Interested" cost="1 token" onClick={() => choose("standard")} />
-            <Choice label="Highly interested" cost="3 tokens" onClick={() => choose("high")} />
-            <Choice label="Strong interest" cost="5 tokens" onClick={() => choose("strong")} />
+            <p className="text-sm text-muted">{t("tokensLeftToday", { n: balance })}</p>
+            <Choice label={t("levelStandard")} cost={t("costStandard")} onClick={() => choose("standard")} />
+            <Choice label={t("levelHigh")} cost={t("costHigh")} onClick={() => choose("high")} />
+            <Choice label={t("levelStrong")} cost={t("costStrong")} onClick={() => choose("strong")} />
           </div>
         )}
         {note && <p className="text-sm">{note}</p>}
@@ -417,7 +418,7 @@ function OtherProfile({
               onLeft();
             }}
           >
-            Not for me
+            {t("notForMe")}
           </button>
         )}
       </div>
@@ -491,7 +492,7 @@ function You() {
       {screen === "preview" ? (
         <>
           <PublicProfile
-            name={name || "You"}
+            name={name || t("youFallbackName")}
             age={age ?? undefined}
             city={city}
             photos={photos}
@@ -503,18 +504,18 @@ function You() {
             drinking={rest.drinking}
             prompts={rest.prompts}
           />
-          <p className="text-sm text-muted">This is what they see. Filters stay off this screen. Save on Edit first.</p>
+          <p className="text-sm text-muted">{t("previewNote")}</p>
         </>
       ) : (
         <>
-          <h2 className="font-display text-3xl">Edit your profile</h2>
-          <p className="text-sm text-muted">{name}. Your filters stay private. Nothing here is locked behind tokens.</p>
+          <h2 className="font-display text-3xl">{t("editTitle")}</h2>
+          <p className="text-sm text-muted">{t("editIntro", { name })}</p>
           <div>
-            <p className="text-sm text-muted">Photos. One is enough. Up to six.</p>
-            <Gallery photos={photos} name={name || "You"} />
+            <p className="text-sm text-muted">{t("photosHint")}</p>
+            <Gallery photos={photos} name={name || t("youFallbackName")} />
             <div className="mt-2 flex gap-2">
               <label className="min-h-11 flex-1 cursor-pointer rounded-full bg-surface px-4 py-2 text-center text-sm">
-                Add photo
+                {t("addPhoto")}
                 <input
                   type="file"
                   accept="image/*"
@@ -525,17 +526,17 @@ function You() {
                     if (!file || photos.length >= 6) return;
                     const data = await compressPhoto(file);
                     if (data.length > 180000) {
-                      setNote("That photo is too large.");
+                      setNote(t("photoTooLarge"));
                       return;
                     }
                     const next = [...photos, data];
                     const result = await savePhotos({ data: { photos: next } });
                     if (!result.ok) {
-                      setNote("That photo didn’t save.");
+                      setNote(t("photoNotSaved"));
                       return;
                     }
                     setPhotos(result.photos);
-                    setNote("Photo saved.");
+                    setNote(t("photoSaved"));
                   }}
                 />
               </label>
@@ -549,13 +550,13 @@ function You() {
                     if (result.ok) setPhotos(result.photos);
                   }}
                 >
-                  Remove last
+                  {t("removeLastPhoto")}
                 </button>
               )}
             </div>
           </div>
           <label className="block text-sm text-muted">
-            Bio
+            {t("fieldBio")}
             <textarea
               value={bio}
               maxLength={280}
@@ -564,7 +565,7 @@ function You() {
             />
           </label>
           <label className="block text-sm text-muted">
-            Your intent. Others see this.
+            {t("fieldYourIntent")}
             <select
               value={prefs.intent}
               onChange={(event) => setPrefs({ ...prefs, intent: event.target.value })}
@@ -578,7 +579,7 @@ function You() {
             </select>
           </label>
           <label className="block text-sm text-muted">
-            Height, cm. Optional.
+            {t("fieldHeight")}
             <input
               type="number"
               value={rest.heightCm ?? ""}
@@ -589,19 +590,19 @@ function You() {
             />
           </label>
           <SelectField
-            label="Kids"
+            label={t("fieldKids")}
             value={rest.kids}
             options={["", "wants kids", "has kids", "doesn't want kids", "not sure"]}
             onChange={(kids) => setRest({ ...rest, kids })}
           />
           <SelectField
-            label="Smoking"
+            label={t("fieldSmoking")}
             value={rest.smoking}
             options={["", "no", "sometimes", "yes"]}
             onChange={(smoking) => setRest({ ...rest, smoking })}
           />
           <SelectField
-            label="Drinking"
+            label={t("fieldDrinking")}
             value={rest.drinking}
             options={["", "no", "sometimes", "yes"]}
             onChange={(drinking) => setRest({ ...rest, drinking })}
@@ -610,36 +611,36 @@ function You() {
             {[0, 1, 2].map((index) => (
               <div key={index} className="space-y-2">
                 <Field
-                  label={`Prompt ${index + 1}`}
+                  label={t("fieldPrompt", { n: index + 1 })}
                   value={rest.prompts[index]?.question ?? ""}
                   onChange={(question) => setPrompt(index, { question, answer: rest.prompts[index]?.answer ?? "" })}
                 />
                 <Field
-                  label="Answer"
+                  label={t("fieldAnswer")}
                   value={rest.prompts[index]?.answer ?? ""}
                   onChange={(answer) => setPrompt(index, { question: rest.prompts[index]?.question ?? "", answer })}
                 />
               </div>
             ))}
           </div>
-          <h3 className="font-display text-2xl">Who you see</h3>
-          <p className="text-sm text-muted">Private. A deal-breaker hides people both ways. It does not change what you pay.</p>
+          <h3 className="font-display text-2xl">{t("whoYouSeeTitle")}</h3>
+          <p className="text-sm text-muted">{t("whoYouSeeBody")}</p>
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Age from" value={prefs.ageMin} onChange={(ageMin) => setPrefs({ ...prefs, ageMin })} />
-            <NumberField label="Age to" value={prefs.ageMax} onChange={(ageMax) => setPrefs({ ...prefs, ageMax })} />
+            <NumberField label={t("fieldAgeFrom")} value={prefs.ageMin} onChange={(ageMin) => setPrefs({ ...prefs, ageMin })} />
+            <NumberField label={t("fieldAgeTo")} value={prefs.ageMax} onChange={(ageMax) => setPrefs({ ...prefs, ageMax })} />
           </div>
-          <NumberField label="Distance, km" value={prefs.maxDistanceKm} onChange={(maxDistanceKm) => setPrefs({ ...prefs, maxDistanceKm })} />
+          <NumberField label={t("fieldDistance")} value={prefs.maxDistanceKm} onChange={(maxDistanceKm) => setPrefs({ ...prefs, maxDistanceKm })} />
           <label className="block text-sm text-muted">
-            Intent deal-breaker
+            {t("fieldDealbreaker")}
             <select
               value={prefs.intentDealbreaker}
               onChange={(event) => setPrefs({ ...prefs, intentDealbreaker: event.target.value })}
               className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-surface px-3"
             >
-              <option value="">None</option>
+              <option value="">{t("dealbreakerNone")}</option>
               {INTENTS.map((value) => (
                 <option key={value} value={value}>
-                  {INTENT_LABELS[value]} only
+                  {t("dealbreakerOnly", { intent: INTENT_LABELS[value] })}
                 </option>
               ))}
             </select>
@@ -653,11 +654,11 @@ function You() {
               const preferences = await savePreferences({
                 data: { ...prefs, intentDealbreaker: prefs.intentDealbreaker || null },
               });
-              const problem = !details.ok && details.error === "prompts" ? "Finish a prompt, or leave it blank." : "Check the age range and distance.";
-              setNote(details.ok && preferences.ok ? "Saved." : problem);
+              const problem = !details.ok && details.error === "prompts" ? t("promptIncomplete") : t("checkPreferences");
+              setNote(details.ok && preferences.ok ? t("saved") : problem);
             }}
           >
-            Save
+            {t("save")}
           </button>
           {note && <p className="text-sm text-muted">{note}</p>}
         </>
@@ -687,7 +688,7 @@ function SelectField({
       >
         {options.map((option) => (
           <option key={option || "none"} value={option}>
-            {option || "Skip"}
+            {option || t("selectSkip")}
           </option>
         ))}
       </select>
@@ -734,9 +735,9 @@ function Discover({
     noteChoiceOpened({ data: { profileId: person.user_id } });
   }, [person?.user_id]);
   if (incomplete === "photo") {
-    return <p className="text-muted">Add a photo on You before you browse. One is enough.</p>;
+    return <p className="text-muted">{t("discoverNeedsPhoto")}</p>;
   }
-  if (!person) return <p className="text-muted">No one new right now.</p>;
+  if (!person) return <p className="text-muted">{t("discoverEmpty")}</p>;
 
   return (
     <OtherProfile
@@ -789,7 +790,7 @@ function Inbox({
     }
   }, [items, opened]);
 
-  if (!items.length) return <p className="text-muted">Your inbox is quiet.</p>;
+  if (!items.length) return <p className="text-muted">{t("inboxEmpty")}</p>;
   const open = items.find((item) => item.sender.profile_id === openId);
   if (open) {
     return (
@@ -811,7 +812,7 @@ function Inbox({
   async function reply(interestId: string, level: "standard" | "high" | "strong") {
     const result = await reciprocate({ data: { interestId, level } });
     if (!result.ok) {
-      setNote(result.error === "daily_spend_cap" || result.error === "insufficient_balance" ? "Not enough for today." : "That didn’t send.");
+      setNote(result.error === "daily_spend_cap" || result.error === "insufficient_balance" ? t("notEnoughToday") : t("didNotSend"));
       return;
     }
     onMatched();
@@ -825,15 +826,15 @@ function Inbox({
             {item.sender.display_name}, {item.sender.age}
           </h2>
           <button type="button" className="mt-1 text-sm text-muted" onClick={() => setOpenId(item.sender.profile_id)}>
-            Open profile
+            {t("openProfile")}
           </button>
           <p className="text-sm text-muted">{item.sender.city}</p>
           <p className="mt-3 inline-flex rounded-full bg-bg px-3 py-1 text-sm">{item.badge}</p>
-          <p className="mt-4 text-sm font-semibold">Express interest back</p>
+          <p className="mt-4 text-sm font-semibold">{t("expressInterestBack")}</p>
           <div className="mt-2 grid gap-2">
-            <Choice label="Interested" cost="1 token" onClick={() => reply(item.interest_id, "standard")} />
-            <Choice label="Highly interested" cost="3 tokens" onClick={() => reply(item.interest_id, "high")} />
-            <Choice label="Strong interest" cost="5 tokens" onClick={() => reply(item.interest_id, "strong")} />
+            <Choice label={t("levelStandard")} cost={t("costStandard")} onClick={() => reply(item.interest_id, "standard")} />
+            <Choice label={t("levelHigh")} cost={t("costHigh")} onClick={() => reply(item.interest_id, "high")} />
+            <Choice label={t("levelStrong")} cost={t("costStrong")} onClick={() => reply(item.interest_id, "strong")} />
           </div>
           {note && <p className="mt-2 text-sm">{note}</p>}
           <button
@@ -844,17 +845,17 @@ function Inbox({
               if (result.ok) setItems((current) => current.filter((row) => row.interest_id !== item.interest_id));
             }}
           >
-            Not for me
+            {t("notForMe")}
           </button>
           <div className="mt-3 flex gap-2">
             <Quiet
-              label="Block"
+              label={t("block")}
               onClick={async () => {
                 const result = await blockPerson({ data: { otherId: item.sender.profile_id } });
                 if (result.ok) setItems((current) => current.filter((row) => row.interest_id !== item.interest_id));
               }}
             />
-            <Quiet label="Report" onClick={() => setReporting(item.interest_id)} />
+            <Quiet label={t("report")} onClick={() => setReporting(item.interest_id)} />
           </div>
           {reporting === item.interest_id && (
             <ReportForm
@@ -891,7 +892,7 @@ function ReportForm({
   const [done, setDone] = useState(false);
   const reasons = ["Spam", "Harassment", "Fake profile", "Other"];
 
-  if (done) return <p className="text-sm text-muted">Thanks. We’ll review this.</p>;
+  if (done) return <p className="text-sm text-muted">{t("reportDone")}</p>;
 
   return (
     <form
@@ -902,7 +903,7 @@ function ReportForm({
         if (ok) setDone(true);
       }}
     >
-      <p className="text-sm font-semibold">Report {name}</p>
+      <p className="text-sm font-semibold">{t("reportTitle", { name })}</p>
       <div className="flex flex-wrap gap-2">
         {reasons.map((item) => (
           <button
@@ -918,11 +919,11 @@ function ReportForm({
       <textarea
         value={note}
         onChange={(event) => setNote(event.target.value)}
-        placeholder="What happened? (optional)"
+        placeholder={t("reportPlaceholder")}
         className="min-h-20 w-full rounded-2xl border border-line px-3 py-2"
       />
       <button type="submit" className="min-h-11 rounded-full bg-ink px-4 text-sm text-bg">
-        Submit report
+        {t("reportSubmit")}
       </button>
     </form>
   );
@@ -956,18 +957,18 @@ function Chat() {
     listMessages({ data: active }).then((result) => setMessages(result.messages));
   }, [active]);
 
-  if (!matches.length) return <p className="text-muted">{note || "A match opens chat. Either of you can write first."}</p>;
+  if (!matches.length) return <p className="text-muted">{note || t("chatEmpty")}</p>;
 
   const current = matches.find((item) => item.id === active);
 
   return (
     <section className="rounded-3xl border border-line bg-surface p-5">
-      <h2 className="font-display text-2xl">It’s a match</h2>
-      <p className="text-sm text-muted">You both expressed interest.</p>
+      <h2 className="font-display text-2xl">{t("matchTitle")}</h2>
+      <p className="text-sm text-muted">{t("matchSub")}</p>
       <p className="mt-3 text-sm">
         {current?.display_name} · {current?.their_badge}
       </p>
-      <p className="text-sm">You · {current?.my_badge}</p>
+      <p className="text-sm">{t("youBadgeLine", { badge: current?.my_badge ?? "" })}</p>
       <button
         type="button"
         className="mt-2 text-sm text-muted"
@@ -982,7 +983,7 @@ function Chat() {
           }
         }}
       >
-        Block
+        {t("block")}
       </button>
       <button
         type="button"
@@ -991,17 +992,17 @@ function Chat() {
           if (!active) return;
           const result = await unmatch({ data: { matchId: active } });
           if (result.ok) {
-            setNote("Chat removed.");
+            setNote(t("chatRemoved"));
             setMatches((current) => current.filter((item) => item.id !== active));
             setActive(null);
             setMessages([]);
           }
         }}
       >
-        Unmatch
+        {t("unmatch")}
       </button>
       <button type="button" className="mt-2 ml-4 text-sm text-muted" onClick={() => setReporting(true)}>
-        Report
+        {t("report")}
       </button>
       {reporting && current && (
         <ReportForm
@@ -1011,7 +1012,7 @@ function Chat() {
               data: { otherId: current.other_id, reason, note: noteText, matchId: current.id },
             });
             if (result.ok) {
-              setNote("Thanks. We’ll review this.");
+              setNote(t("reportDone"));
               setMatches((rows) => rows.filter((row) => row.id !== current.id));
               setActive(null);
               setMessages([]);
@@ -1033,10 +1034,10 @@ function Chat() {
                   const result = await flagMessage({ data: { messageId: message.id } });
                   if (!result.ok) return;
                   setMessages((rows) => rows.map((row) => (row.id === message.id ? { ...row, flagged: true } : row)));
-                  setNote("Flagged. They are not told.");
+                  setNote(t("flaggedNote"));
                 }}
               >
-                {message.flagged ? "Flagged" : "Flag"}
+                {message.flagged ? t("flagged") : t("flag")}
               </button>
             )}
           </div>
@@ -1057,11 +1058,11 @@ function Chat() {
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Say something specific."
+          placeholder={t("messagePlaceholder")}
           className="min-h-11 flex-1 rounded-2xl border border-line px-3"
         />
         <button type="submit" className="min-h-11 rounded-full bg-ink px-4 text-bg">
-          Say hello
+          {t("sayHello")}
         </button>
       </form>
     </section>
