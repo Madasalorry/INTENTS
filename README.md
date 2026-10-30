@@ -11,6 +11,8 @@ npm install
 npm run dev
 ```
 
+Then open http://localhost:8080. **No login needed:** `npm run dev` always starts in dev-user mode (details in `app/README.md`).
+
 ## Before deployment (Vercel)
 
 Not done yet. Complete these before the first Vercel deploy:

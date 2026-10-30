@@ -21,6 +21,9 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 - Block, report and flag never notify the other person.
 - Never show compatibility scores. No paid packs, revoke-to-upgrade, or stake-gated photos or bios.
 
+## Pinned (ask before the next significant PR)
+- **Email and password sign-in (pinned 2026-10-30).** `npm run dev` runs in dev-user mode (no login), because Grok/Google/X sign-in fails outside Grok's platform. Before opening the next significant PR, ask the owner whether to include: switching on `emailAndPasswordEnabled` (`src/lib/auth/email-password.ts`), a sign-up and sign-in form on `/login`, hiding the Grok provider buttons unless the broker is configured, and checking that the session cookie works in Safari on `http://localhost`. Google, X and Apple sign-in fixes stay deferred.
+
 ## Where rules live
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 

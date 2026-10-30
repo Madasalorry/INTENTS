@@ -137,8 +137,14 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:8080/`.  
-With no `DATABASE_URL` it uses embedded PGLite. Set `DATABASE_URL` for real Postgres.
+Open `http://localhost:8080/`.
+
+**`npm run dev` always starts in dev-user mode** (`VITE_AUTH_ENABLED=false`): there is no login, and everyone is the built-in "Dev User" on the embedded PGLite database. This is deliberate. The app's sign-in buttons (Google and X) go through Grok's sign-in service, which only works for apps hosted on Grok and refuses `localhost` ("Invalid redirect URI").
+
+- **Safety:** dev-user mode refuses to start if `DATABASE_URL` is set (`verify.server.ts`), so it can't touch a real database. Unset `DATABASE_URL` to use it.
+- **One user only:** fine for checking screens and layout. You can't test two-person flows such as matching until a real local sign-in exists (see the pinned item in `CLAUDE.md`).
+- **`npm run dev:auth`** starts with sign-in on, as before. `npm run check:auth` compares the dev server with the build, so run it against `dev:auth`; with `dev`, it reports the intended difference.
+- **Deployed builds are unaffected:** `npm run build` doesn't use the dev script, and Vercel sets the sign-in flag itself.
 
 ### Device preview
 
