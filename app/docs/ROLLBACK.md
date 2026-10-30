@@ -14,6 +14,8 @@ git push -u origin revert-prN   # then open a PR
 
 | PR | Merge commit | What it changed | Database changes | Notes |
 |---|---|---|---|---|
+| #14 Six casual styles | `d408e2b9562863f3b1830def7385698bf9b9454a` | `profiles_copy_mode_check` allows `exploring`, `chat_first`, `dtf`; `intents-mode.ts` styles and labels; docs | migration **0016** | See "Database" below: the 0016 undo moves users on a new style back to standard, then restores the 3-style check. Revert the code after undoing 0016, or the older code would reject saving those users' style. |
+| #13 Add #6–#12 to this file | `85504054563a9f8791ae731ec6fc9281ef20ac0b` | This file; README migration notes | none | Docs only; there's no reason to revert it. |
 | #12 Pin "DTF" review before deployment | `be6a1da6f41f5ea95311a4473c0239fb09b85db5` | `CLAUDE.md` pinned item; README "Before deployment" line | none | Docs only. Safe to revert any time. |
 | #11 Casual mode core | `306293671a78b9063b524dbf1dc63e643f2aba28` | `copy_mode` / `casual_style`, `intents-mode.ts`, `setMode`, badge words follow the viewer's mode, intent changes reset the mode | migration **0015** | See "Database" below. Reverting the code alone leaves the columns and check in place. The older code doesn't reset the mode, so an intent change for a casual user would then be rejected by the check. Undo 0015 too, or first set everyone back to standard. |
 | #10 `npm run dev` starts in dev-user mode | `5cc8caa6ddd5dca3f7a6c2d9c7340f2ae0602915` | `dev` script sets `VITE_AUTH_ENABLED=false`; `dev:auth` added; docs | none | Reverting brings back the login screen locally, which fails off Grok ("Invalid redirect URI"). |
