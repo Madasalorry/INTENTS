@@ -26,6 +26,11 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 - **Email and password sign-in (pinned 2026-10-30).** `npm run dev` runs in dev-user mode (no login), because Grok/Google/X sign-in fails outside Grok's platform. Before opening the next significant PR, ask the owner whether to include: switching on `emailAndPasswordEnabled` (`src/lib/auth/email-password.ts`), a sign-up and sign-in form on `/login`, hiding the Grok provider buttons unless the broker is configured, and checking that the session cookie works in Safari on `http://localhost`. Google, X and Apple sign-in fixes stay deferred.
 - **"DTF" in casual copy (pinned 2026-10-30, review before deployment).** The owner allows "DTF – For one night only" as a casual choice for testing only (Google Doc v1.1_SandC, section 1, choice 6). It conflicts with the casual draft's banned-words list. Before any deployment, ask the owner to keep it (and update the banned list) or replace it.
 
+- **Discoverability mechanics, "DMech" (pinned 2026-10-30).** Raise this at the **start of Epic 3, Sprint 2**: after the signed-in click-through tests, and before any closed-beta invites, because Discover order shapes testers' first impressions. Revisit with real event and OODA data after 2–4 weeks of beta. Scope:
+  1. **Current state:** map how distance, "Looking for" (intent overlap and deal-breakers), hard filters (age, distance, block, dismiss) and interests/facts combine today in Discover order and Inbox order (`intents-score.ts`, `intents-profile.ts`, `listDiscover` / `listInbox`).
+  2. **Alternatives:** compare other compatibility and discovery models (for example distance bands, weighted versus gated intent, reciprocal scoring, freshness or rotation, small-pool fairness) against `docs/15_NO_BID_DESIGN_RULES.md` and `14_SCORE_LOGIC.md`.
+  3. **Interaction:** how a change to discovery mechanics would change who looks compatible, and how a change to scoring would change who gets seen (pool size, fairness, casual mode). Any change to the locked score or order rules needs an explicit product decision.
+
 ## Where rules live
 `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 
