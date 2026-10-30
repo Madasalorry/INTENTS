@@ -54,6 +54,12 @@ Open items from the 2026-10-19 QA report, fixed in `migrations/0013_interest_cos
 - New server function `setMode`. There is no UI yet: the onboarding opt-in, the You-tab switch and the casual copy layer are the next PR (steps 4–6). Casual wording is still an exploration draft (`claude/explore-casual`).
 - Tests: `scripts/rules-behaviour.test.mjs`, "casual mode".
 
+## Six casual styles (2026-10-30)
+
+- Migration 0016 replaces `profiles_copy_mode_check` to allow `exploring`, `chat_first` and `dtf` alongside `fun`, `fwb` and `consistent` (from the Google Doc v1.1_SandC). `CASUAL_STYLES` and `CASUAL_STYLE_LABEL` in `intents-mode.ts` are updated to match.
+- `dtf` (label "DTF") is for testing only. It's pinned in `CLAUDE.md` for review before deployment.
+- The casual wording for the new styles lives in the exploration draft (`claude/explore-casual`); there's no UI in the app yet.
+
 ## Photo storage in Postgres (2026-10-29)
 
 - [x] AGENT.md ticket 1, MVP version. `public/uploads` writes are gone, because Vercel does not keep runtime files. Migration 0014 adds `photo_files` (`owner_id` → profiles, mime jpeg/png/webp, `bytes` 1–135000).

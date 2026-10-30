@@ -6,15 +6,19 @@ type Row = Record<string, unknown>;
 type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
 
 export type CopyMode = "standard" | "casual";
-export type CasualStyle = "fun" | "fwb" | "consistent";
+export type CasualStyle = "fun" | "fwb" | "consistent" | "exploring" | "chat_first" | "dtf";
 
 /** The only intent that may use casual mode. */
 export const CASUAL_INTENT = "nsa";
-export const CASUAL_STYLES: readonly CasualStyle[] = ["fun", "fwb", "consistent"];
+// "dtf" is for testing only: pinned for review before deployment (CLAUDE.md).
+export const CASUAL_STYLES: readonly CasualStyle[] = ["fun", "fwb", "consistent", "exploring", "chat_first", "dtf"];
 export const CASUAL_STYLE_LABEL: Record<CasualStyle, string> = {
   fun: "Short-term fun",
   fwb: "Friends with benefits",
   consistent: "Consistent",
+  exploring: "Exploring",
+  chat_first: "Chat first",
+  dtf: "DTF",
 };
 
 /** Casual badge words. Still words, never numbers (docs/15_NO_BID_DESIGN_RULES.md A6). */
