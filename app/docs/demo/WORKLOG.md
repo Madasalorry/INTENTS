@@ -199,3 +199,9 @@ Owner asked for a check of E and F. Found and fixed:
 - **What it means:** the 4 interests the owner sent went to seeded `demo-<n>` profiles, not to other real people. The single `other` recipient is a non-demo, non-sample account; the earlier entry shows that interest came from a seeded `sample-*` sender (Strong, no event, no spend). So no third-party user received a test interest. The earlier "4 real→real" wording meant ids without the `sample-` prefix; the recipients of those 4 were demo profiles.
 - **Changed:** this entry and CLAUDE.md (the NEON-RECONNECT pin removed). No app code changed.
 
+## 2026-10-31 — DISC-01 analysis written
+
+- **What:** `app/docs/demo/DISC-01_ANALYSIS.md`: current Discover and Inbox mechanics from the code, findings, alternatives compared against docs/14 and docs/15, interaction, and decisions D1-D6.
+- **Findings worth knowing:** distance is a per-profile number from the demo centre; activity is the last profile edit; age fit is scored one way; and F1, reproduced on an in-memory database: if B has a pending interest to A, A can still send B an interest from Discover, giving two pending interests and no match.
+- **Changed:** the analysis doc, this entry and the DISC-01 status line in CLAUDE.md. No rule, weight, filter or app code changed; no live data read.
+
