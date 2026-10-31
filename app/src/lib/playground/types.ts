@@ -3,6 +3,7 @@ import { COPY, type CopyKey } from "@/lib/copy";
 import { ICON_SLOTS, MODULE_IDS, type IconSlotId, type ModuleConfig } from "@/components/screens";
 import { DEFAULT_MODULES } from "@/components/screens";
 import { DEFAULT_TOKENS } from "./tokens";
+import { LIVE_ICONS, LIVE_PALETTE_ID } from "../live-design";
 
 export const SCREEN_IDS = ["landing", "onboarding", "discover", "inbox", "chat", "you"] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
@@ -80,12 +81,17 @@ export function defaultState(): PlaygroundState {
     theme: {
       tokens: { ...DEFAULT_TOKENS },
       background: { image: null, size: "cover", position: "center", opacity: 1 },
-      paletteId: "warm-paper",
-      basePaletteId: "warm-paper",
+      paletteId: LIVE_PALETTE_ID,
+      basePaletteId: LIVE_PALETTE_ID,
     },
     layout: { modules: DEFAULT_MODULES.map((config) => ({ ...config })) },
     type: { copy: {}, editing: false },
-    icons: { setId: "none", overrides: {}, size: 1, strokeWidth: 2 },
+    icons: {
+      setId: LIVE_ICONS.setId,
+      overrides: { ...LIVE_ICONS.overrides },
+      size: LIVE_ICONS.size,
+      strokeWidth: LIVE_ICONS.strokeWidth,
+    },
     ux: { acknowledged: [] },
   };
 }

@@ -216,3 +216,13 @@ Owner asked for a check of E and F. Found and fixed:
 - **Docs:** `docs/14` (Gate note, distance, activity, new hard filter), `docs/13` (Incoming state), `docs/09` and `EVENTS.md` (position, list), `ROLLBACK.md` (undo 0019), CLAUDE.md, DISC-01_ANALYSIS.md section 7.
 - **Deploy note:** `npm run build` runs migration 0019 on the live database: three nullable columns and one check constraint, no data rewritten. Existing profiles get coordinates the first time anyone loads Discover or Inbox. Re-running `npm run seed:demo` also sets them for the demo towns.
 
+## 2026-10-31 — The owner's "midnight" design applied to the live app
+
+- **What:** the design exported from the playground (`docs/playground/designs/midnight-2026-10-31.json`, saved verbatim; the original is `original-warm-paper.json`) now drives the live app, not only the playground.
+- **Where it lives:** colours and fonts in `@theme` and the other tokens in `:root` of `src/styles.css`; the module order in `DEFAULT_MODULES` (name above the photo, location below it centred, interest badge after the intent line); the Lucide icon set with the owner's per-place choices, size 0.9 and stroke 3 in `src/lib/live-design.ts`, applied by an `IconProvider` in the live route. The theme-colour meta tag is the new background.
+- **Playground:** its defaults, "Reset" buttons and "Compare with live" now use this design; "Midnight" is the live palette (with the owner's accent `#99a9f5`) and "Warm paper" is labelled the original.
+- **Fixes found while applying it:** a module's alignment now moves the whole line or pill (the location line stayed on the left); the account button used black-on-light colours that vanished on dark, so it uses the tokens; the live profile card now places the interest badge by the module layout.
+- **Checks:** `scripts/live-design.test.mjs` keeps the saved JSON, `styles.css` and the code defaults in step and checks WCAG AA contrast of the live colours. The UX-rules test fixtures now start from the saved original design, so they do not depend on which design is live.
+- **Rollback:** revert the merge commit; `original-warm-paper.json` can also be imported in the playground to compare.
+- **Not changed:** copy, rules, scoring, the database, and `public/__grok` (the platform's install page and manifest keep their own colours).
+

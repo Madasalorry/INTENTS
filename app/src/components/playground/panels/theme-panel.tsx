@@ -1,3 +1,4 @@
+import { LIVE_PALETTE_ID } from "@/lib/live-design";
 import { PALETTES } from "@/lib/playground/palettes";
 import { usePlayground } from "@/lib/playground/store";
 import { COLOR_TOKENS } from "@/lib/playground/tokens";
@@ -33,6 +34,7 @@ export function ThemePanel() {
 
   const basePaletteId = usePlayground((s) => s.theme.basePaletteId);
 
+  const live = PALETTES.find((p) => p.id === LIVE_PALETTE_ID) ?? PALETTES[0];
   const base = PALETTES.find((p) => p.id === (paletteId ?? basePaletteId)) ?? PALETTES[0];
   const edit = (name: string, hex: string) => {
     if (tokens[name]?.toLowerCase() === hex.toLowerCase()) return;
@@ -78,7 +80,7 @@ export function ThemePanel() {
         <button
           type="button"
           onClick={() => {
-            setTokens(PALETTES[0].colors, PALETTES[0].id);
+            setTokens(live.colors, live.id);
           }}
           className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold"
         >

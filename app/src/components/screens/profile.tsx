@@ -56,7 +56,14 @@ function moduleStyle(config: ModuleConfig): CSSProperties | undefined {
     style.fontSize = `${config.scale}em`;
     (style as Record<string, string | number>)["--m-scale"] = config.scale;
   }
-  if (config.align) style.textAlign = config.align === "start" ? "start" : config.align === "end" ? "end" : "center";
+  if (config.align) {
+    // A column that aligns its children, so lines that are flex rows or shrink-wrapped pills move
+    // too (text-align alone leaves those on the left).
+    style.display = "flex";
+    style.flexDirection = "column";
+    style.alignItems = config.align === "start" ? "flex-start" : config.align === "end" ? "flex-end" : "center";
+    style.textAlign = config.align;
+  }
   return Object.keys(style).length ? style : undefined;
 }
 
@@ -241,7 +248,8 @@ export function ProfileCardView({
   onOpenChat: () => void;
   onPass: () => void;
 }) {
-  const hasBadgeModule = (card.modules ?? []).some((config) => config.id === "interestBadge");
+  const modules = card.modules ?? DEFAULT_MODULES;
+  const hasBadgeModule = modules.some((config) => config.id === "interestBadge");
   return (
     <article className={S.card}>
       {onBack && (
@@ -250,7 +258,7 @@ export function ProfileCardView({
           <T k="back" />
         </button>
       )}
-      <PublicProfile {...card} badge={hasBadgeModule ? badge : undefined} />
+      <PublicProfile {...card} modules={modules} badge={hasBadgeModule ? badge : undefined} />
       <div className="space-y-3 p-[var(--module-padding,1.25rem)] pt-0">
         {badge && !hasBadgeModule && <p className={`${lookClass("pill", "pill")}`}>{badge}</p>}
         {matchId ? (
