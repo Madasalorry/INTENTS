@@ -1,6 +1,13 @@
 # Deploying the owner-only demo (Stage E)
 
-**Status: prepared, not deployed.** Per the brief (§7): no deployment and no billing until the owner has reviewed access control and the environment. Nothing here has been run against a live host.
+**Status (2026-10-31): deployed on Vercel.** The Vercel project `intents` (https://intents-xi.vercel.app) is linked to this repo and builds `main`, and the owner has checked the deployment. The steps below describe how it is set up and are kept for rebuilding or moving it. Originally (brief §7): no deployment and no billing until the owner had reviewed access control and the environment.
+
+## What is live (2026-10-31)
+
+- Vercel builds every merge to `main`. The builds for the playground merge (#29) and the docs merges after it completed.
+- `/playground` is part of the same deployment. It uses mock data only, needs no sign-in or database, and is open to anyone with the link by decision; a visitor's changes stay in their own browser. Everything else follows the demo access rules below (sign-in limited to `DEMO_ALLOWED_EMAIL`).
+- Not recorded here: the values of the environment variables. They live in the Vercel project settings; the list to check against is in step 3 below.
+- Still true before any **public** launch: review the "DTF" wording (F-07, F-08) and move photos out of Postgres (README, "Photo storage (MVP)").
 
 ## Recommendation: Vercel Hobby + Neon free
 
