@@ -1,0 +1,277 @@
+import type { CSSProperties, ReactNode } from "react";
+import { intentLabel } from "@/lib/intents-profile";
+import { S, lookClass } from "./style";
+import { T, useT } from "./copy-context";
+import { IconSlot } from "./icon-slot";
+import { DEFAULT_MODULES, type ModuleConfig } from "./modules";
+
+export function Gallery({ photos, name }: { photos: string[]; name: string }) {
+  const t = useT();
+  if (!photos.length) {
+    return (
+      <div className="flex h-[calc(var(--photo-height,18rem)*0.78)] items-end bg-ink p-6 text-bg">
+        <p className="font-display type-5xl">{name.slice(0, 1) || t("galleryInitialFallback")}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink">
+      {photos.map((src, index) => (
+        <img
+          key={index}
+          src={src}
+          alt=""
+          className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center object-cover"
+        />
+      ))}
+    </div>
+  );
+}
+
+export type PublicProfileProps = {
+  name: string;
+  age?: number;
+  city?: string;
+  photos: string[];
+  bio: string;
+  intent: string;
+  heightCm: number | null;
+  kids: string;
+  smoking: string;
+  drinking: string;
+  prompts: { question: string; answer: string }[];
+  interests?: string[];
+  line?: string;
+  /** Module order and visibility. Omit for the live layout. */
+  modules?: ModuleConfig[];
+  /** The interest level word (Interested, ...). Shown only by the interestBadge module. */
+  badge?: string;
+};
+
+function moduleStyle(config: ModuleConfig): CSSProperties | undefined {
+  const style: CSSProperties = {};
+  if (config.spaceBefore != null) style.marginTop = `${config.spaceBefore}rem`;
+  if (config.scale != null && config.scale !== 1) style.fontSize = `${config.scale}em`;
+  if (config.align) style.textAlign = config.align === "start" ? "start" : config.align === "end" ? "end" : "center";
+  return Object.keys(style).length ? style : undefined;
+}
+
+/** A person's card. Each part is a module that can be reordered or hidden. */
+export function PublicProfile(props: PublicProfileProps) {
+  const { name, age, city, photos, bio, intent, heightCm, kids, smoking, drinking, prompts, interests = [], line } = props;
+  const modules = props.modules ?? DEFAULT_MODULES;
+  const visible = modules.filter((config) => config.visible);
+  const photoOn = visible.some((config) => config.id === "photo");
+  const isOverlay = (config: ModuleConfig) =>
+    photoOn && (config.id === "nameAge" || config.id === "location") && (config.placement ?? "overlay") === "overlay";
+
+  function renderModule(config: ModuleConfig, overlay: boolean): ReactNode {
+    switch (config.id) {
+      case "nameAge":
+        return (
+          <h2 className={`font-display type-3xl ${overlay ? "" : "text-ink"}`}>
+            {name}
+            {age ? `, ${age}` : ""}
+          </h2>
+        );
+      case "location": {
+        const text = [city, line].filter(Boolean).join(" · ");
+        if (!text) return null;
+        return (
+          <p className={`flex items-center gap-1 ${overlay ? "text-bg/80" : "text-muted"}`}>
+            <IconSlot slot="location" />
+            {text}
+          </p>
+        );
+      }
+      case "intent":
+        if (!intent) return null;
+        return (
+          <p className={`${lookClass(config.look, "text")} w-fit`}>
+            <IconSlot slot="intent" />
+            {intentLabel(intent)}
+          </p>
+        );
+      case "bio":
+        return bio ? <p>{bio}</p> : null;
+      case "interestBadge":
+        if (!props.badge) return null;
+        return (
+          <p className={`${lookClass(config.look, "pill")} w-fit`}>
+            <IconSlot slot="interest" />
+            {props.badge}
+          </p>
+        );
+      case "interests":
+        if (!interests.length) return null;
+        return (
+          <p className={`${lookClass(config.look, "text")} w-fit`}>
+            <T k="interestsLine" vars={{ list: interests.join(" · ") }} />
+          </p>
+        );
+      case "details": {
+        const rows: ReactNode[] = [];
+        if (heightCm != null) rows.push(<T key="h" k="heightCm" vars={{ n: heightCm }} />);
+        if (kids) rows.push(kids);
+        if (smoking) rows.push(<T key="s" k="smokingLine" vars={{ value: smoking }} />);
+        if (drinking) rows.push(<T key="d" k="drinkingLine" vars={{ value: drinking }} />);
+        if (!rows.length) return null;
+        return (
+          <ul className="type-sm text-muted">
+            {rows.map((row, index) => (
+              <li key={index} className="flex items-center gap-1">
+                <IconSlot slot="bullet" />
+                {row}
+              </li>
+            ))}
+          </ul>
+        );
+      }
+      case "prompts": {
+        const shown = prompts.filter((prompt) => prompt.question && prompt.answer);
+        if (!shown.length) return null;
+        return (
+          <div className="flex flex-col gap-[var(--module-gap,0.75rem)]">
+            {shown.map((prompt) => (
+              <p key={prompt.question}>
+                <span className="block type-sm text-muted">{prompt.question}</span>
+                {prompt.answer}
+              </p>
+            ))}
+          </div>
+        );
+      }
+      default:
+        return null;
+    }
+  }
+
+  // Walk the visible modules in order: the photo is full width, runs of other modules are padded.
+  const blocks: ReactNode[] = [];
+  let run: ReactNode[] = [];
+  const flush = () => {
+    if (run.length) blocks.push(<div key={`run-${blocks.length}`} className={S.body}>{run}</div>);
+    run = [];
+  };
+  for (const config of visible) {
+    if (config.id === "photo") {
+      flush();
+      const overlays = visible.filter(isOverlay);
+      blocks.push(
+        <div key="photo" data-module="photo" className="relative bg-ink text-bg" style={moduleStyle(config)}>
+          <Gallery photos={photos} name={name} />
+          {overlays.length > 0 && (
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 p-[var(--space-lg,1.5rem)]">
+              {overlays.map((overlay) => (
+                <div key={overlay.id} data-module={overlay.id} style={moduleStyle(overlay)}>
+                  {renderModule(overlay, true)}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>,
+      );
+      continue;
+    }
+    if (isOverlay(config)) continue;
+    const content = renderModule(config, false);
+    if (!content) continue;
+    run.push(
+      <div key={config.id} data-module={config.id} style={moduleStyle(config)}>
+        {content}
+      </div>,
+    );
+  }
+  flush();
+
+  return <article className={S.card}>{blocks}</article>;
+}
+
+export function Choice({ label, cost, onClick }: { label: string; cost: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={S.choice}>
+      <span className="inline-flex items-center gap-2">
+        <IconSlot slot="like" />
+        {label}
+      </span>
+      <span className="text-muted">{cost}</span>
+    </button>
+  );
+}
+
+export type LevelChoose = (level: "standard" | "high" | "strong") => void;
+
+/** The three interest levels, as the sender sees them. */
+export function LevelChoices({ onChoose }: { onChoose: LevelChoose }) {
+  const t = useT();
+  return (
+    <>
+      <Choice label={t("levelStandard")} cost={t("costStandard")} onClick={() => onChoose("standard")} />
+      <Choice label={t("levelHigh")} cost={t("costHigh")} onClick={() => onChoose("high")} />
+      <Choice label={t("levelStrong")} cost={t("costStrong")} onClick={() => onChoose("strong")} />
+    </>
+  );
+}
+
+/** Someone else's profile with the interest actions below it. */
+export function ProfileCardView({
+  card,
+  badge,
+  matchId,
+  interestSent,
+  balance,
+  note,
+  onBack,
+  onChoose,
+  onOpenChat,
+  onPass,
+}: {
+  card: Omit<PublicProfileProps, "badge">;
+  badge?: string;
+  matchId?: string | null;
+  interestSent?: boolean;
+  balance: number;
+  note?: string;
+  onBack?: () => void;
+  onChoose: LevelChoose;
+  onOpenChat: () => void;
+  onPass: () => void;
+}) {
+  const hasBadgeModule = (card.modules ?? []).some((config) => config.id === "interestBadge");
+  return (
+    <article className={S.card}>
+      {onBack && (
+        <button type="button" className="px-5 pt-4 type-sm text-muted" onClick={onBack}>
+          <IconSlot slot="back" />
+          <T k="back" />
+        </button>
+      )}
+      <PublicProfile {...card} badge={hasBadgeModule ? badge : undefined} />
+      <div className="space-y-3 p-[var(--module-padding,1.25rem)] pt-0">
+        {badge && !hasBadgeModule && <p className={`${lookClass("pill", "pill")}`}>{badge}</p>}
+        {matchId ? (
+          <button type="button" className={S.primary} onClick={onOpenChat}>
+            <T k="openChat" />
+          </button>
+        ) : interestSent ? (
+          <p className="type-sm">
+            <T k="interestSent" />
+          </p>
+        ) : (
+          <div className="grid gap-[var(--space-sm,0.5rem)]">
+            <p className="type-sm text-muted">
+              <T k="tokensLeftToday" vars={{ n: balance }} />
+            </p>
+            <LevelChoices onChoose={onChoose} />
+          </div>
+        )}
+        {note && <p className="type-sm">{note}</p>}
+        {!matchId && (
+          <button type="button" className="min-h-11 w-full type-sm text-muted" onClick={onPass}>
+            <T k="notForMe" />
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}

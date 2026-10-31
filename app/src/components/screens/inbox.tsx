@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { S } from "./style";
+import { T, useT } from "./copy-context";
+import { LevelChoices, type LevelChoose } from "./profile";
+
+export function Quiet({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="min-h-11 flex-1 type-sm text-muted">
+      {label}
+    </button>
+  );
+}
+
+export function ReportForm({
+  name,
+  onSubmit,
+}: {
+  name: string;
+  onSubmit: (reason: string, note: string) => Promise<boolean>;
+}) {
+  const t = useT();
+  const [reason, setReason] = useState("Spam");
+  const [note, setNote] = useState("");
+  const [done, setDone] = useState(false);
+  const reasons = ["Spam", "Harassment", "Fake profile", "Other"];
+
+  if (done)
+    return (
+      <p className="type-sm text-muted">
+        <T k="reportDone" />
+      </p>
+    );
+
+  return (
+    <form
+      className="mt-3 space-y-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const ok = await onSubmit(reason, note);
+        if (ok) setDone(true);
+      }}
+    >
+      <p className="type-sm font-semibold">
+        <T k="reportTitle" vars={{ name }} />
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {reasons.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={`min-h-11 rounded-[var(--radius-full,9999px)] border border-line px-3 type-sm ${reason === item ? "bg-ink text-bg" : ""}`}
+            onClick={() => setReason(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder={t("reportPlaceholder")}
+        className={S.textarea}
+      />
+      <button
+        type="submit"
+        className="min-h-11 rounded-[var(--radius-full,9999px)] bg-ink px-4 type-sm text-bg"
+      >
+        <T k="reportSubmit" />
+      </button>
+    </form>
+  );
+}
+
+export type InboxItemView = {
+  interest_id: string;
+  badge: string;
+  sender: { profile_id: string; display_name: string; age: number; city: string };
+};
+
+/** One received interest: who, the badge word, and the ways to answer. */
+export function InboxCard({
+  item,
+  note,
+  reporting,
+  onOpenProfile,
+  onReply,
+  onDismiss,
+  onBlock,
+  onReport,
+  onReportSubmit,
+}: {
+  item: InboxItemView;
+  note?: string;
+  reporting: boolean;
+  onOpenProfile: () => void;
+  onReply: LevelChoose;
+  onDismiss: () => void;
+  onBlock: () => void;
+  onReport: () => void;
+  onReportSubmit: (reason: string, note: string) => Promise<boolean>;
+}) {
+  const t = useT();
+  return (
+    <article className={S.cardPad}>
+      <h2 className="font-display type-2xl">
+        {item.sender.display_name}, {item.sender.age}
+      </h2>
+      <button type="button" className="mt-1 type-sm text-muted" onClick={onOpenProfile}>
+        <T k="openProfile" />
+      </button>
+      <p className="type-sm text-muted">{item.sender.city}</p>
+      <p className={`mt-3 bg-bg ${S.pillBase}`}>{item.badge}</p>
+      <p className="mt-4 type-sm font-semibold">
+        <T k="expressInterestBack" />
+      </p>
+      <div className="mt-2 grid gap-[var(--space-sm,0.5rem)]">
+        <LevelChoices onChoose={onReply} />
+      </div>
+      {note && <p className="mt-2 type-sm">{note}</p>}
+      <button type="button" className={`mt-2 ${S.secondary}`} onClick={onDismiss}>
+        <T k="notForMe" />
+      </button>
+      <div className="mt-3 flex gap-2">
+        <Quiet label={t("block")} onClick={onBlock} />
+        <Quiet label={t("report")} onClick={onReport} />
+      </div>
+      {reporting && <ReportForm name={item.sender.display_name} onSubmit={onReportSubmit} />}
+    </article>
+  );
+}
