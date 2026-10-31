@@ -118,8 +118,11 @@ let installed = false;
 /** Swap the store's storage for the safe one. Call before the first rehydrate. */
 export function installSafeStorage() {
   if (installed) return;
+  // Without a usable localStorage the store skips persistence altogether and has no `persist`.
+  const persist = usePlayground.persist as typeof usePlayground.persist | undefined;
+  if (!persist) return;
   installed = true;
-  usePlayground.persist.setOptions({ storage: safeStorage, name: STORAGE_KEY });
+  persist.setOptions({ storage: safeStorage, name: STORAGE_KEY });
 }
 
 /** Called when the store could not even be set up to save (localStorage is blocked outright). */
