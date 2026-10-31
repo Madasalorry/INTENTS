@@ -27,7 +27,10 @@ export function SlotRow({ slot }: { slot: IconSlotId }) {
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-11 w-full items-center gap-3 px-3 text-left"
       >
-        <span className="flex w-7 shrink-0 items-center justify-center text-lg text-ink" aria-hidden="true">
+        <span
+          className="flex w-7 shrink-0 items-center justify-center text-lg text-ink"
+          aria-hidden="true"
+        >
           {off ? <span className="text-muted">–</span> : current.render(setId)}
         </span>
         <span className="min-w-0 flex-1">
@@ -50,7 +53,11 @@ export function SlotRow({ slot }: { slot: IconSlotId }) {
                 : "Limited by the no-bid rules: calm shapes only, nothing that reads as a score."}
             </p>
           )}
-          <div role="radiogroup" aria-label={`${SLOT_LABELS[slot]} icon`} className="flex flex-wrap gap-1">
+          <div
+            role="radiogroup"
+            aria-label={`${SLOT_LABELS[slot]} icon`}
+            className="flex flex-wrap gap-1"
+          >
             {choices.map((choice) => {
               const selected = choice.id === current.id;
               return (

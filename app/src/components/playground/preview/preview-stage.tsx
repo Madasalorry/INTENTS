@@ -228,7 +228,8 @@ export function PreviewStage({ className = "" }: { className?: string }) {
                 role="radio"
                 aria-checked={deviceId === item.id}
                 title={`${item.width}×${item.height}`}
-              onClick={() => setDevice(item.id)}
+                aria-label={`${item.label}, ${item.width} by ${item.height}`}
+                onClick={() => setDevice(item.id)}
                 className={`${chip(deviceId === item.id)} !px-3 !text-xs`}
               >
                 {item.label.replace(" (700 px)", "")}
@@ -261,6 +262,9 @@ export function PreviewStage({ className = "" }: { className?: string }) {
               100%
             </button>
           </div>
+          <span className="shrink-0 text-xs tabular-nums text-muted">
+            {device.width}×{device.height} · {Math.round(scale * 100)}%
+          </span>
           <button
             type="button"
             aria-pressed={compare}

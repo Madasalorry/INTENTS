@@ -123,7 +123,13 @@ function isAllowed(slot: IconSlotId, id: string): boolean {
 
 type ChoiceDef = { id: string; label: string; lucide: LucideIcon; emoji: string; text: string };
 
-const c = (id: string, label: string, lucide: LucideIcon, emoji: string, text: string): ChoiceDef => ({
+const c = (
+  id: string,
+  label: string,
+  lucide: LucideIcon,
+  emoji: string,
+  text: string,
+): ChoiceDef => ({
   id,
   label,
   lucide,
@@ -235,14 +241,23 @@ function glyph(def: ChoiceDef, setId: string): ReactNode {
     const Icon = def.lucide;
     return (
       <span style={BOX}>
-        <Icon size="1em" strokeWidth={2} absoluteStrokeWidth={false} aria-hidden="true" style={{ display: "block" }} />
+        <Icon
+          size="1em"
+          strokeWidth={2}
+          absoluteStrokeWidth={false}
+          aria-hidden="true"
+          style={{ display: "block" }}
+        />
       </span>
     );
   }
   const char = setId === "emoji" ? def.emoji : def.text;
   const font: CSSProperties =
     setId === "text"
-      ? { fontFamily: "system-ui, 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif", fontVariantEmoji: "text" }
+      ? {
+          fontFamily: "system-ui, 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif",
+          fontVariantEmoji: "text",
+        }
       : { fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif" };
   return <span style={{ ...BOX, ...font, fontSize: "0.95em" }}>{char}</span>;
 }
