@@ -66,10 +66,13 @@ export function PreviewProviders({
     }),
     [copy, editing, setCopy],
   );
+  const size = usePlayground((s) => s.icons.size);
+  const strokeWidth = usePlayground((s) => s.icons.strokeWidth);
   const set = getIconSet(setId);
   const render = useMemo(
-    () => (slot: Parameters<typeof set.render>[0]) => set.render(slot, overrides[slot]),
-    [set, overrides],
+    () => (slot: Parameters<typeof set.render>[0]) =>
+      set.render(slot, overrides[slot], { size, strokeWidth }),
+    [set, overrides, size, strokeWidth],
   );
 
   return (

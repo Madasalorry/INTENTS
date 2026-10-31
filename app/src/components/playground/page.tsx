@@ -201,7 +201,7 @@ export function PlaygroundPage() {
       {!ready ? (
         <p className="p-6 text-muted">Loading your saved design…</p>
       ) : (
-        <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:grid lg:min-h-0 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:grid-rows-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 lg:grid lg:min-h-0 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-4">
           <PreviewStage className="lg:order-2" />
           <aside
             id="controls"

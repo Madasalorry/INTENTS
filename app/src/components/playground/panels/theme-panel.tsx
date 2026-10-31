@@ -1,12 +1,8 @@
-import { useEffect } from "react";
 import { PALETTES } from "@/lib/playground/palettes";
 import { usePlayground } from "@/lib/playground/store";
 import { COLOR_TOKENS } from "@/lib/playground/tokens";
 import { BackgroundEditor } from "./theme/background-editor";
 import { ColourEditor } from "./theme/colour-editor";
-
-/** The palette the person last picked, so "Reset" on one colour has something to return to. */
-let lastPaletteId = PALETTES[0].id;
 
 const SWATCHES = [
   "--color-bg",
@@ -35,11 +31,9 @@ export function ThemePanel() {
   const paletteId = usePlayground((s) => s.theme.paletteId);
   const setTokens = usePlayground((s) => s.setTokens);
 
-  useEffect(() => {
-    if (paletteId) lastPaletteId = paletteId;
-  }, [paletteId]);
+  const basePaletteId = usePlayground((s) => s.theme.basePaletteId);
 
-  const base = PALETTES.find((p) => p.id === (paletteId ?? lastPaletteId)) ?? PALETTES[0];
+  const base = PALETTES.find((p) => p.id === (paletteId ?? basePaletteId)) ?? PALETTES[0];
   const edit = (name: string, hex: string) => {
     if (tokens[name]?.toLowerCase() === hex.toLowerCase()) return;
     setTokens({ [name]: hex }, null);
@@ -59,7 +53,6 @@ export function ThemePanel() {
               data-palette={palette.id}
               aria-pressed={selected}
               onClick={() => {
-                lastPaletteId = palette.id;
                 setTokens(palette.colors, palette.id);
               }}
               className={`grid min-h-11 gap-2 rounded-xl border p-2 text-left text-sm ${selected ? "border-ink ring-2 ring-ink" : "border-line"}`}
@@ -85,7 +78,6 @@ export function ThemePanel() {
         <button
           type="button"
           onClick={() => {
-            lastPaletteId = PALETTES[0].id;
             setTokens(PALETTES[0].colors, PALETTES[0].id);
           }}
           className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold"

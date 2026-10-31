@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
+import { IconSlot } from "./icon-slot";
 import { LevelChoices, type LevelChoose } from "./profile";
 
 export function Quiet({ label, onClick }: { label: string; onClick: () => void }) {
@@ -109,7 +110,10 @@ export function InboxCard({
         <T k="openProfile" />
       </button>
       <p className="type-sm text-muted">{item.sender.city}</p>
-      <p className={`mt-3 bg-bg ${S.pillBase}`}>{item.badge}</p>
+      <p className={`mt-3 bg-bg ${S.pillBase}`}>
+        <IconSlot slot="interest" />
+        {item.badge}
+      </p>
       <p className="mt-4 type-sm font-semibold">
         <T k="expressInterestBack" />
       </p>

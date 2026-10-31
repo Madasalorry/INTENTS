@@ -107,8 +107,7 @@ function createNeonSql(): Promise<Sql> {
       };
     return toSql(queryWith(pool), async (fn) => {
       const client = await pool.connect();
-      let tx!: Sql;
-      tx = toSql(queryWith(client), (inner) => inner(tx));
+      const tx: Sql = toSql(queryWith(client), (inner) => inner(tx));
       try {
         await client.query("begin");
         const result = await fn(tx);
@@ -195,8 +194,7 @@ async function createPgliteSql(): Promise<Sql> {
     },
     (fn) =>
       pg.transaction(async (pgTx) => {
-        let tx!: Sql;
-        tx = toSql(
+        const tx: Sql = toSql(
           async <T>(text: string, params: unknown[]) => {
             const result = await pgTx.query<T>(text, params);
             return result.rows;

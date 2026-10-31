@@ -42,6 +42,7 @@ export type PlaygroundActions = {
   // Icons (Icon Agent)
   setIconSet: (setId: string) => void;
   setIconOverride: (slot: IconSlotId, iconId: string | null) => void;
+  setIconStyle: (patch: Partial<Pick<PlaygroundState["icons"], "size" | "strokeWidth">>) => void;
   // UX (UX Agent)
   acknowledge: (id: string) => void;
   unacknowledge: (id: string) => void;
@@ -73,13 +74,17 @@ export const usePlayground = create<PlaygroundStore>()(
             ...s.theme,
             tokens: { ...s.theme.tokens, ...tokens },
             paletteId: paletteId === undefined ? s.theme.paletteId : paletteId,
+            basePaletteId: paletteId ? paletteId : s.theme.basePaletteId,
           },
         })),
       resetTokens: () =>
-        set((s) => ({ theme: { ...s.theme, tokens: { ...DEFAULT_TOKENS }, paletteId: "warm-paper" } })),
+        set((s) => ({ theme: { ...s.theme, tokens: { ...DEFAULT_TOKENS }, paletteId: "warm-paper", basePaletteId: "warm-paper" } })),
       setBackground: (patch) =>
         set((s) => ({ theme: { ...s.theme, background: { ...s.theme.background, ...patch } } })),
-      setPaletteId: (paletteId) => set((s) => ({ theme: { ...s.theme, paletteId } })),
+      setPaletteId: (paletteId) =>
+        set((s) => ({
+          theme: { ...s.theme, paletteId, basePaletteId: paletteId ?? s.theme.basePaletteId },
+        })),
 
       setModules: (modules) => set({ layout: { modules } }),
       moveModule: (id, toIndex) =>
@@ -115,6 +120,8 @@ export const usePlayground = create<PlaygroundStore>()(
           else overrides[slot] = iconId;
           return { icons: { ...s.icons, overrides } };
         }),
+
+      setIconStyle: (patch) => set((s) => ({ icons: { ...s.icons, ...patch } })),
 
       acknowledge: (id) =>
         set((s) =>

@@ -48,6 +48,8 @@ export const playgroundSchema = z.object({
       opacity: z.number().min(0).max(1),
     }),
     paletteId: z.string().nullable(),
+    /** The palette the colours started from. Per-colour Reset returns to it, also when Custom. */
+    basePaletteId: z.string().default("warm-paper"),
   }),
   /** Layout Agent: module order and per-module settings. */
   layout: z.object({ modules: z.array(moduleSchema) }),
@@ -60,6 +62,9 @@ export const playgroundSchema = z.object({
   icons: z.object({
     setId: z.string(),
     overrides: z.partialRecord(z.enum(ICON_SLOTS), z.string()),
+    /** Icon size as a multiple of the text it sits in, and the Lucide stroke width. */
+    size: z.number().min(0.75).max(2).default(1),
+    strokeWidth: z.number().min(1).max(3).default(2),
   }),
   /** UX Agent: warnings the user chose to keep. */
   ux: z.object({ acknowledged: z.array(z.string()) }),
@@ -76,10 +81,11 @@ export function defaultState(): PlaygroundState {
       tokens: { ...DEFAULT_TOKENS },
       background: { image: null, size: "cover", position: "center", opacity: 1 },
       paletteId: "warm-paper",
+      basePaletteId: "warm-paper",
     },
     layout: { modules: DEFAULT_MODULES.map((config) => ({ ...config })) },
     type: { copy: {}, editing: false },
-    icons: { setId: "none", overrides: {} },
+    icons: { setId: "none", overrides: {}, size: 1, strokeWidth: 2 },
     ux: { acknowledged: [] },
   };
 }

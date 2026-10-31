@@ -9,6 +9,9 @@ const RESTRICTED: IconSlotId[] = ["interest", "intent", "like"];
 export function SlotRow({ slot }: { slot: IconSlotId }) {
   const setId = usePlayground((s) => s.icons.setId);
   const override = usePlayground((s) => s.icons.overrides[slot]);
+  const size = usePlayground((s) => s.icons.size);
+  const strokeWidth = usePlayground((s) => s.icons.strokeWidth);
+  const style = { size, strokeWidth };
   const setIconOverride = usePlayground((s) => s.setIconOverride);
   const [open, setOpen] = useState(false);
 
@@ -31,7 +34,7 @@ export function SlotRow({ slot }: { slot: IconSlotId }) {
           className="flex w-7 shrink-0 items-center justify-center text-lg text-ink"
           aria-hidden="true"
         >
-          {off ? <span className="text-muted">–</span> : current.render(setId)}
+          {off ? <span className="text-muted">–</span> : current.render(setId, style)}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{SLOT_LABELS[slot]}</span>
@@ -75,7 +78,7 @@ export function SlotRow({ slot }: { slot: IconSlotId }) {
                     selected ? "bg-ink text-bg" : "bg-bg text-ink"
                   }`}
                 >
-                  {choice.render(setId)}
+                  {choice.render(setId, style)}
                 </button>
               );
             })}

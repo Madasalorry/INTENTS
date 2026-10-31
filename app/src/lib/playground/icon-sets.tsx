@@ -53,14 +53,18 @@ export type IconChoice = {
   id: string;
   label: string;
   /** Draws this choice in the given set (default: the active-set-independent Lucide drawing). */
-  render: (setId?: string) => ReactNode;
+  render: (setId?: string, style?: IconStyle) => ReactNode;
 };
+
+/** How big icons are (a multiple of the text) and how thick Lucide strokes are. */
+export type IconStyle = { size: number; strokeWidth: number };
+export const DEFAULT_ICON_STYLE: IconStyle = { size: 1, strokeWidth: 2 };
 
 export type IconSet = {
   id: string;
   name: string;
   /** The icon for a slot (an override choice id wins over the set default), or null for none. */
-  render: (slot: IconSlotId, iconId?: string) => ReactNode;
+  render: (slot: IconSlotId, iconId?: string, style?: IconStyle) => ReactNode;
 };
 
 /** Human labels for the slots, for the panel. */
@@ -236,14 +240,15 @@ const BOX: CSSProperties = {
   lineHeight: 1,
 };
 
-function glyph(def: ChoiceDef, setId: string): ReactNode {
+function glyph(def: ChoiceDef, setId: string, style: IconStyle = DEFAULT_ICON_STYLE): ReactNode {
+  const { size, strokeWidth } = style;
   if (setId === "lucide") {
     const Icon = def.lucide;
     return (
-      <span style={BOX}>
+      <span style={{ ...BOX, fontSize: `${size}em` }}>
         <Icon
           size="1em"
-          strokeWidth={2}
+          strokeWidth={strokeWidth}
           absoluteStrokeWidth={false}
           aria-hidden="true"
           style={{ display: "block" }}
@@ -259,7 +264,7 @@ function glyph(def: ChoiceDef, setId: string): ReactNode {
           fontVariantEmoji: "text",
         }
       : { fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif" };
-  return <span style={{ ...BOX, ...font, fontSize: "0.95em" }}>{char}</span>;
+  return <span style={{ ...BOX, ...font, fontSize: `${0.95 * size}em` }}>{char}</span>;
 }
 
 /** Curated alternatives for one slot (the first is the default). Interest, intent and like follow rule A6. */
@@ -267,7 +272,7 @@ export function iconChoicesFor(slot: IconSlotId): IconChoice[] {
   return defsFor(slot).map((def) => ({
     id: def.id,
     label: def.label,
-    render: (setId = "lucide") => glyph(def, setId),
+    render: (setId = "lucide", style) => glyph(def, setId, style),
   }));
 }
 
@@ -275,10 +280,10 @@ function makeSet(id: IconSetId, name: string): IconSet {
   return {
     id,
     name,
-    render: (slot, iconId) => {
+    render: (slot, iconId, style) => {
       const defs = defsFor(slot);
       const def = defs.find((d) => d.id === iconId) ?? defs[0];
-      return glyph(def, id);
+      return glyph(def, id, style);
     },
   };
 }

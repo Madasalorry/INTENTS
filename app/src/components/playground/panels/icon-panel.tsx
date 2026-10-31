@@ -1,7 +1,8 @@
 import { ICON_SLOTS } from "@/components/screens";
 import { ICON_SETS } from "@/lib/playground/icon-sets";
 import { usePlayground } from "@/lib/playground/store";
-import { SegmentedControl } from "../controls";
+import { DEFAULT_ICON_STYLE } from "@/lib/playground/icon-sets";
+import { SegmentedControl, SliderControl } from "../controls";
 import { IconStrip } from "./icons/icon-strip";
 import { SlotRow } from "./icons/slot-row";
 
@@ -13,6 +14,9 @@ export function IconPanel() {
   const overrides = usePlayground((s) => s.icons.overrides);
   const setIconSet = usePlayground((s) => s.setIconSet);
   const setIconOverride = usePlayground((s) => s.setIconOverride);
+  const size = usePlayground((s) => s.icons.size);
+  const strokeWidth = usePlayground((s) => s.icons.strokeWidth);
+  const setIconStyle = usePlayground((s) => s.setIconStyle);
   const overridden = ICON_SLOTS.filter((slot) => overrides[slot]);
 
   return (
@@ -24,6 +28,33 @@ export function IconPanel() {
         onChange={setIconSet}
       />
       <IconStrip />
+      <div className="rounded-lg border border-line bg-bg px-3 py-1">
+        <SliderControl
+          label="Icon size"
+          value={size}
+          min={0.75}
+          max={2}
+          step={0.05}
+          unit="×"
+          defaultValue={DEFAULT_ICON_STYLE.size}
+          onChange={(value) => setIconStyle({ size: value })}
+          onReset={() => setIconStyle({ size: DEFAULT_ICON_STYLE.size })}
+          hint="Relative to the text beside it. Makes small icons, like the Lucide dot bullet, easier to see."
+          disabled={setId === "none"}
+        />
+        <SliderControl
+          label="Stroke width"
+          value={strokeWidth}
+          min={1}
+          max={3}
+          step={0.25}
+          defaultValue={DEFAULT_ICON_STYLE.strokeWidth}
+          onChange={(value) => setIconStyle({ strokeWidth: value })}
+          onReset={() => setIconStyle({ strokeWidth: DEFAULT_ICON_STYLE.strokeWidth })}
+          hint="Line thickness of Lucide icons. Emoji and Text glyphs ignore it."
+          disabled={setId !== "lucide"}
+        />
+      </div>
       <p className="rounded-lg border border-line bg-bg p-3 text-xs text-muted">
         Interest and intent icons are restricted by the no-bid rules (A6): badges are words, never
         medals. Only calm shapes are offered there: no stars, flames, crowns, trophies, medals,

@@ -46,7 +46,7 @@ function writeFit(fit: boolean) {
 }
 
 const chip = (on: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm ${on ? "bg-ink text-bg" : "bg-surface text-ink"}`;
+  `inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-3 text-sm lg:px-4 ${on ? "bg-ink text-bg" : "bg-surface text-ink"}`;
 
 /**
  * The live preview: a phone frame holding the real screens, restyled by the playground state on
@@ -62,6 +62,8 @@ export function PreviewStage({ className = "" }: { className?: string }) {
   const [fit, setFit] = useState(true);
   const [compare, setCompare] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // Phones: show the preview full screen, at close to real size.
+  const [expanded, setExpanded] = useState(false);
   const [inboxOpen, setInboxOpen] = useState<string | null>(null);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   const areaRef = useRef<HTMLDivElement>(null);
@@ -78,6 +80,20 @@ export function PreviewStage({ className = "" }: { className?: string }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, [hidden]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [expanded]);
 
   const go = useCallback(
     (next: ScreenId) => {
@@ -177,13 +193,9 @@ export function PreviewStage({ className = "" }: { className?: string }) {
     <>
       <section
         aria-label="Preview"
-        className={`${className} flex min-h-0 min-w-0 flex-col gap-2 bg-bg max-lg:-mx-4 max-lg:border-b max-lg:border-line max-lg:px-4 max-lg:pb-2 lg:h-full ${fit ? "max-lg:sticky max-lg:top-0 max-lg:z-20" : ""}`}
+        className={`${className} flex min-h-0 min-w-0 flex-col gap-2 max-lg:contents lg:h-full`}
       >
-        <div
-          role="tablist"
-          aria-label="Screen"
-          className="flex gap-1 overflow-x-auto pb-0.5 lg:flex-wrap lg:justify-center"
-        >
+        <div role="tablist" aria-label="Screen" className="flex flex-wrap gap-1 lg:justify-center">
           {SCREEN_IDS.map((id, index) => (
             <button
               key={id}
@@ -205,7 +217,7 @@ export function PreviewStage({ className = "" }: { className?: string }) {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:flex-wrap lg:justify-center">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-center">
           <label className="flex shrink-0 items-center gap-2 text-sm lg:hidden">
             <span className="sr-only">Device</span>
             <select
@@ -294,18 +306,57 @@ export function PreviewStage({ className = "" }: { className?: string }) {
           {hint}
         </p>
 
-        <div
-          ref={areaRef}
-          id="preview-frame"
-          role="tabpanel"
-          aria-labelledby={`preview-tab-${screen}`}
-          aria-label={`${SCREEN_LABEL[screen]} on ${device.label}`}
-          className={`flex min-h-0 overflow-auto rounded-2xl bg-line/40 p-2 lg:flex-1 ${fit ? "h-[34dvh] lg:h-auto" : ""} ${hidden ? "hidden" : ""}`}
-        >
-          <div className="m-auto flex shrink-0" style={{ gap: GAP * scale }}>
-            {compare && renderFrame(false)}
-            {renderFrame(true)}
+        {expanded && (
+          <div className="fixed inset-x-0 top-0 z-[60] flex h-[61px] items-center gap-2 border-b border-line bg-surface px-3 lg:hidden">
+            <span className="font-semibold">Preview</span>
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">Screen</span>
+              <select
+                value={screen}
+                onChange={(event) => go(event.target.value as ScreenId)}
+                className="min-h-11 w-full rounded-full border border-line bg-surface px-3 text-sm text-ink"
+              >
+                {SCREEN_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {SCREEN_LABEL[id]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={() => setExpanded(false)} className={chip(true)}>
+              Close
+            </button>
           </div>
+        )}
+        <div
+          className={`relative lg:contents ${hidden ? "max-lg:hidden" : ""} ${
+            expanded
+              ? "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[61px] max-lg:z-50 max-lg:bg-bg max-lg:p-2"
+              : `max-lg:-mx-4 max-lg:border-y max-lg:border-line max-lg:bg-bg max-lg:px-4 max-lg:py-2 ${fit ? "max-lg:sticky max-lg:top-0 max-lg:z-20" : ""}`
+          }`}
+        >
+          <div
+            ref={areaRef}
+            id="preview-frame"
+            role="tabpanel"
+            aria-labelledby={`preview-tab-${screen}`}
+            aria-label={`${SCREEN_LABEL[screen]} on ${device.label}`}
+            className={`flex min-h-0 overflow-auto rounded-2xl bg-line/40 p-2 lg:flex-1 ${expanded ? "max-lg:h-full" : fit ? "h-[38dvh] lg:h-auto" : ""} ${hidden ? "hidden" : ""}`}
+          >
+            <div className="m-auto flex shrink-0" style={{ gap: GAP * scale }}>
+              {compare && renderFrame(false)}
+              {renderFrame(true)}
+            </div>
+          </div>
+          {!expanded && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="absolute right-3 top-3 z-10 inline-flex min-h-11 items-center rounded-full border border-line bg-surface/95 px-3 text-sm font-semibold text-ink shadow-sm lg:hidden"
+            >
+              Enlarge
+            </button>
+          )}
         </div>
       </section>
       <p role="note" className="text-xs text-muted lg:hidden">
