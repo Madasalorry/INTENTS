@@ -172,5 +172,5 @@ Owner asked for a check of E and F. Found and fixed:
 - **Checked first (catalog only, no app data):** the role owned 0 objects, had no default privileges and no memberships, USAGE on `public`, and SELECT on 9 tables: blocks, events, interests, matches, messages, passes, profiles, reports, token_accounts.
 - **Ran, in one transaction:** `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM intents_readonly; REVOKE USAGE ON SCHEMA public FROM intents_readonly; DROP ROLE intents_readonly;`. It completed without error.
 - **Verified:** the role list for the branch now shows only `neondb_owner`.
-- **Left for the owner:** delete `NEON_READONLY_URL` and any `nq` install line from the cloud environment settings. Until then `nq` will fail to connect, which is expected.
-- **Changed:** this entry, HANDOVER.md and the pinned items DB-READONLY and PICKUP-01 in CLAUDE.md (item 3, the open review questions, is unchanged). No app code changed.
+- **Owner steps done (same day):** `NEON_READONLY_URL` deleted and the `nq` install line removed from the cloud environment settings. DB-READONLY is closed.
+- **Changed:** this entry, HANDOVER.md, and CLAUDE.md (DB-READONLY item removed; PICKUP-01 now lists only the open review questions). No app code changed.
