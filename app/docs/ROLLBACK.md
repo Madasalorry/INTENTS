@@ -40,6 +40,15 @@ Migrations have no down scripts, and `scripts/migrate.mjs` only applies new file
 Demo profiles (C2) are data, not a migration: remove them with `npm run seed:demo -- --reset`.
 
 ```sql
+-- undo 0019 (coordinates and last_active_at; distance and activity go back to distance_km and updated_at)
+begin;
+alter table profiles drop constraint if exists profiles_coordinates_check;
+alter table profiles drop column if exists last_active_at;
+alter table profiles drop column if exists longitude;
+alter table profiles drop column if exists latitude;
+delete from _migrations where name = '0019_coordinates_activity.sql';
+commit;
+
 -- undo 0018 (events.subject_id; the CSV and subjectOf() still work, deriving the subject from props)
 begin;
 alter table events drop column if exists subject_id;

@@ -1,6 +1,6 @@
 # DISC-01: discoverability mechanics (analysis)
 
-**Date:** 2026-10-31 · **Status:** analysis only. No rule, weight, filter or code was changed. The decisions in section 6 need an explicit product decision, and changes to the score or hard filters need a new Gate (`docs/14_SCORE_LOGIC.md`).
+**Date:** 2026-10-31 · **Status:** analysis written first; the owner then decided D1, D2, D3 and D6 (built, see section 7) and pinned D4 and D5. Changes to the score or hard filters need a new Gate (`docs/14_SCORE_LOGIC.md`); the owner's decisions are recorded there.
 **Method:** read `intents-score.ts`, `intents-profile.ts`, `listDiscover` and `listInbox`, and checked them against `docs/14`, `docs/13` and `docs/15`. One finding (F1) was reproduced on an in-memory database. No live data was read: there is no beta data yet, and Neon was not connected.
 
 ## 1. Current state
@@ -75,3 +75,17 @@ The events `profiles_displayed`, `profiles_filtered_out` (counts by reason), `pr
 | D6 | Record list position on `profile_viewed` and `interest_sent`? | Yes. Additive, needed to judge D4 and D5. |
 
 **Not done:** no code or rule changed; no live data read.
+
+## 7. Decisions taken (2026-10-31)
+
+| # | Decision | What was built |
+|---|---|---|
+| D1 | Hide people who already sent you interest from Discover | The Discover query excludes them (they are in the Inbox). A new interest to someone who already sent you one is refused with `409 incoming_interest_exists`; `reciprocate` is the only way to answer it. |
+| D2 | Real distance between two people, coordinates from a built-in UK place table | Migration 0019 adds `latitude` and `longitude`. They are filled from the city name (`uk-places.json`, `intents-geo.ts`) on sign-up and lazily for existing profiles; the seed sets them for the demo towns. SQL and TypeScript use the same great-circle formula. A profile with an unknown city falls back to `distance_km`. The four built-in `sample-*` profiles also keep `distance_km`, because their cities do not match their numbers (Sam is "Manchester" at 22 km). |
+| D3 | Real last-active | Migration 0019 adds `last_active_at`, written at most hourly when the app loads (`getMe`). The score uses it, falling back to `updated_at`. |
+| D6 | List position on events | `profile_viewed` and `interest_sent` carry an optional `position` (1 is first) and `list` (`discover` / `inbox`). |
+| D4 | Reciprocal scoring | **Pinned** in `CLAUDE.md`: revisit with beta data. |
+| D5 | Rotation or exposure caps | **Pinned** in `CLAUDE.md`: revisit with beta data; conflicts with "compatibility only". |
+
+Unchanged: the weights (40 / 30 / 20 / 10), the intent line, the Inbox boosts, and every other hard filter. F4 (age fit scored one way) and F5 (concentration) are not addressed here; D4 and D5 cover them.
+

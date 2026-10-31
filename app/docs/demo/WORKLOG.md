@@ -205,3 +205,14 @@ Owner asked for a check of E and F. Found and fixed:
 - **Findings worth knowing:** distance is a per-profile number from the demo centre; activity is the last profile edit; age fit is scored one way; and F1, reproduced on an in-memory database: if B has a pending interest to A, A can still send B an interest from Discover, giving two pending interests and no match.
 - **Changed:** the analysis doc, this entry and the DISC-01 status line in CLAUDE.md. No rule, weight, filter or app code changed; no live data read.
 
+## 2026-10-31 — DISC-01 D1, D2, D3, D6 built (migration 0019)
+
+- **Decided by the owner:** D1 hide incoming from Discover; D2 real distance between people with coordinates from a built-in UK place table; D3 real last-active; D6 list position on events. D4 and D5 are pinned in CLAUDE.md.
+- **D1:** the Discover query excludes anyone with a pending interest to the viewer. `allocateInterest` also refuses a new interest to such a person (`409 incoming_interest_exists`) unless called from `reciprocate`, which passes `allowIncoming`. This closes the repro in DISC-01_ANALYSIS.md (two opposite pending interests and no match).
+- **D2:** `profiles.latitude` and `longitude` (nullable, paired by a check). Filled from the city name at sign-up, lazily for existing profiles (`ensureCoordinates` at the start of Discover and Inbox), and by the seed. Distance filters, the distance score, the profile "N km" line and the filtered-out counts all use the same distance; an unknown city keeps the old `distance_km`. The four built-in `sample-*` profiles are skipped on purpose: their cities do not match their numbers, and skipping them keeps the dev and demo experience unchanged (Sam's welcome interest stays in the Inbox, Morgan stays in Discover).
+- **D3:** `profiles.last_active_at`, written at most hourly by `getMe`. The score uses `coalesce(last_active_at, updated_at)`. The tie-break is unchanged (`updated_at`).
+- **D6:** `profile_viewed` and `interest_sent` carry optional `position` and `list`. The screens pass them from Discover and from the opened Inbox item.
+- **Code layout:** the Discover and Inbox candidate queries moved into `src/lib/intents-discover.ts` (unchanged except for the points above) so they can be tested. Tests: `scripts/discover-geo.test.mjs`.
+- **Docs:** `docs/14` (Gate note, distance, activity, new hard filter), `docs/13` (Incoming state), `docs/09` and `EVENTS.md` (position, list), `ROLLBACK.md` (undo 0019), CLAUDE.md, DISC-01_ANALYSIS.md section 7.
+- **Deploy note:** `npm run build` runs migration 0019 on the live database: three nullable columns and one check constraint, no data rewritten. Existing profiles get coordinates the first time anyone loads Discover or Inbox. Re-running `npm run seed:demo` also sets them for the demo towns.
+

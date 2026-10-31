@@ -23,7 +23,7 @@ A match exists only when both people have an active interest in each other.
 |-------|---------|------------------------|
 | None | No interest either way | Express interest (1 / 3 / 5) or pass |
 | Outgoing | You sent interest. They have not acted | See “Interest sent”. Cannot send again |
-| Incoming | They sent interest. You have not acted | Express interest back, dismiss, block, report |
+| Incoming | They sent interest. You have not acted | Express interest back, dismiss, block, report. A new interest to them is refused (409); the answer is Express interest back |
 | Matched | Both interests are active | Open chat or unmatch |
 | Dismissed | You passed on their interest | Nothing. They are not told |
 | Expired | Your outgoing interest hit 7 days with no reply | Tokens refunded. You may send a new interest later |

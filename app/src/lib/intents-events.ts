@@ -60,3 +60,19 @@ export async function recordOnce(query: Query, name: string, dedupeKey: string, 
   await record(query, name, { ...props, dedupe_key: dedupeKey });
   return true;
 }
+
+export const MAX_LIST_POSITION = 1000;
+
+/**
+ * DISC-01, D6: where in the list a profile was when it was opened or sent to (1 is first), and
+ * which list. Only valid values are kept; a missing or bad value records nothing.
+ */
+export function listPosition(input: { position?: unknown; list?: unknown }) {
+  const out: { position?: number; list?: "discover" | "inbox" } = {};
+  const position = input.position;
+  if (typeof position === "number" && Number.isInteger(position) && position >= 1 && position <= MAX_LIST_POSITION) {
+    out.position = position;
+  }
+  if (input.list === "discover" || input.list === "inbox") out.list = input.list;
+  return out;
+}

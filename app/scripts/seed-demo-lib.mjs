@@ -6,6 +6,18 @@
 // only demo-* rows and anything that references them, except `events`, which are
 // append-only (migrations/0005_events.sql); those stay, tagged by user_id.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// City coordinates for the distance between people (DISC-01, D2). Same table and same name
+// normalisation as src/lib/intents-geo.ts, which this plain script cannot import.
+const PLACES = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/lib/uk-places.json"), "utf8"),
+).places;
+const normalizePlace = (text) =>
+  String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+
 const INTENTS = ["relationship", "dating", "drinks", "not_sure", "explore", "nsa"];
 const STYLES = ["fun", "fwb", "consistent", "exploring", "chat_first", "dtf"];
 const GENDERS = ["man", "woman", "non_binary", "prefer_not"];
@@ -48,6 +60,8 @@ export function buildDemoRows(config) {
       age: p.age,
       city: p.town,
       distance_km: p.km,
+      latitude: PLACES[normalizePlace(p.town)]?.[0] ?? null,
+      longitude: PLACES[normalizePlace(p.town)]?.[1] ?? null,
       intent: p.intent,
       copy_mode: p.style ? "casual" : "standard",
       casual_style: p.style ?? null,
@@ -75,8 +89,8 @@ export async function seedDemo(query, config) {
       `insert into profiles (
          user_id, display_name, age, city, distance_km, intent, copy_mode, casual_style,
          gender, show_me, interests, bio, kids, smoking, drinking, prompts, photos, photo,
-         age_min, age_max, max_distance_km, is_sample
-       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::jsonb,$17::jsonb,'has',$18,$19,$20,true)
+         age_min, age_max, max_distance_km, is_sample, latitude, longitude
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::jsonb,$17::jsonb,'has',$18,$19,$20,true,$21,$22)
        on conflict (user_id) do update set
          display_name = excluded.display_name, age = excluded.age, city = excluded.city,
          distance_km = excluded.distance_km, intent = excluded.intent,
@@ -85,11 +99,13 @@ export async function seedDemo(query, config) {
          bio = excluded.bio, kids = excluded.kids, smoking = excluded.smoking,
          drinking = excluded.drinking, prompts = excluded.prompts, photos = excluded.photos,
          photo = 'has', age_min = excluded.age_min, age_max = excluded.age_max,
-         max_distance_km = excluded.max_distance_km, is_sample = true, updated_at = now()`,
+         max_distance_km = excluded.max_distance_km, is_sample = true,
+         latitude = excluded.latitude, longitude = excluded.longitude, updated_at = now()`,
       [
         r.user_id, r.display_name, r.age, r.city, r.distance_km, r.intent, r.copy_mode, r.casual_style,
         r.gender, r.show_me, JSON.stringify(r.interests), r.bio, r.kids, r.smoking, r.drinking,
         JSON.stringify(r.prompts), JSON.stringify(r.photos), r.age_min, r.age_max, r.max_distance_km,
+        r.latitude, r.longitude,
       ],
     );
     await query(

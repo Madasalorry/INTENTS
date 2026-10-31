@@ -18,7 +18,7 @@ Then open http://localhost:8080. **No login needed:** `npm run dev` always start
 Deployed on Vercel: the project `intents` (https://intents-xi.vercel.app) is linked to this repo and builds `main`. Setup steps and what is live: [`app/docs/demo/DEPLOYMENT.md`](app/docs/demo/DEPLOYMENT.md). Keep these true in the Vercel and Neon settings, and finish the last two before any public launch:
 
 - [ ] Set **`CRON_SECRET`** in the Vercel project's environment variables. Use a long random value, e.g. from `openssl rand -hex 32`. Without it, the daily expiry job (`/api/cron/expire`, 03:00 UTC) returns 503 and refunds only happen on list/send paths.
-- [ ] Set **`DATABASE_URL`** to a real Postgres (e.g. Neon). Without it, the app falls back to the embedded PGLite database, which won't keep data on Vercel. Run `npm run db:migrate` against it, through migration 0018.
+- [ ] Set **`DATABASE_URL`** to a real Postgres (e.g. Neon). Without it, the app falls back to the embedded PGLite database, which won't keep data on Vercel. Run `npm run db:migrate` against it, through migration 0019.
 - [ ] The cron schedule is daily because the Vercel Hobby plan allows nothing more frequent. On Pro you can make it hourly in `app/vercel.json`.
 - [ ] Know how to undo a change: see [`app/docs/ROLLBACK.md`](app/docs/ROLLBACK.md). It covers reverting each PR and the manual SQL for migrations 0013–0017.
 - [ ] Review **"DTF"** in the casual copy. It's allowed for testing only (pinned in `CLAUDE.md`, and in the Google Doc v1.1_SandC); keep or replace it before any public launch (the demo is owner-only).
