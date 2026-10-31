@@ -165,3 +165,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Other counts:** passes 1; blocks, matches, messages, reports 0; token accounts 29 (the other 28 untouched at 10). Day key was still 2026-10-30 at review time, so the daily reset hadn't run yet.
 - **Not checked:** what `interest_received` records (4 events, all on the one event-logging user), and who the real recipients are (needs profile data; ask first).
 - **Changed:** this entry and the pinned item PICKUP-01 in CLAUDE.md. No app code changed.
+
+## 2026-10-31 — DB-READONLY: role dropped
+
+- **What:** the Neon role `intents_readonly` was dropped from the `production` branch of project `INTENTS_PG`, with the owner's go, through the Neon connector.
+- **Checked first (catalog only, no app data):** the role owned 0 objects, had no default privileges and no memberships, USAGE on `public`, and SELECT on 9 tables: blocks, events, interests, matches, messages, passes, profiles, reports, token_accounts.
+- **Ran, in one transaction:** `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM intents_readonly; REVOKE USAGE ON SCHEMA public FROM intents_readonly; DROP ROLE intents_readonly;`. It completed without error.
+- **Verified:** the role list for the branch now shows only `neondb_owner`.
+- **Left for the owner:** delete `NEON_READONLY_URL` and any `nq` install line from the cloud environment settings. Until then `nq` will fail to connect, which is expected.
+- **Changed:** this entry, HANDOVER.md and the pinned items DB-READONLY and PICKUP-01 in CLAUDE.md (item 3, the open review questions, is unchanged). No app code changed.

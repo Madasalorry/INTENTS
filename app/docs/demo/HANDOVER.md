@@ -55,7 +55,7 @@
 
 - **VIEW-01:** Should users get an indication of how often they have been viewed? Not decided and not built (see `CLAUDE.md`, Pinned).
 
-- **DB-READONLY:** remove before the final deploy. In the Neon SQL Editor run `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM intents_readonly; REVOKE USAGE ON SCHEMA public FROM intents_readonly; DROP ROLE intents_readonly;`, then delete `NEON_READONLY_URL` from the cloud environment settings. The role can read chat messages.
+- **DB-READONLY:** the role `intents_readonly` was dropped on 2026-10-31 (it had SELECT on 9 tables, including messages). Still to do before the final deploy: delete `NEON_READONLY_URL` from the cloud environment settings and any `nq` install line from its Setup script. Original steps, for reference: in the Neon SQL Editor run `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM intents_readonly; REVOKE USAGE ON SCHEMA public FROM intents_readonly; DROP ROLE intents_readonly;`.
 
 ## Where the demo docs live
 
