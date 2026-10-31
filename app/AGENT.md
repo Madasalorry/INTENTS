@@ -31,8 +31,18 @@ Read the locked docs before changing code. Do not invent product rules.
 - `src/lib/intents-profile.ts` — intent labels and neighbor windows
 - `src/lib/intents-score.ts` — compatibility and inbox key
 - `src/lib/intents.functions.ts` — server functions the UI calls
-- `src/routes/index.tsx` — Discover, Inbox, Chat, You (Edit / Preview)
+- `src/routes/index.tsx` — the live screens' data and actions (Discover, Inbox, Chat, You). The screens themselves are props-driven components in `src/components/screens/`, shared with the playground.
 - `migrations/` — schema, including `0010_variant.sql` and `0012_intent_levels.sql`
+
+## Design playground
+
+A live preview for trying display changes on the real screens (Landing, Onboarding, Discover card, Inbox, Chat, You) without touching the app.
+
+- **Where:** `/playground` (`src/routes/playground.tsx`). Mock data only: no sign-in, database or server functions. State is saved in the browser (localStorage) and can be exported as `:root` CSS, an `@theme` block or JSON. It does not change the live app.
+- **Code:** `src/components/playground/` (panels, preview) and `src/lib/playground/` (token registry `tokens.ts`, state schema `types.ts`, store `store.ts`, UX checks `rules.ts`). The screens it shows are the shared ones in `src/components/screens/`.
+- **Read first:** `docs/playground/CONTRACT.md` (decisions, file ownership, quality bar).
+- **Rules still apply:** `docs/15_NO_BID_DESIGN_RULES.md` (badges are words, no scores, no countdowns). The playground's UX checks warn only and never block. Wording stays in `src/lib/copy.ts`; copy edits in the playground are an overlay in its own state and are never written back.
+- **Tests:** `scripts/playground-*.test.mjs` (run by `npm test`).
 
 ## Suggested next tickets
 
