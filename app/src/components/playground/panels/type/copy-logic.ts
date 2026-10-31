@@ -1,6 +1,7 @@
 import { COPY, type CopyKey } from "@/lib/copy";
 
-export type CopyGroupId = "landing" | "onboarding" | "discover" | "inbox" | "chat" | "you" | "general";
+export type CopyGroupId =
+  "landing" | "onboarding" | "discover" | "inbox" | "chat" | "you" | "general";
 
 export const COPY_GROUPS: { id: CopyGroupId; label: string }[] = [
   { id: "landing", label: "Landing and sign-in" },
@@ -21,7 +22,11 @@ const GROUP_RULES: { group: CopyGroupId; prefixes: string[]; keys?: string[] }[]
     prefixes: ["landing", "login", "forgot", "reset", "devMode"],
     keys: ["appName", "backToSignIn", "notAllowed"],
   },
-  { group: "onboarding", prefixes: ["onboarding"], keys: ["fieldName", "fieldAge", "fieldCity", "fieldIntent"] },
+  {
+    group: "onboarding",
+    prefixes: ["onboarding"],
+    keys: ["fieldName", "fieldAge", "fieldCity", "fieldIntent"],
+  },
   {
     group: "discover",
     prefixes: ["discover", "level", "cost"],
@@ -53,7 +58,15 @@ const GROUP_RULES: { group: CopyGroupId; prefixes: string[]; keys?: string[] }[]
   {
     group: "chat",
     prefixes: ["chat", "match"],
-    keys: ["youBadgeLine", "unmatch", "flagged", "flag", "flaggedNote", "messagePlaceholder", "sayHello"],
+    keys: [
+      "youBadgeLine",
+      "unmatch",
+      "flagged",
+      "flag",
+      "flaggedNote",
+      "messagePlaceholder",
+      "sayHello",
+    ],
   },
   {
     group: "you",
@@ -123,7 +136,10 @@ export function isLocked(key: CopyKey): boolean {
 export type CopyGroup = { id: CopyGroupId; label: string; keys: CopyKey[] };
 
 /** Every copy key, grouped, optionally narrowed by a search over the key, default and current text. */
-export function buildGroups(overrides: Partial<Record<CopyKey, string>>, query: string): CopyGroup[] {
+export function buildGroups(
+  overrides: Partial<Record<CopyKey, string>>,
+  query: string,
+): CopyGroup[] {
   const q = query.trim().toLowerCase();
   const groups: CopyGroup[] = COPY_GROUPS.map((group) => ({ ...group, keys: [] }));
   for (const key of COPY_KEYS) {

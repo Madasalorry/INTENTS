@@ -21,10 +21,24 @@ const SANS_FALLBACK = "ui-sans-serif, system-ui, sans-serif";
 const SERIF_FALLBACK = "ui-serif, Georgia, serif";
 
 function sans(id: string, name: string, weights: number[], google: string): FontOption {
-  return { id, label: name, stack: `"${name}", ${SANS_FALLBACK}`, category: "sans", weights, google };
+  return {
+    id,
+    label: name,
+    stack: `"${name}", ${SANS_FALLBACK}`,
+    category: "sans",
+    weights,
+    google,
+  };
 }
 function serif(id: string, name: string, weights: number[], google: string): FontOption {
-  return { id, label: name, stack: `"${name}", ${SERIF_FALLBACK}`, category: "serif", weights, google };
+  return {
+    id,
+    label: name,
+    stack: `"${name}", ${SERIF_FALLBACK}`,
+    category: "serif",
+    weights,
+    google,
+  };
 }
 
 const ALL = [300, 400, 500, 600, 700];
@@ -60,9 +74,19 @@ export const BODY_FONTS: FontOption[] = [
 
 /** Display (heading) fonts. The first is the app's current font. */
 export const DISPLAY_FONTS: FontOption[] = [
-  serif("fraunces", "Fraunces", ALL, `Fraunces:opsz,wght@${ALL.map((w) => `9..144,${w}`).join(";")}`),
+  serif(
+    "fraunces",
+    "Fraunces",
+    ALL,
+    `Fraunces:opsz,wght@${ALL.map((w) => `9..144,${w}`).join(";")}`,
+  ),
   serif("lora", "Lora", [400, 500, 600, 700], `Lora:${wght([400, 500, 600, 700])}`),
-  serif("playfair-display", "Playfair Display", [400, 500, 600, 700], `Playfair+Display:${wght([400, 500, 600, 700])}`),
+  serif(
+    "playfair-display",
+    "Playfair Display",
+    [400, 500, 600, 700],
+    `Playfair+Display:${wght([400, 500, 600, 700])}`,
+  ),
   serif("merriweather", "Merriweather", [300, 400, 700], `Merriweather:${wght([300, 400, 700])}`),
   serif("cormorant-garamond", "Cormorant Garamond", ALL, `Cormorant+Garamond:${wght(ALL)}`),
   serif("dm-serif-display", "DM Serif Display", [400], "DM+Serif+Display"),
@@ -102,11 +126,16 @@ export function primaryFamily(stack: string): string {
 /** The weight to use after a font change: the current one if offered, else the nearest. */
 export function nearestWeight(weights: number[], wanted: number): number {
   if (weights.length === 0) return wanted;
-  return weights.reduce((best, w) => (Math.abs(w - wanted) < Math.abs(best - wanted) ? w : best), weights[0]);
+  return weights.reduce(
+    (best, w) => (Math.abs(w - wanted) < Math.abs(best - wanted) ? w : best),
+    weights[0],
+  );
 }
 
 export function googleFontsUrl(option: FontOption): string | null {
-  return option.google ? `https://fonts.googleapis.com/css2?family=${option.google}&display=swap` : null;
+  return option.google
+    ? `https://fonts.googleapis.com/css2?family=${option.google}&display=swap`
+    : null;
 }
 
 const linkId = (option: FontOption) => `pg-font-${option.id}`;
@@ -150,7 +179,10 @@ export function ensureFontsLoaded(tokens: Record<string, string>): void {
  * Resolves true when the font is usable now (loaded, installed, or a system stack), false when
  * the browser is showing a fallback, for example offline.
  */
-export async function isFontUsable(option: FontOption | undefined, weight: number): Promise<boolean> {
+export async function isFontUsable(
+  option: FontOption | undefined,
+  weight: number,
+): Promise<boolean> {
   if (!option || option.category === "system" || typeof document === "undefined") return true;
   if (!("fonts" in document)) return true;
   const family = `"${primaryFamily(option.stack)}"`;

@@ -38,3 +38,49 @@ for (const palette of PALETTES) {
     }
   });
 }
+
+import {
+  BACKGROUND_PRESETS,
+  contrastChecksFor,
+  dataUrlBytes,
+  fitWithin,
+  normalizeHex,
+  samePosition,
+} from "../src/lib/playground/theme-logic.ts";
+
+test("normalizeHex accepts #abc and #aabbcc and rejects the rest", () => {
+  assert.equal(normalizeHex("#ABC"), "#aabbcc");
+  assert.equal(normalizeHex("c0ffee"), "#c0ffee");
+  assert.equal(normalizeHex(" #1c1915 "), "#1c1915");
+  for (const bad of ["", "#", "#ab", "#abcd", "#abcde", "#gggggg", "rgb(1,2,3)"]) {
+    assert.equal(normalizeHex(bad), null, bad);
+  }
+});
+
+test("contrastChecksFor lists the rules that involve a colour", () => {
+  const tokens = PALETTES[0].colors;
+  const accent = contrastChecksFor("--color-accent", tokens);
+  assert.equal(accent.length, 2);
+  assert.ok(accent.every((check) => check.pass));
+  assert.equal(contrastChecksFor("--color-line", tokens).length, 0);
+  const failing = contrastChecksFor("--color-ink", { ...tokens, "--color-ink": "#f4efe6" });
+  assert.ok(failing.every((check) => !check.pass));
+});
+
+test("image helpers", () => {
+  assert.deepEqual(fitWithin(4000, 2000, 1000), { width: 1000, height: 500 });
+  assert.deepEqual(fitWithin(300, 200, 1000), { width: 300, height: 200 });
+  assert.equal(dataUrlBytes("data:image/jpeg;base64,AAAA"), 3);
+  assert.equal(dataUrlBytes("data:image/jpeg;base64,AA=="), 1);
+  assert.ok(samePosition("top left", "left top"));
+  assert.ok(samePosition("center center", "center"));
+  assert.ok(!samePosition("left top", "right top"));
+});
+
+test("background presets are small inline SVG data URLs", () => {
+  assert.ok(BACKGROUND_PRESETS.length >= 3 && BACKGROUND_PRESETS.length <= 4);
+  for (const preset of BACKGROUND_PRESETS) {
+    assert.ok(preset.image.startsWith("data:image/svg+xml;utf8,"));
+    assert.ok(preset.image.length < 5000, preset.id);
+  }
+});

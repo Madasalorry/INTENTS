@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { PersistStorage } from "zustand/middleware";
-import { playgroundSchema, type PlaygroundState } from "@/lib/playground/types";
+import { playgroundSchema } from "@/lib/playground/types";
 import { STORAGE_KEY, usePlayground } from "@/lib/playground/store";
 
 /**
@@ -60,7 +60,7 @@ function isQuotaError(error: unknown): boolean {
  * A localStorage adapter that never throws. A blocked store, a full store, damaged JSON or a save
  * that no longer fits the schema all end with the page running from memory or from the defaults.
  */
-export const safeStorage: PersistStorage<PlaygroundState> = {
+export const safeStorage: PersistStorage<unknown> = {
   getItem: (name) => {
     const store = localStore();
     if (!store) {
@@ -98,7 +98,8 @@ export const safeStorage: PersistStorage<PlaygroundState> = {
     }
     try {
       store.setItem(name, JSON.stringify(value));
-      setStatus({ kind: "saved", at: Date.now() });
+      // Keep a "start fresh" notice on screen until it is dismissed.
+      if (status.kind !== "reset") setStatus({ kind: "saved", at: Date.now() });
     } catch (error) {
       setStatus({ kind: "memory", reason: isQuotaError(error) ? "full" : "error" });
     }
@@ -119,6 +120,11 @@ export function installSafeStorage() {
   if (installed) return;
   installed = true;
   usePlayground.persist.setOptions({ storage: safeStorage, name: STORAGE_KEY });
+}
+
+/** Called when the store could not even be set up to save (localStorage is blocked outright). */
+export function reportBlocked() {
+  setStatus({ kind: "memory", reason: "blocked" });
 }
 
 /** Remove the saved copy (used by "Reset all", so a fresh start is also a clean save). */

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { DEFAULT_TOKENS } from "./tokens";
 import type { PlaygroundState } from "./types";
 
 /**
@@ -8,7 +9,8 @@ import type { PlaygroundState } from "./types";
  * controls stay readable whatever colours are being tried.
  */
 export function scopeStyle(state: PlaygroundState): CSSProperties {
-  const { tokens } = state.theme;
+  // Tokens missing from an older save fall back to the defaults, so the screens never see a gap.
+  const tokens = { ...DEFAULT_TOKENS, ...state.theme.tokens };
   const style: Record<string, string | number> = { ...tokens };
   style.backgroundColor = tokens["--color-bg"];
   style.color = tokens["--color-ink"];

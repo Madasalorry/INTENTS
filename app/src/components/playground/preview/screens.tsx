@@ -29,15 +29,27 @@ import {
   type MockPerson,
 } from "@/lib/playground/mock-data";
 import { usePlayground } from "@/lib/playground/store";
-import type { ScreenId } from "@/lib/playground/types";
+import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
-/** Wording and icon providers fed from the playground state. */
-export function PreviewProviders({ children }: { children: ReactNode }) {
-  const copy = usePlayground((s) => s.type.copy);
-  const editing = usePlayground((s) => s.type.editing);
+/**
+ * Wording and icon providers fed from a playground state. The state is passed in, so the
+ * "compare with live" frame can show the defaults beside the current design. Click-to-edit
+ * wording only works on the interactive (current) frame.
+ */
+export function PreviewProviders({
+  state,
+  interactive = true,
+  children,
+}: {
+  state: PlaygroundState;
+  interactive?: boolean;
+  children: ReactNode;
+}) {
+  const copy = state.type.copy;
+  const editing = interactive && state.type.editing;
   const setCopy = usePlayground((s) => s.setCopy);
-  const setId = usePlayground((s) => s.icons.setId);
-  const overrides = usePlayground((s) => s.icons.overrides);
+  const setId = state.icons.setId;
+  const overrides = state.icons.overrides;
 
   const value = useMemo(
     () => ({
@@ -65,9 +77,20 @@ export function PreviewProviders({ children }: { children: ReactNode }) {
 const TAB_SCREENS: ScreenId[] = ["discover", "inbox", "chat", "you"];
 
 /** One mock screen. Uses the real screen components with mock data; nothing is saved or sent. */
-export function PreviewScreen({ screen }: { screen: ScreenId }) {
-  const setScreen = usePlayground((s) => s.setScreen);
-  const modules = usePlayground((s) => s.layout.modules);
+export function PreviewScreen({
+  screen,
+  modules,
+  onScreen,
+  inboxOpen,
+  onInboxOpen,
+}: {
+  screen: ScreenId;
+  modules: Modules;
+  onScreen: (screen: ScreenId) => void;
+  /** The received interest whose profile is open on the Inbox screen, or null for the list. */
+  inboxOpen: string | null;
+  onInboxOpen: (profileId: string | null) => void;
+}) {
   const tab = (TAB_SCREENS.includes(screen) ? screen : "discover") as Tab;
 
   if (screen === "landing") return <LandingView checking={false} framed />;
@@ -81,17 +104,17 @@ export function PreviewScreen({ screen }: { screen: ScreenId }) {
       notes={MOCK_NOTES}
       onDismissNote={() => undefined}
       tab={tab}
-      onTab={(next) => setScreen(next)}
+      onTab={(next) => onScreen(next)}
     >
       {screen === "discover" && <MockDiscover modules={modules} />}
-      {screen === "inbox" && <MockInbox modules={modules} />}
+      {screen === "inbox" && <MockInbox modules={modules} openId={inboxOpen} onOpen={onInboxOpen} />}
       {screen === "chat" && <MockChat />}
       {screen === "you" && <MockYou modules={modules} />}
     </AppShell>
   );
 }
 
-type Modules = ReturnType<typeof usePlayground.getState>["layout"]["modules"];
+export type Modules = PlaygroundState["layout"]["modules"];
 
 function MockOnboarding() {
   const [form, setForm] = useState<OnboardingForm>(MOCK_ONBOARDING);
@@ -128,8 +151,15 @@ function MockDiscover({ modules }: { modules: Modules }) {
   );
 }
 
-function MockInbox({ modules }: { modules: Modules }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+function MockInbox({
+  modules,
+  openId,
+  onOpen,
+}: {
+  modules: Modules;
+  openId: string | null;
+  onOpen: (profileId: string | null) => void;
+}) {
   const [reporting, setReporting] = useState<string | null>(null);
   const open = MOCK_INBOX.find((item) => item.sender.profile_id === openId);
   if (open) {
@@ -138,10 +168,10 @@ function MockInbox({ modules }: { modules: Modules }) {
         card={cardOf(open.person, modules)}
         badge={open.badge}
         balance={MOCK_BALANCE}
-        onBack={() => setOpenId(null)}
+        onBack={() => onOpen(null)}
         onChoose={() => undefined}
         onOpenChat={() => undefined}
-        onPass={() => setOpenId(null)}
+        onPass={() => onOpen(null)}
       />
     );
   }
@@ -152,7 +182,7 @@ function MockInbox({ modules }: { modules: Modules }) {
           key={item.interest_id}
           item={item}
           reporting={reporting === item.interest_id}
-          onOpenProfile={() => setOpenId(item.sender.profile_id)}
+          onOpenProfile={() => onOpen(item.sender.profile_id)}
           onReply={() => undefined}
           onDismiss={() => undefined}
           onBlock={() => undefined}

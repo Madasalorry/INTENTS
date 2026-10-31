@@ -118,7 +118,10 @@ export function normalise(modules: ModuleConfig[], defaults: ModuleConfig[] = []
 
 /** True when the list has every module exactly once. */
 export function isComplete(modules: ModuleConfig[]): boolean {
-  return modules.length === LAYOUT_IDS.length && new Set(modules.map((m) => m.id)).size === LAYOUT_IDS.length;
+  return (
+    modules.length === LAYOUT_IDS.length &&
+    new Set(modules.map((m) => m.id)).size === LAYOUT_IDS.length
+  );
 }
 
 function join(words: string[]): string {
@@ -138,12 +141,19 @@ export function orderNotes(modules: ModuleConfig[]): OrderNote[] {
   const notes: OrderNote[] = [];
   const visible = modules.filter((m) => m.visible);
   if (!visible.length) {
-    return [{ id: "empty", text: "Every module is hidden, so the card is empty. Turn some back on to see them." }];
+    return [
+      {
+        id: "empty",
+        text: "Every module is hidden, so the card is empty. Turn some back on to see them.",
+      },
+    ];
   }
   const photoVisible = visible.some((m) => m.id === "photo");
   const shown = renderedOrder(modules);
 
-  const onPhoto = visible.filter((m) => isOverlay(m, true) && photoVisible).map((m) => SHORT_NAME[m.id]);
+  const onPhoto = visible
+    .filter((m) => isOverlay(m, true) && photoVisible)
+    .map((m) => SHORT_NAME[m.id]);
   if (onPhoto.length) {
     notes.push({
       id: "overlay",
@@ -155,7 +165,10 @@ export function orderNotes(modules: ModuleConfig[]): OrderNote[] {
     });
   }
   const flowing = visible
-    .filter((m) => (m.id === "nameAge" || m.id === "location") && (m.placement ?? "overlay") === "overlay")
+    .filter(
+      (m) =>
+        (m.id === "nameAge" || m.id === "location") && (m.placement ?? "overlay") === "overlay",
+    )
     .filter(() => !photoVisible)
     .map((m) => SHORT_NAME[m.id]);
   if (flowing.length) {
@@ -167,7 +180,10 @@ export function orderNotes(modules: ModuleConfig[]): OrderNote[] {
 
   if (photoVisible && shown[0] !== "photo") {
     const above = shown.slice(0, shown.indexOf("photo")).map((id) => SHORT_NAME[id]);
-    notes.push({ id: "photo-not-first", text: `The photo is not at the top: ${join(above)} appear${above.length > 1 ? "" : "s"} above it.` });
+    notes.push({
+      id: "photo-not-first",
+      text: `The photo is not at the top: ${join(above)} appear${above.length > 1 ? "" : "s"} above it.`,
+    });
   }
 
   const badgeAt = shown.indexOf("interestBadge");
@@ -182,7 +198,10 @@ export function orderNotes(modules: ModuleConfig[]): OrderNote[] {
         text: `The interest badge is listed above the ${join(person.map((id) => SHORT_NAME[id]))}. The design rules ask for the person to come before the badge.`,
       });
     }
-    notes.push({ id: "badge-inbox", text: "The interest badge only shows on the Inbox profile (Open profile)." });
+    notes.push({
+      id: "badge-inbox",
+      text: "The interest badge only shows on the Inbox profile (Open profile).",
+    });
   }
   return notes;
 }
