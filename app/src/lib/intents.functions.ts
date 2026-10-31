@@ -3,7 +3,7 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
-import { record, recordOnce } from "@/lib/intents-events";
+import { listPosition, MAX_LIST_POSITION, record, recordOnce } from "@/lib/intents-events";
 import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analytics";
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
@@ -11,6 +11,8 @@ import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Pre
 import { compatibility, inboxKey } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { unmatchPair } from "@/lib/intents-unmatch";
+import { discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
+import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
   allocateInterest,
@@ -105,6 +107,8 @@ export const getMe = createServerFn({ method: "GET" })
     const sid = await sessionId();
     await recordOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
     if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode() };
+    // Last time the person used the app (DISC-01, D3), written at most once an hour.
+    await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
     await expireDue(sql.query.bind(sql));
     const accounts = await sql<{ balance: number }>`
@@ -135,19 +139,24 @@ export const saveProfile = createServerFn({ method: "POST" })
 
     const sql = await getSql();
     const existing = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
+    // City-level coordinates from the built-in UK place table. An unknown city leaves them empty
+    // and distance falls back to distance_km.
+    const place = lookupPlace(data.city);
     await sql`
       insert into profiles (
         user_id, display_name, age, city, intent, age_min, age_max, max_distance_km, is_sample, gender,
-        distance_km
+        distance_km, latitude, longitude
       ) values (
         ${context.userId}, ${data.displayName}, ${data.age}, ${data.city}, ${data.intent},
         ${data.ageMin}, ${data.ageMax}, ${data.maxDistanceKm}, false, ${data.gender || null},
-        ${demoMode() ? 0 : 12}
+        ${demoMode() ? 0 : 12}, ${place?.latitude ?? null}, ${place?.longitude ?? null}
       )
       on conflict (user_id) do update set
         display_name = excluded.display_name,
         age = excluded.age,
         city = excluded.city,
+        latitude = excluded.latitude,
+        longitude = excluded.longitude,
         intent = excluded.intent,
         copy_mode = case when excluded.intent = 'nsa' then profiles.copy_mode else 'standard' end,
         casual_style = case when excluded.intent = 'nsa' then profiles.casual_style else null end,
@@ -273,8 +282,11 @@ export const savePhotos = createServerFn({ method: "POST" })
 
 export const getPerson = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator((userId: string) => userId)
-  .handler(async ({ context, data: userId }) => {
+  .validator((input: string | { userId: string; position?: number; list?: string }) =>
+    typeof input === "string" ? { userId: input } : input,
+  )
+  .handler(async ({ context, data }) => {
+    const userId = data.userId;
     if (!profileId.safeParse(userId).success || userId === context.userId) {
       return { ok: false as const, error: "hidden" };
     }
@@ -293,7 +305,7 @@ export const getPerson = createServerFn({ method: "GET" })
       where reporter_id = ${context.userId} and reported_id = ${userId}
     `;
     if (hidden.length > 0) return { ok: false as const, error: "hidden" };
-    const rows = await sql<{
+    const rows = await sql.query<{
       user_id: string;
       display_name: string;
       age: number;
@@ -308,11 +320,14 @@ export const getPerson = createServerFn({ method: "GET" })
       prompts: Prompt[];
       photos: string[];
       interests: string[];
-    }>`
-      select user_id, display_name, age, city, distance_km, intent, bio, height_cm, kids, smoking, drinking, prompts, photos,
-             interests
-      from profiles where user_id = ${userId}
-    `;
+    }>(
+      `select p.user_id, p.display_name, p.age, p.city, ${distanceSql("me", "p", "p.distance_km")} as distance_km,
+              p.intent, p.bio, p.height_cm, p.kids, p.smoking, p.drinking, p.prompts, p.photos, p.interests
+       from profiles p
+       left join profiles me on me.user_id = $1
+       where p.user_id = $2`,
+      [context.userId, userId],
+    );
     const person = rows[0];
     const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     const theirMode = await sql<{ copy_mode: string; casual_style: string | null }>`
@@ -324,6 +339,7 @@ export const getPerson = createServerFn({ method: "GET" })
       user_id: context.userId,
       profile_id: userId,
       session_id: sid,
+      ...listPosition(data),
     });
     const incoming = await sql<{ level: InterestLevel }>`
       select level from interests
@@ -347,7 +363,7 @@ export const getPerson = createServerFn({ method: "GET" })
       person: {
         ...person,
         age: Number(person.age),
-        distance_km: Number(person.distance_km),
+        distance_km: Math.round(Number(person.distance_km)),
         height_cm: person.height_cm == null ? null : Number(person.height_cm),
         prompts: Array.isArray(person.prompts) ? person.prompts : [],
         photos: Array.isArray(person.photos) ? person.photos : [],
@@ -440,71 +456,8 @@ export const listDiscover = createServerFn({ method: "GET" })
     const mine = await sql<{ photos: unknown }>`select photos from profiles where user_id = ${context.userId}`;
     const minePhotos = Array.isArray(mine[0]?.photos) ? mine[0].photos : [];
     if (minePhotos.length === 0) return { items: [], incomplete: "photo" as const };
-    const rows = await sql<{
-      user_id: string;
-      display_name: string;
-      age: number;
-      city: string;
-      distance_km: number;
-      intent: string;
-      updated_at: string;
-      age_min: number;
-      age_max: number;
-      max_distance_km: number;
-      viewer_intent: string;
-      viewer_deal: string | null;
-      other_deal: string | null;
-      viewer_show_me: string;
-      viewer_gender: string | null;
-      other_show_me: string;
-      other_gender: string | null;
-    }>`
-      select p.user_id, p.display_name, p.age, p.city, p.distance_km, p.intent, p.updated_at,
-             me.age_min, me.age_max, me.max_distance_km, me.intent as viewer_intent,
-             me.intent_dealbreaker as viewer_deal, p.intent_dealbreaker as other_deal,
-             me.show_me as viewer_show_me, me.gender as viewer_gender,
-             p.show_me as other_show_me, p.gender as other_gender
-      from profiles p
-      join profiles me on me.user_id = ${context.userId}
-      where p.user_id <> me.user_id
-        and jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) >= 1
-        and jsonb_array_length(coalesce(me.photos, '[]'::jsonb)) >= 1
-        and length(trim(p.city)) > 0
-        and length(trim(me.city)) > 0
-        and p.age between me.age_min and me.age_max
-        and me.age between p.age_min and p.age_max
-        and p.distance_km <= me.max_distance_km
-        and me.distance_km <= p.max_distance_km
-        and not exists (
-          select 1 from interests i
-          where i.sender_id = me.user_id and i.recipient_id = p.user_id and i.status = 'pending'
-        )
-        and not exists (
-          select 1 from interests i
-          where i.status = 'dismissed' and i.recipient_id = me.user_id and i.sender_id = p.user_id
-        )
-        and not exists (
-          select 1 from blocks b
-          where (b.blocker_id = me.user_id and b.blocked_id = p.user_id)
-             or (b.blocker_id = p.user_id and b.blocked_id = me.user_id)
-        )
-        and not exists (
-          select 1 from matches m
-          where m.active = false
-            and (
-              (m.user_a_id = me.user_id and m.user_b_id = p.user_id)
-              or (m.user_a_id = p.user_id and m.user_b_id = me.user_id)
-            )
-        )
-        and not exists (
-          select 1 from passes s
-          where s.user_id = me.user_id and s.passed_id = p.user_id
-        )
-        and not exists (
-          select 1 from reports r
-          where r.reporter_id = me.user_id and r.reported_id = p.user_id
-        )
-      `;
+    await ensureCoordinates(sql.query.bind(sql));
+    const rows = await discoverRows(sql, context.userId);
     const items = rows
       .filter((row) => intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal))
       // Both ways, like age (migration 0017; owner-approved, Discover only — not the Inbox).
@@ -514,22 +467,22 @@ export const listDiscover = createServerFn({ method: "GET" })
         display_name: row.display_name,
         age: Number(row.age),
         city: row.city,
-        distance_km: Number(row.distance_km),
+        distance_km: Math.round(Number(row.dist_km)),
         sort: compatibility(
           {
             age: 0,
             distanceKm: 0,
             intent: row.viewer_intent,
-            activeAt: row.updated_at,
+            activeAt: row.active_at,
             ageMin: Number(row.age_min),
             ageMax: Number(row.age_max),
             maxDistanceKm: Number(row.max_distance_km),
           },
           {
             age: Number(row.age),
-            distanceKm: Number(row.distance_km),
+            distanceKm: Number(row.dist_km),
             intent: row.intent,
-            activeAt: row.updated_at,
+            activeAt: row.active_at,
             ageMin: 0,
             ageMax: 0,
             maxDistanceKm: 0,
@@ -560,7 +513,7 @@ async function noteDiscoverShown(query: (text: string, params?: unknown[]) => Pr
     `select p.user_id,
             jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) >= 1 and length(trim(p.city)) > 0 as has_photo,
             (p.age between me.age_min and me.age_max and me.age between p.age_min and p.age_max) as age_ok,
-            (p.distance_km <= me.max_distance_km and me.distance_km <= p.max_distance_km) as distance_ok,
+            (${DIST_ME_TO_P_SQL} <= me.max_distance_km and ${DIST_P_TO_ME_SQL} <= p.max_distance_km) as distance_ok,
             p.intent, p.intent_dealbreaker as other_deal, p.show_me as other_show_me, p.gender as other_gender
      from profiles p join profiles me on me.user_id = $1
      where p.user_id <> me.user_id`,
@@ -582,6 +535,8 @@ async function noteDiscoverShown(query: (text: string, params?: unknown[]) => Pr
 const interestSchema = z.object({
   recipientId: z.string().min(1),
   level: z.enum(["standard", "high", "strong"]),
+  position: z.number().int().min(1).max(MAX_LIST_POSITION).optional(),
+  list: z.enum(["discover", "inbox"]).optional(),
 });
 
 export const sendInterest = createServerFn({ method: "POST" })
@@ -589,7 +544,7 @@ export const sendInterest = createServerFn({ method: "POST" })
   .validator((input: unknown) => interestSchema.parse(input))
   .handler(async ({ context, data }) => {
     const sql = await getSql();
-    return allocateInterest(sql, context.userId, data.recipientId, data.level);
+    return allocateInterest(sql, context.userId, data.recipientId, data.level, new Date(), listPosition(data));
   });
 
 export const dismissInterest = createServerFn({ method: "POST" })
@@ -708,58 +663,8 @@ export const listInbox = createServerFn({ method: "GET" })
     const sql = await getSql();
     await expireDue(sql.query.bind(sql));
     const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
-    const rows = await sql<{
-      interest_id: string;
-      level: InterestLevel;
-      created_at: string;
-      display_name: string;
-      age: number;
-      city: string;
-      sender_id: string;
-      distance_km: number;
-      intent: string;
-      updated_at: string;
-      age_min: number;
-      age_max: number;
-      max_distance_km: number;
-      viewer_intent: string;
-      viewer_deal: string | null;
-      other_deal: string | null;
-    }>`
-      select i.id as interest_id, i.level, i.created_at,
-             p.display_name, p.age, p.city, i.sender_id, p.distance_km, p.intent, p.updated_at,
-             me.age_min, me.age_max, me.max_distance_km, me.intent as viewer_intent,
-             me.intent_dealbreaker as viewer_deal, p.intent_dealbreaker as other_deal
-      from interests i
-      join profiles p on p.user_id = i.sender_id
-      join profiles me on me.user_id = ${context.userId}
-      where i.recipient_id = me.user_id
-        and i.status = 'pending'
-        and coalesce(p.photo, '') <> ''
-        and coalesce(me.photo, '') <> ''
-        and length(trim(p.city)) > 0
-        and p.age between me.age_min and me.age_max
-        and me.age between p.age_min and p.age_max
-        and p.distance_km <= me.max_distance_km
-        and me.distance_km <= p.max_distance_km
-        and not exists (
-          select 1 from blocks b
-          where (b.blocker_id = me.user_id and b.blocked_id = p.user_id)
-             or (b.blocker_id = p.user_id and b.blocked_id = me.user_id)
-        )
-        and not exists (
-          select 1 from reports r
-          where r.reporter_id = me.user_id and r.reported_id = p.user_id
-        )
-        and not exists (
-          select 1 from matches m
-          where m.active = false
-            and (
-              (m.user_a_id = me.user_id and m.user_b_id = p.user_id)
-              or (m.user_a_id = p.user_id and m.user_b_id = me.user_id)
-            )
-        )
-    `;
+    await ensureCoordinates(sql.query.bind(sql));
+    const rows = (await inboxRows(sql, context.userId)) as (Awaited<ReturnType<typeof inboxRows>>[number] & { level: InterestLevel })[];
     const items = rows
       .filter((row) => intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal))
       .map((row) => ({
@@ -778,16 +683,16 @@ export const listInbox = createServerFn({ method: "GET" })
               age: 0,
               distanceKm: 0,
               intent: row.viewer_intent,
-              activeAt: row.updated_at,
+              activeAt: row.active_at,
               ageMin: Number(row.age_min),
               ageMax: Number(row.age_max),
               maxDistanceKm: Number(row.max_distance_km),
             },
             {
               age: Number(row.age),
-              distanceKm: Number(row.distance_km),
+              distanceKm: Number(row.dist_km),
               intent: row.intent,
-              activeAt: row.updated_at,
+              activeAt: row.active_at,
               ageMin: 0,
               ageMax: 0,
               maxDistanceKm: 0,
@@ -814,7 +719,7 @@ export const reciprocate = createServerFn({ method: "POST" })
     const row = incoming[0];
     if (!row) return { ok: false as const, code: 404, error: "interest_not_found" };
 
-    const back = await allocateInterest(sql, context.userId, row.sender_id, data.level);
+    const back = await allocateInterest(sql, context.userId, row.sender_id, data.level, new Date(), { allowIncoming: true });
     if (!back.ok) return back;
 
     await sql`

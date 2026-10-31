@@ -35,7 +35,7 @@
 | Event Name | When it fires | Key Properties |
 |------------|---------------|----------------|
 | `interest_choice_opened` | User taps “Express Interest” and sees the 1/3/5 sheet | `user_id`, `profile_id`, `balance`, `daily_spend_remaining`, `timestamp` |
-| `interest_sent` | User confirms a level | `user_id`, `interest_id`, `profile_id`, `level` (standard/high/strong), `cost`, `timestamp` |
+| `interest_sent` | User confirms a level | `user_id`, `interest_id`, `profile_id`, `level` (standard/high/strong), `cost`, optional `position` (1 is first in the list it was opened from) and `list` (`discover` / `inbox`), `timestamp` |
 | `interest_expired` | System marks interest as expired after 7 days | `interest_id`, `user_id`, `profile_id`, `level`, `days_alive`, `timestamp` |
 
 ### C. Recipient Side Events

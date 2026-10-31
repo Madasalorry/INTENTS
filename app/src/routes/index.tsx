@@ -185,6 +185,8 @@ function compressPhoto(file: File) {
 function OtherProfile({
   userId,
   interestId,
+  position,
+  list,
   balance,
   onBack,
   onSpent,
@@ -193,6 +195,9 @@ function OtherProfile({
 }: {
   userId: string;
   interestId?: string;
+  /** Where this profile was in the list it was opened from (1 is first), for the event log. */
+  position?: number;
+  list?: "discover" | "inbox";
   balance: number;
   onBack?: () => void;
   onSpent: () => Promise<void>;
@@ -203,8 +208,8 @@ function OtherProfile({
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    getPerson({ data: userId }).then(setView);
-  }, [userId]);
+    getPerson({ data: { userId, position, list } }).then(setView);
+  }, [userId, position, list]);
 
   if (!view) return <p className="text-muted">{t("loadingProfile")}</p>;
   if (!view.ok) return <p className="text-muted">{t("profileUnavailable")}</p>;
@@ -215,7 +220,7 @@ function OtherProfile({
     if (!interestId) noteChoiceOpened({ data: { profileId: userId } });
     const result = interestId
       ? await reciprocate({ data: { interestId, level } })
-      : await sendInterest({ data: { recipientId: userId, level } });
+      : await sendInterest({ data: { recipientId: userId, level, position, list } });
     if (!result.ok) {
       setNote(
         result.error === "daily_spend_cap" || result.error === "insufficient_balance"
@@ -423,6 +428,8 @@ function Discover({
       <OtherProfile
         key={person.user_id}
         userId={person.user_id}
+        position={index + 1}
+        list="discover"
         balance={balance}
         onSpent={async () => {
           removeCurrent();
@@ -477,6 +484,8 @@ function Inbox({
       <OtherProfile
         userId={open.sender.profile_id}
         interestId={open.interest_id}
+        position={items.indexOf(open) + 1}
+        list="inbox"
         balance={balance}
         onBack={() => setOpenId(null)}
         onSpent={onSpent}

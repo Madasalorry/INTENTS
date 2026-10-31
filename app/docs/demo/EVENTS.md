@@ -14,7 +14,7 @@ New events added for the owner-only demo (approved in `STAGE_B_PLAN.md` on branc
 | `profiles_displayed` | Discover returns a list | `user_id`, `session_id`, `count` | session + same list |
 | `profiles_filtered_out` | With each new `profiles_displayed` | `user_id`, `session_id`, `photo`, `age`, `distance`, `intent`, `gender`, `other` (counts) | as above |
 | `search_criteria_changed` | "Who you see" is saved with a change | `user_id`, `fields` (names only, e.g. `["ageMax","showMe"]`) | each change |
-| `profile_viewed` | A profile is opened (`getPerson`) | `user_id`, `profile_id`, `session_id` | session + profile |
+| `profile_viewed` | A profile is opened (`getPerson`) | `user_id`, `profile_id`, `session_id`, optional `position` (1 is first in the list it was opened from) and `list` (`discover` / `inbox`) | session + profile |
 
 ## Calculations (for D2's dashboard)
 

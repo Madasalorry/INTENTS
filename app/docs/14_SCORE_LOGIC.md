@@ -24,12 +24,13 @@ Hard filters run before any score. A filtered-out person is not ranked.
 Both ways. If either person fails, they do not see each other.
 
 - Age outside the saved range
-- Distance outside the saved range
+- Distance outside the saved range (the distance between the two people)
 - Relationship intent, when a deal-breaker is set and the other person is outside that window
 - Already blocked either way
 - Already unmatched (MVP: no return)
 - Dismissed by the viewer
 - Active outgoing interest already sent (they leave Discover)
+- Already has a pending interest to the viewer (Discover only: they are in the Inbox)
 - Profile missing a photo, age, or city
 
 ---
@@ -40,10 +41,10 @@ Same function for Discover and Inbox. Never displayed.
 
 | Input | Points | Rule |
 |-------|--------|------|
-| Distance | 0–40 | Full points at 0 km, falling evenly to 0 at the viewer’s max distance |
+| Distance | 0–40 | Full points at 0 km, falling evenly to 0 at the viewer’s max distance. The distance is between the two people (city-level coordinates); with no coordinates it falls back to the profile's distance from the demo centre |
 | Age fit | 0–30 | Full points at the middle of the viewer’s range, falling to 0 at either edge |
 | Intent overlap | 0–20 | Same intent = 20. One step away = 14. Two steps = 7. Either person is Working it out = 10. Three or more steps = 0 |
-| Activity | 0–10 | Active in the last day = 10, last 3 days = 6, last 7 days = 3, older = 0 |
+| Activity | 0–10 | Active in the last day = 10, last 3 days = 6, last 7 days = 3, older = 0. "Active" is the last time the person used the app (checked at most hourly); if unknown, the last profile edit |
 
 No photo attractiveness score. No reply-rate score. No selectivity index. No payment term.
 
@@ -134,4 +135,5 @@ Tie on score. Newer interest wins. Strong’s extra step over High is only 2 poi
 
 ## Status
 LOCKED — 2026-10-15. Inbox boost revised the same day by owner: Highly interested +5, Strong +7.  
-Intent overlap revised 2026-10-18 by owner: neighbor windows for score and deal-breakers. Discover and token rules are unchanged. A further change to weights, boosts, or inputs requires a new Gate.
+Intent overlap revised 2026-10-18 by owner: neighbor windows for score and deal-breakers. Discover and token rules are unchanged.  
+Revised 2026-10-31 by owner (DISC-01 D1–D3): distance is measured between the two people instead of from a fixed centre; activity is the last app use instead of the last profile edit; and a person who already has a pending interest to you no longer appears in Discover. Weights (40 / 30 / 20 / 10), the intent line and the Inbox boosts are unchanged. A further change to weights, boosts, or inputs requires a new Gate.

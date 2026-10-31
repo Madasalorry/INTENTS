@@ -99,6 +99,13 @@ export async function allocateInterest(
   recipientId: string,
   levelRaw: string,
   now = new Date(),
+  options: {
+    /** Answering an interest they sent (reciprocate): the incoming interest is expected. */
+    allowIncoming?: boolean;
+    /** D6: where in the list the profile was, and which list. Recorded on interest_sent. */
+    position?: number;
+    list?: "discover" | "inbox";
+  } = {},
 ): Promise<AllocateResult> {
   if (!isLevel(levelRaw)) return { ok: false, code: 400, error: "unknown_level" };
   if (senderId === recipientId) return { ok: false, code: 400, error: "cannot_interest_self" };
@@ -119,6 +126,18 @@ export async function allocateInterest(
     [senderId, recipientId],
   );
   if (pending.length > 0) return { ok: false, code: 409, error: "active_interest_exists" };
+
+  // DISC-01, D1: someone who already sent you an interest is answered with "express interest back"
+  // (docs/13, state Incoming), not with a second interest the other way. That would leave two
+  // pending interests and no match.
+  if (!options.allowIncoming) {
+    const incoming = await sql.query(
+      `select id from interests
+       where sender_id = $2 and recipient_id = $1 and status = 'pending'`,
+      [senderId, recipientId],
+    );
+    if (incoming.length > 0) return { ok: false, code: 409, error: "incoming_interest_exists" };
+  }
 
   // One match per pair, ever (migration 0013). A matched pair has no pending
   // interest left, so without this check a fresh interest + reciprocate would
@@ -216,6 +235,8 @@ export async function allocateInterest(
         profile_id: recipientId,
         level: levelRaw,
         cost,
+        ...(options.position ? { position: options.position } : {}),
+        ...(options.list ? { list: options.list } : {}),
       });
       await record(tx.query.bind(tx), "interest_received", {
         recipient_id: recipientId,
