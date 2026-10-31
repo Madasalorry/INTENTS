@@ -156,3 +156,12 @@ Owner asked for a check of E and F. Found and fixed:
 5. **HANDOVER:** real test figures and PR number; the build check; main is now the master copy of these docs.
 6. **ROLLBACK:** #17 can only be reverted after #18–#22.
 7. **README:** links to DEPLOYMENT, HANDOVER and `.env.example`; the cron note. **CLAUDE.md:** the photo rule mentions the demo-mode sign-in.
+
+## 2026-10-31 — Read-only test review (counts only)
+
+- **How:** `intents_readonly` role via the `nq` CLI in a cloud session. Counts only; no profile data, emails or message text read.
+- **Interests:** 5, all pending, all created 2026-10-30. 2 Standard, 1 High, 2 Strong (15 tokens in total).
+- **Reconciles:** 4 real→real interests cost 10 tokens. That matches the owner's `daily_spend` of 10 (balance 0) and the 4 `interest_sent` and 4 `tokens_spent` events. The 5th is a `sample-*` → real Strong (5), seeded, with no event and no spend. The spend cap and level costs behave as in CLAUDE.md.
+- **Other counts:** passes 1; blocks, matches, messages, reports 0; token accounts 29 (the other 28 untouched at 10). Day key was still 2026-10-30 at review time, so the daily reset hadn't run yet.
+- **Not checked:** what `interest_received` records (4 events, all on the one event-logging user), and who the real recipients are (needs profile data; ask first).
+- **Changed:** this entry and the pinned item PICKUP-01 in CLAUDE.md. No app code changed.
