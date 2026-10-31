@@ -1,5 +1,5 @@
 import * as Accordion from "@radix-ui/react-accordion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { checkState } from "@/lib/playground/rules";
 import { snapshot, usePlayground } from "@/lib/playground/store";
 import { ExportDialog, ResetButton } from "./export-dialog";
@@ -121,12 +121,31 @@ function UxStatus() {
   usePlayground((s) => s.type);
   usePlayground((s) => s.icons);
   const acknowledged = usePlayground((s) => s.ux.acknowledged);
-  let count = 0;
+  let found: ReturnType<typeof checkState> = [];
   try {
-    count = checkState(snapshot()).filter((item) => !acknowledged.includes(item.id)).length;
+    found = checkState(snapshot()).filter((item) => !acknowledged.includes(item.id));
   } catch {
-    count = 0;
+    found = [];
   }
+  const count = found.length;
+
+  // The panel is only mounted while open, so announce new locked findings from here while it
+  // is closed. (When it is open the panel's own live region does it.)
+  const seenLocked = useRef<Set<string> | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const lockedKey = found
+    .filter((item) => item.severity === "locked")
+    .map((item) => item.id)
+    .join("|");
+  useEffect(() => {
+    const locked = found.filter((item) => item.severity === "locked");
+    const seen = seenLocked.current;
+    seenLocked.current = new Set(locked.map((item) => item.id));
+    if (seen === null || open) return; // first run, or the open panel announces
+    const fresh = locked.filter((item) => !seen.has(item.id));
+    if (fresh.length) setAnnouncement(`Locked design rule: ${fresh[0].message}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockedKey, open]);
   const label =
     count === 0 ? "No design warnings" : `${count} design ${count === 1 ? "warning" : "warnings"}`;
   return (
@@ -144,6 +163,9 @@ function UxStatus() {
         </span>
         <span aria-hidden>{open ? "−" : "+"}</span>
       </button>
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       {open && (
         <div id="ux-checks" className="max-h-[40dvh] overflow-y-auto px-4 pb-4">
           <UxPanel />

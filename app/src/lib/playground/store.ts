@@ -157,7 +157,9 @@ export function useHydrated(): boolean {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.resolve(usePlayground.persist.rehydrate())
+    // `persist` is missing when the browser blocks localStorage: the store then works in memory.
+    const persist = usePlayground.persist as typeof usePlayground.persist | undefined;
+    Promise.resolve(persist?.rehydrate())
       .catch(() => undefined)
       .finally(() => {
         if (active) setHydrated(true);

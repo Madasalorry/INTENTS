@@ -51,7 +51,11 @@ export type PublicProfileProps = {
 function moduleStyle(config: ModuleConfig): CSSProperties | undefined {
   const style: CSSProperties = {};
   if (config.spaceBefore != null) style.marginTop = `${config.spaceBefore}rem`;
-  if (config.scale != null && config.scale !== 1) style.fontSize = `${config.scale}em`;
+  if (config.scale != null && config.scale !== 1) {
+    // Plain text scales through the inherited font size; type-* classes read --m-scale.
+    style.fontSize = `${config.scale}em`;
+    (style as Record<string, string | number>)["--m-scale"] = config.scale;
+  }
   if (config.align) style.textAlign = config.align === "start" ? "start" : config.align === "end" ? "end" : "center";
   return Object.keys(style).length ? style : undefined;
 }
