@@ -1,5 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { TOKEN_BY_NAME, TOKEN_DEFS, formatToken, parseLength, type TokenDef } from "@/lib/playground/tokens";
+import {
+  TOKEN_BY_NAME,
+  TOKEN_DEFS,
+  formatToken,
+  parseLength,
+  type TokenDef,
+} from "@/lib/playground/tokens";
 import { parseHex, toHex, type Rgb } from "@/lib/playground/color";
 import { usePlayground } from "@/lib/playground/store";
 import {
@@ -116,7 +122,10 @@ function GroupShell({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="mb-3 rounded-2xl border border-line bg-surface px-3 pb-2 pt-1">
+    <section
+      aria-label={title}
+      className="mb-3 rounded-2xl border border-line bg-surface px-3 pb-2 pt-1"
+    >
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h4>
         <button
@@ -151,11 +160,20 @@ function ColourFineTune() {
     { key: "b", label: "Blue" },
   ] as const;
   return (
-    <section aria-label="Fine-tune a colour" className="mb-3 rounded-2xl border border-line bg-surface px-3 pb-2 pt-2">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Fine-tune a colour</h4>
+    <section
+      aria-label="Fine-tune a colour"
+      className="mb-3 rounded-2xl border border-line bg-surface px-3 pb-2 pt-2"
+    >
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">
+        Fine-tune a colour
+      </h4>
       <ControlRow label="Colour" token={name} value={hex.toUpperCase()}>
         <div className="flex items-center gap-2">
-          <span aria-hidden className="h-11 w-11 shrink-0 rounded-xl border border-line" style={{ background: hex }} />
+          <span
+            aria-hidden
+            className="h-11 w-11 shrink-0 rounded-xl border border-line"
+            style={{ background: hex }}
+          />
           <select
             aria-label="Colour to fine-tune"
             value={name}
@@ -196,7 +214,9 @@ export function SizingPanel() {
   const setTokens = usePlayground((s) => s.setTokens);
 
   const isChanged = (names: string[]) =>
-    names.some((name) => (tokens[name] ?? TOKEN_BY_NAME[name].default) !== TOKEN_BY_NAME[name].default);
+    names.some(
+      (name) => (tokens[name] ?? TOKEN_BY_NAME[name].default) !== TOKEN_BY_NAME[name].default,
+    );
   const fullNow = tokens[RADIUS_FULL] ?? TOKEN_BY_NAME[RADIUS_FULL].default;
 
   const renderControl = (spec: Group["controls"][number]) => {
@@ -241,7 +261,10 @@ export function SizingPanel() {
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-xs text-muted">Every change shows in the preview as you make it.</p>
-        <ControlButton onClick={() => setTokens(defaultsOf(ALL_TOKENS))} disabled={!isChanged(ALL_TOKENS)}>
+        <ControlButton
+          onClick={() => setTokens(defaultsOf(ALL_TOKENS))}
+          disabled={!isChanged(ALL_TOKENS)}
+        >
           Reset all sizes
         </ControlButton>
       </div>

@@ -57,7 +57,9 @@ export function PreviewProviders({
         const template = copy[key];
         if (template == null) return baseT(key, vars);
         return vars
-          ? template.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match))
+          ? template.replace(/\{(\w+)\}/g, (match, name: string) =>
+              name in vars ? String(vars[name]) : match,
+            )
           : template;
       },
       onEdit: editing ? (key: CopyKey, template: string) => setCopy(key, template) : undefined,
@@ -65,7 +67,10 @@ export function PreviewProviders({
     [copy, editing, setCopy],
   );
   const set = getIconSet(setId);
-  const render = useMemo(() => (slot: Parameters<typeof set.render>[0]) => set.render(slot, overrides[slot]), [set, overrides]);
+  const render = useMemo(
+    () => (slot: Parameters<typeof set.render>[0]) => set.render(slot, overrides[slot]),
+    [set, overrides],
+  );
 
   return (
     <CopyProvider value={value}>
@@ -107,7 +112,9 @@ export function PreviewScreen({
       onTab={(next) => onScreen(next)}
     >
       {screen === "discover" && <MockDiscover modules={modules} />}
-      {screen === "inbox" && <MockInbox modules={modules} openId={inboxOpen} onOpen={onInboxOpen} />}
+      {screen === "inbox" && (
+        <MockInbox modules={modules} openId={inboxOpen} onOpen={onInboxOpen} />
+      )}
       {screen === "chat" && <MockChat />}
       {screen === "you" && <MockYou modules={modules} />}
     </AppShell>
@@ -239,7 +246,13 @@ function MockYou({ modules }: { modules: Modules }) {
       onPrefs={setPrefs}
       onInterestsText={(value) => {
         setInterestsText(value);
-        setRest({ ...rest, interests: value.split(",").map((item) => item.trim()).filter(Boolean) });
+        setRest({
+          ...rest,
+          interests: value
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+        });
       }}
       onPrompt={(index, prompt) => {
         const prompts = [0, 1, 2].map((slot) => rest.prompts[slot] ?? { question: "", answer: "" });

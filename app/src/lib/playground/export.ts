@@ -50,8 +50,20 @@ export type ExportFile = {
 /** Every export in one list: the three formats with their labels and download file names. */
 export function exportAll(state: PlaygroundState): ExportFile[] {
   return [
-    { id: "root", label: ":root CSS", filename: "intents-tokens.css", mime: "text/css", text: exportRootCss(state) },
-    { id: "theme", label: "@theme", filename: "intents-theme.css", mime: "text/css", text: exportThemeCss(state) },
+    {
+      id: "root",
+      label: ":root CSS",
+      filename: "intents-tokens.css",
+      mime: "text/css",
+      text: exportRootCss(state),
+    },
+    {
+      id: "theme",
+      label: "@theme",
+      filename: "intents-theme.css",
+      mime: "text/css",
+      text: exportThemeCss(state),
+    },
     {
       id: "json",
       label: "JSON",
@@ -63,8 +75,7 @@ export function exportAll(state: PlaygroundState): ExportFile[] {
 }
 
 export type ImportResult =
-  | { ok: true; state: PlaygroundState; notes: string[] }
-  | { ok: false; message: string };
+  { ok: true; state: PlaygroundState; notes: string[] } | { ok: false; message: string };
 
 /** A value that is safe to put in an inline custom property. */
 function safeValue(value: string): boolean {
@@ -78,7 +89,8 @@ function safeValue(value: string): boolean {
  */
 export function parseImport(text: string): ImportResult {
   const trimmed = text.trim();
-  if (!trimmed) return { ok: false, message: "Nothing to import yet. Paste a design or choose a file." };
+  if (!trimmed)
+    return { ok: false, message: "Nothing to import yet. Paste a design or choose a file." };
   let raw: unknown;
   try {
     raw = JSON.parse(trimmed);
@@ -105,7 +117,10 @@ export function parseImport(text: string): ImportResult {
     if (TOKEN_BY_NAME[name] && safeValue(value)) tokens[name] = value;
     else dropped += 1;
   }
-  if (dropped) notes.push(`${dropped} unknown or unsafe token value${dropped === 1 ? " was" : "s were"} ignored.`);
+  if (dropped)
+    notes.push(
+      `${dropped} unknown or unsafe token value${dropped === 1 ? " was" : "s were"} ignored.`,
+    );
   const image = state.theme.background.image;
   let background = state.theme.background;
   if (image && (/["\\\n\r]/.test(image) || !/^(data:image\/|https?:\/\/|blob:)/i.test(image))) {

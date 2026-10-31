@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { DEVICES, SCREEN_IDS, defaultState, type ScreenId } from "@/lib/playground/types";
 import { MOCK_INBOX } from "@/lib/playground/mock-data";
 import { usePlayground } from "@/lib/playground/store";
@@ -45,7 +52,7 @@ const chip = (on: boolean) =>
  * The live preview: a phone frame holding the real screens, restyled by the playground state on
  * every change. Fit scales the whole frame to the space available; 100% shows it at true size.
  */
-export function PreviewStage() {
+export function PreviewStage({ className = "" }: { className?: string }) {
   const state = usePlayground((s) => s);
   const { screen, device: deviceId } = state.view;
   const setScreen = usePlayground((s) => s.setScreen);
@@ -136,7 +143,14 @@ export function PreviewStage() {
     return (
       <div key={current ? "current" : "defaults"} className="shrink-0">
         {compare && (
-          <p className="text-center text-sm font-semibold" style={{ height: CAPTION * scale, lineHeight: `${CAPTION * scale}px`, fontSize: 14 * Math.max(scale, 0.75) }}>
+          <p
+            className="text-center text-sm font-semibold"
+            style={{
+              height: CAPTION * scale,
+              lineHeight: `${CAPTION * scale}px`,
+              fontSize: 14 * Math.max(scale, 0.75),
+            }}
+          >
             {current ? "Your design" : "Live app today"}
           </p>
         )}
@@ -144,7 +158,14 @@ export function PreviewStage() {
           style={{ width: size.width * scale, height: size.height * scale }}
           {...(current ? {} : { inert: true, "aria-hidden": true })}
         >
-          <div style={{ width: size.width, height: size.height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+          <div
+            style={{
+              width: size.width,
+              height: size.height,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+            }}
+          >
             {body}
           </div>
         </div>
@@ -153,114 +174,139 @@ export function PreviewStage() {
   }
 
   return (
-    <section
-      aria-label="Preview"
-      className={`flex min-h-0 min-w-0 flex-col gap-2 bg-bg max-lg:border-b max-lg:border-line max-lg:pb-2 ${fit ? "max-lg:sticky max-lg:top-0 max-lg:z-20" : ""}`}
-    >
-      <div role="tablist" aria-label="Screen" className="flex gap-1 overflow-x-auto pb-0.5 lg:flex-wrap lg:justify-center">
-        {SCREEN_IDS.map((id, index) => (
-          <button
-            key={id}
-            ref={(el) => {
-              tabRefs.current[id] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`preview-tab-${id}`}
-            aria-selected={screen === id}
-            aria-controls="preview-frame"
-            tabIndex={screen === id ? 0 : -1}
-            onClick={() => go(id)}
-            onKeyDown={(event) => onTabKey(event, index)}
-            className={chip(screen === id)}
-          >
-            {SCREEN_LABEL[id]}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:flex-wrap lg:justify-center">
-        <label className="flex shrink-0 items-center gap-2 text-sm lg:hidden">
-          <span className="sr-only">Device</span>
-          <select
-            value={deviceId}
-            onChange={(event) => setDevice(event.target.value as typeof deviceId)}
-            className="min-h-11 rounded-full border border-line bg-surface px-3 text-sm text-ink"
-          >
-            {DEVICES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label} · {item.width}×{item.height}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div role="radiogroup" aria-label="Device" className="hidden gap-1 lg:flex lg:flex-wrap">
-          {DEVICES.map((item) => (
+    <>
+      <section
+        aria-label="Preview"
+        className={`${className} flex min-h-0 min-w-0 flex-col gap-2 bg-bg max-lg:-mx-4 max-lg:border-b max-lg:border-line max-lg:px-4 max-lg:pb-2 lg:h-full ${fit ? "max-lg:sticky max-lg:top-0 max-lg:z-20" : ""}`}
+      >
+        <div
+          role="tablist"
+          aria-label="Screen"
+          className="flex gap-1 overflow-x-auto pb-0.5 lg:flex-wrap lg:justify-center"
+        >
+          {SCREEN_IDS.map((id, index) => (
             <button
-              key={item.id}
+              key={id}
+              ref={(el) => {
+                tabRefs.current[id] = el;
+              }}
               type="button"
-              role="radio"
-              aria-checked={deviceId === item.id}
-              onClick={() => setDevice(item.id)}
-              className={`${chip(deviceId === item.id)} !px-3 !text-xs`}
+              role="tab"
+              id={`preview-tab-${id}`}
+              aria-selected={screen === id}
+              aria-controls="preview-frame"
+              tabIndex={screen === id ? 0 : -1}
+              onClick={() => go(id)}
+              onKeyDown={(event) => onTabKey(event, index)}
+              className={chip(screen === id)}
             >
-              {item.label} · {item.width}×{item.height}
+              {SCREEN_LABEL[id]}
             </button>
           ))}
         </div>
-        <div role="radiogroup" aria-label="Size" className="flex shrink-0 gap-1">
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:flex-wrap lg:justify-center">
+          <label className="flex shrink-0 items-center gap-2 text-sm lg:hidden">
+            <span className="sr-only">Device</span>
+            <select
+              value={deviceId}
+              onChange={(event) => setDevice(event.target.value as typeof deviceId)}
+              className="min-h-11 rounded-full border border-line bg-surface px-3 text-sm text-ink"
+            >
+              {DEVICES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label} · {item.width}×{item.height}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div role="radiogroup" aria-label="Device" className="hidden gap-1 lg:flex lg:flex-wrap">
+            {DEVICES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                aria-checked={deviceId === item.id}
+                title={`${item.width}×${item.height}`}
+              onClick={() => setDevice(item.id)}
+                className={`${chip(deviceId === item.id)} !px-3 !text-xs`}
+              >
+                {item.label.replace(" (700 px)", "")}
+              </button>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label="Size" className="flex shrink-0 gap-1">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={fit}
+              onClick={() => {
+                setFit(true);
+                writeFit(true);
+              }}
+              className={chip(fit)}
+            >
+              Fit
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!fit}
+              onClick={() => {
+                setFit(false);
+                writeFit(false);
+              }}
+              className={chip(!fit)}
+            >
+              100%
+            </button>
+          </div>
           <button
             type="button"
-            role="radio"
-            aria-checked={fit}
-            onClick={() => {
-              setFit(true);
-              writeFit(true);
-            }}
-            className={chip(fit)}
+            aria-pressed={compare}
+            onClick={() => setCompare(!compare)}
+            className={chip(compare)}
           >
-            Fit
+            Compare with live
           </button>
           <button
             type="button"
-            role="radio"
-            aria-checked={!fit}
-            onClick={() => {
-              setFit(false);
-              writeFit(false);
-            }}
-            className={chip(!fit)}
+            onClick={openReceived}
+            aria-describedby="preview-hint"
+            className={chip(showingBadge)}
           >
-            100%
+            Open a received interest
+          </button>
+          <button
+            type="button"
+            aria-expanded={!hidden}
+            onClick={() => setHidden(!hidden)}
+            className={`${chip(false)} lg:hidden`}
+          >
+            {hidden ? "Show preview" : "Hide preview"}
           </button>
         </div>
-        <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} className={chip(compare)}>
-          Compare with live
-        </button>
-        <button type="button" onClick={openReceived} aria-describedby="preview-hint" className={chip(showingBadge)}>
-          Open a received interest
-        </button>
-        <button type="button" aria-expanded={!hidden} onClick={() => setHidden(!hidden)} className={`${chip(false)} lg:hidden`}>
-          {hidden ? "Show preview" : "Hide preview"}
-        </button>
-      </div>
-      <p id="preview-hint" className="text-center text-xs text-muted">
+        <p id="preview-hint" className="hidden text-center text-xs text-muted lg:block">
+          {hint}
+        </p>
+
+        <div
+          ref={areaRef}
+          id="preview-frame"
+          role="tabpanel"
+          aria-labelledby={`preview-tab-${screen}`}
+          aria-label={`${SCREEN_LABEL[screen]} on ${device.label}`}
+          className={`flex min-h-0 overflow-auto rounded-2xl bg-line/40 p-2 lg:flex-1 ${fit ? "h-[34dvh] lg:h-auto" : ""} ${hidden ? "hidden" : ""}`}
+        >
+          <div className="m-auto flex shrink-0" style={{ gap: GAP * scale }}>
+            {compare && renderFrame(false)}
+            {renderFrame(true)}
+          </div>
+        </div>
+      </section>
+      <p role="note" className="text-xs text-muted lg:hidden">
         {hint}
       </p>
-
-      <div
-        ref={areaRef}
-        id="preview-frame"
-        role="tabpanel"
-        aria-labelledby={`preview-tab-${screen}`}
-        aria-label={`${SCREEN_LABEL[screen]} on ${device.label}`}
-        className={`flex min-h-0 overflow-auto rounded-2xl bg-line/40 p-2 lg:flex-1 ${fit ? "h-[36dvh] lg:h-auto" : ""} ${hidden ? "hidden" : ""}`}
-      >
-        <div className="m-auto flex shrink-0" style={{ gap: GAP * scale }}>
-          {compare && renderFrame(false)}
-          {renderFrame(true)}
-        </div>
-      </div>
-    </section>
+    </>
   );
 }

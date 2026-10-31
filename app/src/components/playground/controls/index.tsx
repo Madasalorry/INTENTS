@@ -14,8 +14,7 @@ import {
  * of at least 44 px, an accessible name and a visible focus ring.
  */
 
-const FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-bg disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`;
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
@@ -49,7 +48,11 @@ export function ControlRow({
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0">
           <span className="block text-sm font-semibold">{label}</span>
-          {token && <span className="block truncate font-mono text-[11px] leading-tight text-muted">{token}</span>}
+          {token && (
+            <span className="block truncate font-mono text-[11px] leading-tight text-muted">
+              {token}
+            </span>
+          )}
         </span>
         <span className="flex shrink-0 items-center gap-1">
           {value != null && <span className="text-sm tabular-nums text-ink">{value}</span>}
@@ -145,7 +148,10 @@ function NumberField({
         className={`min-h-11 w-full rounded-xl border border-line bg-surface py-1 pl-2 text-right text-sm tabular-nums text-ink [appearance:textfield] disabled:opacity-50 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${unit ? "pr-9" : "pr-2"} ${FOCUS}`}
       />
       {unit && (
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted"
+        >
           {unit}
         </span>
       )}
@@ -179,7 +185,13 @@ export function SliderControl(props: NumericProps) {
   const { label, value, min, max, step = 1, unit = "", onChange, hint, token, disabled } = props;
   const id = useId();
   return (
-    <ControlRow label={label} value={readout(value, unit)} hint={hint} token={token} action={resetFor(props)}>
+    <ControlRow
+      label={label}
+      value={readout(value, unit)}
+      hint={hint}
+      token={token}
+      action={resetFor(props)}
+    >
       <div className="flex items-center gap-2">
         <input
           id={id}
@@ -202,7 +214,16 @@ export function SliderControl(props: NumericProps) {
           }}
           className={`h-11 min-w-0 flex-1 accent-accent disabled:opacity-50 ${FOCUS}`}
         />
-        <NumberField label={label} value={value} min={min} max={max} step={step} unit={unit} onChange={onChange} disabled={disabled} />
+        <NumberField
+          label={label}
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          unit={unit}
+          onChange={onChange}
+          disabled={disabled}
+        />
       </div>
     </ControlRow>
   );
@@ -253,11 +274,13 @@ export function ToggleControl({
 /** Arrow-key navigation for a row of radio buttons: one tab stop, arrows move and select. */
 function useRadioNav(count: number, active: number, select: (index: number) => void) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const from = active < 0 ? 0 : active;
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const stop = active < 0 ? 0 : active;
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const from = index;
     let next = -1;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (from + 1) % count;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (from - 1 + count) % count;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
+      next = (from - 1 + count) % count;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = count - 1;
     if (next < 0) return;
@@ -265,7 +288,7 @@ function useRadioNav(count: number, active: number, select: (index: number) => v
     select(next);
     refs.current[next]?.focus();
   };
-  return { refs, onKeyDown, tabIndexFor: (index: number) => (index === from ? 0 : -1) };
+  return { refs, onKeyDown, tabIndexFor: (index: number) => (index === stop ? 0 : -1) };
 }
 
 export function SegmentedControl<T extends string>({
@@ -294,7 +317,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={value === option.value}
             tabIndex={nav.tabIndexFor(index)}
-            onKeyDown={nav.onKeyDown}
+            onKeyDown={(event) => nav.onKeyDown(event, index)}
             onClick={() => onChange(option.value)}
             className={`min-h-11 flex-1 rounded-full border px-3 text-sm ${FOCUS} ${value === option.value ? "border-ink bg-ink font-semibold text-bg" : "border-line bg-surface hover:bg-bg"}`}
           >
@@ -349,7 +372,13 @@ export function DialControl(props: NumericProps) {
   };
 
   return (
-    <ControlRow label={label} value={readout(value, unit)} hint={hint} token={token} action={resetFor(props)}>
+    <ControlRow
+      label={label}
+      value={readout(value, unit)}
+      hint={hint}
+      token={token}
+      action={resetFor(props)}
+    >
       <div className="flex items-center gap-4">
         <div
           ref={knob}
@@ -380,12 +409,26 @@ export function DialControl(props: NumericProps) {
           style={{ touchAction: "none" }}
           className={`relative h-14 w-14 shrink-0 cursor-grab select-none rounded-full border-2 border-line bg-surface shadow-inner active:cursor-grabbing ${FOCUS}`}
         >
-          <span aria-hidden className="absolute inset-1 rounded-full" style={{ transform: `rotate(${angle}deg)` }}>
+          <span
+            aria-hidden
+            className="absolute inset-1 rounded-full"
+            style={{ transform: `rotate(${angle}deg)` }}
+          >
             <span className="absolute left-1/2 top-0.5 h-4 w-1 -translate-x-1/2 rounded-full bg-accent" />
           </span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <NumberField label={label} value={value} min={min} max={max} step={step} unit={unit} onChange={onChange} disabled={disabled} className="w-28" />
+          <NumberField
+            label={label}
+            value={value}
+            min={min}
+            max={max}
+            step={step}
+            unit={unit}
+            onChange={onChange}
+            disabled={disabled}
+            className="w-28"
+          />
           <span className="text-[11px] text-muted">
             {round(min)}
             {unit} to {round(max)}
@@ -428,7 +471,10 @@ export function ScaleControl<T extends string | number>({
       action={onReset ? <ResetButton label={label} onReset={onReset} /> : undefined}
     >
       <div role="radiogroup" aria-label={label} className="relative flex">
-        <span aria-hidden className="absolute inset-x-5 top-[1.375rem] h-0.5 -translate-y-1/2 bg-line" />
+        <span
+          aria-hidden
+          className="absolute inset-x-5 top-[1.375rem] h-0.5 -translate-y-1/2 bg-line"
+        />
         {options.map((option, index) => {
           const selected = index === active;
           return (
@@ -442,7 +488,7 @@ export function ScaleControl<T extends string | number>({
               aria-checked={selected}
               aria-label={option.label}
               tabIndex={nav.tabIndexFor(index)}
-              onKeyDown={nav.onKeyDown}
+              onKeyDown={(event) => nav.onKeyDown(event, index)}
               onClick={() => onChange(option.value)}
               className={`relative flex min-h-11 min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl pt-3 ${FOCUS}`}
             >
@@ -451,7 +497,10 @@ export function ScaleControl<T extends string | number>({
                   className={`block rounded-full border-2 transition-all ${selected ? "h-5 w-5 border-accent bg-accent" : "h-3.5 w-3.5 border-muted bg-surface"}`}
                 />
               </span>
-              <span aria-hidden className={`text-[11px] leading-tight ${selected ? "font-bold text-ink" : "text-muted"}`}>
+              <span
+                aria-hidden
+                className={`text-[11px] leading-tight ${selected ? "font-bold text-ink" : "text-muted"}`}
+              >
                 {option.label}
               </span>
             </button>
@@ -468,7 +517,13 @@ export function StepperControl(props: NumericProps) {
   const move = (direction: 1 | -1, big: boolean) =>
     onChange(round(clamp(value + direction * step * (big ? 10 : 1), min, max)));
   return (
-    <ControlRow label={label} value={readout(value, unit)} hint={hint} token={token} action={resetFor(props)}>
+    <ControlRow
+      label={label}
+      value={readout(value, unit)}
+      hint={hint}
+      token={token}
+      action={resetFor(props)}
+    >
       <div role="group" aria-label={label} className="flex items-center gap-2">
         <button
           type="button"
@@ -479,7 +534,17 @@ export function StepperControl(props: NumericProps) {
         >
           −
         </button>
-        <NumberField label={label} value={value} min={min} max={max} step={step} unit={unit} onChange={onChange} disabled={disabled} className="min-w-0 flex-1" />
+        <NumberField
+          label={label}
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          unit={unit}
+          onChange={onChange}
+          disabled={disabled}
+          className="min-w-0 flex-1"
+        />
         <button
           type="button"
           aria-label={`Increase ${label}`}
@@ -507,7 +572,13 @@ export function ControlButton({
   ariaLabel?: string;
 }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} className={BUTTON}>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      className={BUTTON}
+    >
       {children}
     </button>
   );

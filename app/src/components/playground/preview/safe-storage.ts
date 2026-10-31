@@ -53,7 +53,11 @@ function localStore(): Storage | null {
 
 function isQuotaError(error: unknown): boolean {
   if (!(error instanceof DOMException)) return false;
-  return error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22;
+  return (
+    error.name === "QuotaExceededError" ||
+    error.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+    error.code === 22
+  );
 }
 
 /**

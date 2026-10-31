@@ -95,7 +95,11 @@ test("contrast: the fix changes only the failing colour, by lightness", () => {
 });
 
 test("contrast: passing fixtures do not fail", () => {
-  const s = withTokens({ "--color-ink": "#000000", "--color-bg": "#ffffff", "--color-surface": "#ffffff" });
+  const s = withTokens({
+    "--color-ink": "#000000",
+    "--color-bg": "#ffffff",
+    "--color-surface": "#ffffff",
+  });
   assert.ok(!ids(s).some((id) => id.startsWith("contrast:")));
 });
 
@@ -150,7 +154,8 @@ test("spacing: radii must grow strictly", () => {
 // ----- Uniform module padding ----------------------------------------------------------
 
 test("modules: space above must be a multiple of the gap or 0.25rem", () => {
-  const set = (value) => withModules((m) => m.map((x) => (x.id === "bio" ? { ...x, spaceBefore: value } : x)));
+  const set = (value) =>
+    withModules((m) => m.map((x) => (x.id === "bio" ? { ...x, spaceBefore: value } : x)));
   assert.ok(ids(set(0.4)).includes("module:space:bio"));
   assert.ok(!ids(set(0.5)).includes("module:space:bio"));
   assert.ok(!ids(set(1.5)).includes("module:space:bio")); // 2 x the 0.75 gap
@@ -161,19 +166,31 @@ test("modules: space above must be a multiple of the gap or 0.25rem", () => {
 
 test("modules: a gap that is off the 4 px grid still allows its own multiples", () => {
   const s = withTokens({ "--module-gap": "0.625rem" });
-  s.layout.modules = s.layout.modules.map((x) => (x.id === "bio" ? { ...x, spaceBefore: 1.25 } : x));
+  s.layout.modules = s.layout.modules.map((x) =>
+    x.id === "bio" ? { ...x, spaceBefore: 1.25 } : x,
+  );
   assert.ok(!ids(s).includes("module:space:bio"));
 });
 
 test("modules: mixed alignment across visible modules is flagged", () => {
   const mixed = withModules((m) =>
-    m.map((x) => (x.id === "bio" ? { ...x, align: "center" } : x.id === "intent" ? { ...x, align: "start" } : x)),
+    m.map((x) =>
+      x.id === "bio" ? { ...x, align: "center" } : x.id === "intent" ? { ...x, align: "start" } : x,
+    ),
   );
   fixClears(mixed, "module:align");
-  const same = withModules((m) => m.map((x) => (x.id === "bio" || x.id === "intent" ? { ...x, align: "center" } : x)));
+  const same = withModules((m) =>
+    m.map((x) => (x.id === "bio" || x.id === "intent" ? { ...x, align: "center" } : x)),
+  );
   assert.ok(!ids(same).includes("module:align"));
   const hidden = withModules((m) =>
-    m.map((x) => (x.id === "bio" ? { ...x, align: "center" } : x.id === "intent" ? { ...x, align: "start", visible: false } : x)),
+    m.map((x) =>
+      x.id === "bio"
+        ? { ...x, align: "center" }
+        : x.id === "intent"
+          ? { ...x, align: "start", visible: false }
+          : x,
+    ),
   );
   assert.ok(!ids(hidden).includes("module:align"));
 });
@@ -193,7 +210,11 @@ test("type: display must be at least 1.25x base", () => {
   const s = withTokens({ "--font-size-base": "1.25rem", "--font-size-display": "1.5rem" });
   const next = fixClears(s, "type:display-ratio");
   assert.ok(parseFloat(next.theme.tokens["--font-size-display"]) >= 1.25 * 1.25);
-  assert.ok(!ids(withTokens({ "--font-size-base": "1rem", "--font-size-display": "1.25rem" })).includes("type:display-ratio"));
+  assert.ok(
+    !ids(withTokens({ "--font-size-base": "1rem", "--font-size-display": "1.25rem" })).includes(
+      "type:display-ratio",
+    ),
+  );
 });
 
 test("type: base above 1.25rem breaks the hierarchy; below 0.875rem is a readability warning", () => {
@@ -224,7 +245,9 @@ test("type: font stacks must not be empty", () => {
 test("readability: badge padding below 0.125rem warns", () => {
   const s = withTokens({ "--badge-padding-y": "0.0625rem" });
   fixClears(s, "read:badge-padding:--badge-padding-y");
-  assert.ok(!ids(withTokens({ "--badge-padding-y": "0.125rem" })).some((id) => id.startsWith("read:badge")));
+  assert.ok(
+    !ids(withTokens({ "--badge-padding-y": "0.125rem" })).some((id) => id.startsWith("read:badge")),
+  );
 });
 
 // ----- Colour harmony ------------------------------------------------------------------
@@ -233,13 +256,21 @@ test("harmony: accent too close to the background in hue and lightness warns", (
   const s = withTokens({ "--color-bg": "#f4efe6", "--color-accent": "#ecdcc0" });
   fixClears(s, "harmony:accent-bg");
   // Same lightness, far apart in hue: fine.
-  assert.ok(!ids(withTokens({ "--color-bg": "#f4efe6", "--color-accent": "#c5d9ee" })).includes("harmony:accent-bg"));
+  assert.ok(
+    !ids(withTokens({ "--color-bg": "#f4efe6", "--color-accent": "#c5d9ee" })).includes(
+      "harmony:accent-bg",
+    ),
+  );
   // Very different lightness, same hue: fine.
   assert.ok(!ids(base()).includes("harmony:accent-bg"));
 });
 
 test("harmony: a very wide saturation spread across ink, muted and accent warns", () => {
-  const s = withTokens({ "--color-ink": "#1a1a1a", "--color-muted": "#666666", "--color-accent": "#ff2a00" });
+  const s = withTokens({
+    "--color-ink": "#1a1a1a",
+    "--color-muted": "#666666",
+    "--color-accent": "#ff2a00",
+  });
   const next = fixClears(s, "harmony:saturation");
   assert.ok(!ids(next).includes("harmony:saturation"));
   assert.ok(!ids(base()).includes("harmony:saturation"));
@@ -248,7 +279,20 @@ test("harmony: a very wide saturation spread across ink, muted and accent warns"
 // ----- Locked rules --------------------------------------------------------------------
 
 test("A6: medal, star or flame icons on interest or intent are locked", () => {
-  for (const id of ["star", "lucide:flame", "crown", "trophy", "medal-2", "award", "gauge", "bar-chart-2", "meter", "fire", "🔥", "★"]) {
+  for (const id of [
+    "star",
+    "lucide:flame",
+    "crown",
+    "trophy",
+    "medal-2",
+    "award",
+    "gauge",
+    "bar-chart-2",
+    "meter",
+    "fire",
+    "🔥",
+    "★",
+  ]) {
     for (const slot of ["interest", "intent"]) {
       const s = base();
       s.icons.overrides = { [slot]: id };
@@ -262,7 +306,12 @@ test("A6: medal, star or flame icons on interest or intent are locked", () => {
 
 test("A6: harmless icons, and forbidden ones on other slots, pass", () => {
   const ok = base();
-  ok.icons.overrides = { interest: "heart", intent: "start-circle", location: "map-pin", back: "arrow-left" };
+  ok.icons.overrides = {
+    interest: "heart",
+    intent: "start-circle",
+    location: "map-pin",
+    back: "arrow-left",
+  };
   assert.ok(!ids(ok).some((id) => id.startsWith("A6:")));
   const elsewhere = base();
   elsewhere.icons.overrides = { location: "star" };
@@ -338,7 +387,11 @@ test("A1 and A8: digits or percent in recipient-facing copy are locked", () => {
   }
   assert.ok(!ids(withCopy({ inboxEmpty: "Nothing yet" })).some((id) => id.startsWith("A1:")));
   // Numbers on the sender's side are fine.
-  assert.ok(!ids(withCopy({ onboardingBody: "You get 12 tokens each day." })).some((id) => id.startsWith("A1:")));
+  assert.ok(
+    !ids(withCopy({ onboardingBody: "You get 12 tokens each day." })).some((id) =>
+      id.startsWith("A1:"),
+    ),
+  );
   // Placeholders are not numbers.
   assert.ok(!ids(withCopy({ discoverEmpty: "{n} left" })).some((id) => id.startsWith("A1:")));
   fixClears(withCopy({ youBadgeLine: "You spent a token" }), "A1:token:youBadgeLine");
@@ -354,24 +407,57 @@ test("locked badge words: overrides that differ are locked", () => {
     assert.equal(find(s, `A6:badge-word:${key}`).severity, "locked");
     fixClears(s, `A6:badge-word:${key}`);
   }
-  const same = withCopy({ levelStandard: "Interested", levelHigh: "Highly interested", levelStrong: "Strong interest" });
+  const same = withCopy({
+    levelStandard: "Interested",
+    levelHigh: "Highly interested",
+    levelStrong: "Strong interest",
+  });
   assert.deepEqual(ids(same), []);
 });
 
 test("banned words from docs/12 in any copy override are locked", () => {
-  const banned = ["Boost your profile", "Gold member", "Top picks", "Last chance", "Don't miss out", "Don’t miss out", "They used their last tokens", "You owe a reply", "Premium visibility", "Maximum interest", "Rose", "Bid now", "Spent 3 of 10", "Waiting for your reply", "Super like"];
+  const banned = [
+    "Boost your profile",
+    "Gold member",
+    "Top picks",
+    "Last chance",
+    "Don't miss out",
+    "Don’t miss out",
+    "They used their last tokens",
+    "You owe a reply",
+    "Premium visibility",
+    "Maximum interest",
+    "Rose",
+    "Bid now",
+    "Spent 3 of 10",
+    "Waiting for your reply",
+    "Super like",
+  ];
   for (const text of banned) {
     const s = withCopy({ landingTitle: text });
     assert.ok(ids(s).includes("copy:banned:landingTitle"), text);
     fixClears(s, "copy:banned:landingTitle");
   }
-  for (const text of ["A quieter kind of interest.", "Stop", "Roses are fine in a garden? no: rosewood", "Bidirectional"]) {
+  for (const text of [
+    "A quieter kind of interest.",
+    "Stop",
+    "Roses are fine in a garden? no: rosewood",
+    "Bidirectional",
+  ]) {
     assert.ok(!ids(withCopy({ landingTitle: text })).includes("copy:banned:landingTitle"), text);
   }
 });
 
 test("countdown, timer, seen and read wording is locked", () => {
-  for (const text of ["Countdown to expiry", "A timer is running", "Seen just now", "Read 2m ago", "6 hours left", "Expires in a day", "Hurry"]) {
+  for (const text of [
+    "Countdown to expiry",
+    "A timer is running",
+    "Seen just now",
+    "Read 2m ago",
+    "6 hours left",
+    "Expires in a day",
+    "Hurry",
+  ]) {
     const s = withCopy({ interestSent: text });
     assert.ok(ids(s).includes("A4:time:interestSent"), text);
     fixClears(s, "A4:time:interestSent");

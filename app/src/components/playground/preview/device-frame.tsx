@@ -22,7 +22,16 @@ export function frameSize(width: number, height: number) {
 function Battery() {
   return (
     <svg width="26" height="12" viewBox="0 0 26 12" aria-hidden className="shrink-0">
-      <rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity="0.5" />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="21"
+        height="11"
+        rx="3"
+        fill="none"
+        stroke="currentColor"
+        opacity="0.5"
+      />
       <rect x="2" y="2" width="15" height="8" rx="1.8" fill="currentColor" />
       <rect x="23" y="4" width="2" height="4" rx="1" fill="currentColor" opacity="0.5" />
     </svg>
@@ -31,7 +40,14 @@ function Battery() {
 
 function Signal() {
   return (
-    <svg width="17" height="12" viewBox="0 0 17 12" aria-hidden className="shrink-0" fill="currentColor">
+    <svg
+      width="17"
+      height="12"
+      viewBox="0 0 17 12"
+      aria-hidden
+      className="shrink-0"
+      fill="currentColor"
+    >
       <rect x="0" y="8" width="3" height="4" rx="1" />
       <rect x="4.5" y="5.5" width="3" height="6.5" rx="1" />
       <rect x="9" y="3" width="3" height="9" rx="1" />
@@ -42,9 +58,19 @@ function Signal() {
 
 function CutoutShape({ kind }: { kind: Cutout }) {
   if (kind === "island")
-    return <div aria-hidden className="absolute left-1/2 top-[11px] h-[30px] w-[100px] -translate-x-1/2 rounded-full bg-black" />;
+    return (
+      <div
+        aria-hidden
+        className="absolute left-1/2 top-[11px] h-[30px] w-[100px] -translate-x-1/2 rounded-full bg-black"
+      />
+    );
   if (kind === "punch")
-    return <div aria-hidden className="absolute left-1/2 top-[10px] size-[14px] -translate-x-1/2 rounded-full bg-black" />;
+    return (
+      <div
+        aria-hidden
+        className="absolute left-1/2 top-[10px] size-[14px] -translate-x-1/2 rounded-full bg-black"
+      />
+    );
   return (
     <div
       aria-hidden
@@ -80,14 +106,21 @@ export function DeviceFrame({
       data-preview-frame
       data-device={deviceId}
       className="relative shrink-0 bg-black shadow-2xl"
-      style={{ width: size.width, height: size.height, borderRadius: look.radius + BEZEL, padding: BEZEL }}
+      style={{
+        width: size.width,
+        height: size.height,
+        borderRadius: look.radius + BEZEL,
+        padding: BEZEL,
+      }}
     >
       <div
         data-preview-scope
         className="relative flex flex-col overflow-hidden"
         style={{ ...scopeStyle(state), width, height, borderRadius: look.radius }}
       >
-        {layer && <div aria-hidden className="pointer-events-none absolute inset-0" style={layer} />}
+        {layer && (
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={layer} />
+        )}
         <div
           aria-hidden
           data-safe-area="top"
@@ -101,7 +134,10 @@ export function DeviceFrame({
           </span>
         </div>
         <CutoutShape kind={look.cutout} />
-        <div data-preview-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          data-preview-scroll
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           <div className="relative flex min-h-full flex-col">{children}</div>
         </div>
         <div

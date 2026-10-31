@@ -5,8 +5,10 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { exportAll, parseImport } from "@/lib/playground/export";
 import { usePlayground } from "@/lib/playground/store";
 
-const button = "inline-flex min-h-11 items-center justify-center rounded-full border border-line px-4 text-sm";
-const primary = "inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-4 text-sm text-bg";
+const button =
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-line px-4 text-sm";
+const primary =
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-4 text-sm text-bg";
 const overlay = "fixed inset-0 z-50 bg-black/50";
 const panel =
   "fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-2xl";
@@ -56,7 +58,7 @@ export function ExportDialog() {
   const importState = usePlayground((s) => s.importState);
   // Subscribing to the whole store keeps the open dialog in step with the controls.
   const state = usePlayground((s) => s);
-  const files = exportAll(state);
+  const files = open ? exportAll(state) : [];
 
   function tryImport(text: string) {
     const result = parseImport(text);
@@ -68,7 +70,10 @@ export function ExportDialog() {
       setImportNote({ ok: false, text: "That design could not be loaded." });
       return;
     }
-    setImportNote({ ok: true, text: ["Design imported. It is now showing in the preview.", ...result.notes].join(" ") });
+    setImportNote({
+      ok: true,
+      text: ["Design imported. It is now showing in the preview.", ...result.notes].join(" "),
+    });
     setPasted("");
   }
 
@@ -77,7 +82,10 @@ export function ExportDialog() {
     event.target.value = "";
     if (!file) return;
     if (file.size > 8_000_000) {
-      setImportNote({ ok: false, text: "That file is larger than 8 MB, so it is probably not a design." });
+      setImportNote({
+        ok: false,
+        text: "That file is larger than 8 MB, so it is probably not a design.",
+      });
       return;
     }
     try {
@@ -115,9 +123,19 @@ export function ExportDialog() {
               Close
             </Dialog.Close>
           </div>
-          <Tabs.Root value={tab} onValueChange={(value) => { setTab(value); setNote(""); }} className="grid gap-3">
+          <Tabs.Root
+            value={tab}
+            onValueChange={(value) => {
+              setTab(value);
+              setNote("");
+            }}
+            className="grid gap-3"
+          >
             <Tabs.List aria-label="Format" className="flex flex-wrap gap-1">
-              {[...files.map((f) => ({ id: f.id as string, label: f.label })), { id: "import", label: "Import" }].map((item) => (
+              {[
+                ...files.map((f) => ({ id: f.id as string, label: f.label })),
+                { id: "import", label: "Import" },
+              ].map((item) => (
                 <Tabs.Trigger
                   key={item.id}
                   value={item.id}
@@ -142,7 +160,13 @@ export function ExportDialog() {
                   <button
                     type="button"
                     className={primary}
-                    onClick={async () => setNote((await copyText(file.text)) ? `${file.label} copied.` : "Copy failed. Select the text and copy it by hand.")}
+                    onClick={async () =>
+                      setNote(
+                        (await copyText(file.text))
+                          ? `${file.label} copied.`
+                          : "Copy failed. Select the text and copy it by hand.",
+                      )
+                    }
                   >
                     Copy
                   </button>
@@ -184,14 +208,28 @@ export function ExportDialog() {
                 <button type="button" className={button} onClick={() => fileRef.current?.click()}>
                   Choose a file
                 </button>
-                <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-label="Design file" onChange={onFile} />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-label="Design file"
+                  onChange={onFile}
+                />
               </div>
               {importNote && (
-                <p role="status" className={`text-sm ${importNote.ok ? "text-ink" : "text-accent"}`}>
+                <p
+                  role="status"
+                  className={`text-sm ${importNote.ok ? "text-ink" : "text-accent"}`}
+                >
                   {importNote.text}
                 </p>
               )}
-              <p className="text-xs text-muted">Importing replaces the whole design in this browser. Export first if you want to keep the current one.</p>
+              <p className="text-xs text-muted">
+                Importing replaces the whole design in this browser. Export first if you want to
+                keep the current one.
+              </p>
             </Tabs.Content>
           </Tabs.Root>
         </Dialog.Content>
@@ -211,7 +249,8 @@ export function ResetButton() {
         <AlertDialog.Content className={panel}>
           <AlertDialog.Title className="font-display text-xl">Reset everything?</AlertDialog.Title>
           <AlertDialog.Description className="text-sm text-muted">
-            This puts colours, fonts, modules, icons and wording back to how the live app looks today. It cannot be undone, so export first if you want to keep this design.
+            This puts colours, fonts, modules, icons and wording back to how the live app looks
+            today. It cannot be undone, so export first if you want to keep this design.
           </AlertDialog.Description>
           <div className="flex flex-wrap justify-end gap-2">
             <AlertDialog.Cancel className={button}>Keep my design</AlertDialog.Cancel>

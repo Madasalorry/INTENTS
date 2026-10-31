@@ -167,7 +167,10 @@ const snapGrid = (rem: number) => Math.round(rem / THRESHOLDS.gridRem) * THRESHO
 /** Floors to two decimals so "4.49" is never shown as "4.5". */
 const ratioText = (ratio: number) => `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
 
-function withTokens(state: PlaygroundState, patch: Record<string, string>): Partial<PlaygroundState> {
+function withTokens(
+  state: PlaygroundState,
+  patch: Record<string, string>,
+): Partial<PlaygroundState> {
   return { theme: { ...state.theme, tokens: { ...state.theme.tokens, ...patch } } };
 }
 
@@ -218,13 +221,55 @@ const CONTRAST_PAIRS: {
   min: number;
   label: string;
 }[] = [
-  { id: "ink-bg", fg: "--color-ink", bg: "--color-bg", min: THRESHOLDS.textContrast, label: "Text on the background" },
-  { id: "ink-surface", fg: "--color-ink", bg: "--color-surface", min: THRESHOLDS.textContrast, label: "Text on cards" },
-  { id: "muted-bg", fg: "--color-muted", bg: "--color-bg", min: THRESHOLDS.textContrast, label: "Muted text on the background" },
-  { id: "muted-surface", fg: "--color-muted", bg: "--color-surface", min: THRESHOLDS.textContrast, label: "Muted text on cards" },
-  { id: "accent-ink-accent", fg: "--color-accent-ink", bg: "--color-accent", min: THRESHOLDS.textContrast, label: "Text on the accent colour" },
-  { id: "accent-bg", fg: "--color-accent", bg: "--color-bg", min: THRESHOLDS.largeContrast, label: "Accent against the background" },
-  { id: "accent-surface", fg: "--color-accent", bg: "--color-surface", min: THRESHOLDS.largeContrast, label: "Large display text in the accent colour on cards" },
+  {
+    id: "ink-bg",
+    fg: "--color-ink",
+    bg: "--color-bg",
+    min: THRESHOLDS.textContrast,
+    label: "Text on the background",
+  },
+  {
+    id: "ink-surface",
+    fg: "--color-ink",
+    bg: "--color-surface",
+    min: THRESHOLDS.textContrast,
+    label: "Text on cards",
+  },
+  {
+    id: "muted-bg",
+    fg: "--color-muted",
+    bg: "--color-bg",
+    min: THRESHOLDS.textContrast,
+    label: "Muted text on the background",
+  },
+  {
+    id: "muted-surface",
+    fg: "--color-muted",
+    bg: "--color-surface",
+    min: THRESHOLDS.textContrast,
+    label: "Muted text on cards",
+  },
+  {
+    id: "accent-ink-accent",
+    fg: "--color-accent-ink",
+    bg: "--color-accent",
+    min: THRESHOLDS.textContrast,
+    label: "Text on the accent colour",
+  },
+  {
+    id: "accent-bg",
+    fg: "--color-accent",
+    bg: "--color-bg",
+    min: THRESHOLDS.largeContrast,
+    label: "Accent against the background",
+  },
+  {
+    id: "accent-surface",
+    fg: "--color-accent",
+    bg: "--color-surface",
+    min: THRESHOLDS.largeContrast,
+    label: "Large display text in the accent colour on cards",
+  },
 ];
 
 function checkContrast(state: PlaygroundState): Violation[] {
@@ -294,7 +339,10 @@ function checkSpacing(state: PlaygroundState): Violation[] {
             for (let i = 1; i < sorted.length; i += 1) {
               if (sorted[i] <= sorted[i - 1] + EPS) sorted[i] = sorted[i - 1] + THRESHOLDS.gridRem;
             }
-            return withTokens(s, Object.fromEntries(scale.map((name, i) => [name, remText(sorted[i])])));
+            return withTokens(
+              s,
+              Object.fromEntries(scale.map((name, i) => [name, remText(sorted[i])])),
+            );
           },
         },
       });
@@ -334,11 +382,16 @@ function checkSpacing(state: PlaygroundState): Violation[] {
         fix: {
           label: "Sort and space them out",
           apply: (s) => {
-            const sorted = radii.map((name) => toRem(s.theme.tokens[name]) ?? 0).sort((a, b) => a - b);
+            const sorted = radii
+              .map((name) => toRem(s.theme.tokens[name]) ?? 0)
+              .sort((a, b) => a - b);
             for (let i = 1; i < sorted.length; i += 1) {
               if (sorted[i] <= sorted[i - 1] + EPS) sorted[i] = sorted[i - 1] + THRESHOLDS.gridRem;
             }
-            return withTokens(s, Object.fromEntries(radii.map((name, i) => [name, remText(sorted[i])])));
+            return withTokens(
+              s,
+              Object.fromEntries(radii.map((name, i) => [name, remText(sorted[i])])),
+            );
           },
         },
       });
@@ -371,13 +424,18 @@ function checkModules(state: PlaygroundState): Violation[] {
             apply: (s) =>
               withModules(
                 s,
-                s.layout.modules.map((x) => (x.id === m.id ? { ...x, spaceBefore: round4(nearest) } : x)),
+                s.layout.modules.map((x) =>
+                  x.id === m.id ? { ...x, spaceBefore: round4(nearest) } : x,
+                ),
               ),
           },
         });
       }
     }
-    if (m.scale != null && (m.scale < THRESHOLDS.scaleMin - EPS || m.scale > THRESHOLDS.scaleMax + EPS)) {
+    if (
+      m.scale != null &&
+      (m.scale < THRESHOLDS.scaleMin - EPS || m.scale > THRESHOLDS.scaleMax + EPS)
+    ) {
       const clamped = clamp(m.scale, THRESHOLDS.scaleMin, THRESHOLDS.scaleMax);
       out.push({
         id: `module:scale:${m.id}`,
@@ -402,8 +460,10 @@ function checkModules(state: PlaygroundState): Violation[] {
   const kinds = new Set(aligned.map((m) => m.align));
   if (kinds.size > 1) {
     const counts = new Map<string, number>();
-    for (const m of aligned) counts.set(m.align as string, (counts.get(m.align as string) ?? 0) + 1);
-    const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0] as "start" | "center" | "end";
+    for (const m of aligned)
+      counts.set(m.align as string, (counts.get(m.align as string) ?? 0) + 1);
+    const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0] as
+      "start" | "center" | "end";
     out.push({
       id: "module:align",
       severity: "warn",
@@ -415,7 +475,9 @@ function checkModules(state: PlaygroundState): Violation[] {
         apply: (s) =>
           withModules(
             s,
-            s.layout.modules.map((x) => (x.visible && x.align != null ? { ...x, align: common } : x)),
+            s.layout.modules.map((x) =>
+              x.visible && x.align != null ? { ...x, align: common } : x,
+            ),
           ),
       },
     });
@@ -530,7 +592,12 @@ function checkHarmony(state: PlaygroundState): Violation[] {
   };
   const accent = read("--color-accent");
   const bg = read("--color-bg");
-  if (accent && bg && accent.s >= THRESHOLDS.harmonyMinSaturation && bg.s >= THRESHOLDS.harmonyMinSaturation) {
+  if (
+    accent &&
+    bg &&
+    accent.s >= THRESHOLDS.harmonyMinSaturation &&
+    bg.s >= THRESHOLDS.harmonyMinSaturation
+  ) {
     const dh = Math.abs(accent.h - bg.h);
     const hueDiff = Math.min(dh, 360 - dh);
     const lightDiff = Math.abs(accent.l - bg.l);
@@ -558,14 +625,20 @@ function checkHarmony(state: PlaygroundState): Violation[] {
 
   const named = ["--color-ink", "--color-muted", "--color-accent"]
     .map((name) => ({ name, hsl: read(name) }))
-    .filter((item): item is { name: string; hsl: NonNullable<ReturnType<typeof read>> } => item.hsl != null);
+    .filter(
+      (item): item is { name: string; hsl: NonNullable<ReturnType<typeof read>> } =>
+        item.hsl != null,
+    );
   if (named.length === 3) {
     const sats = named.map((item) => item.hsl.s);
     const spread = Math.max(...sats) - Math.min(...sats);
     if (spread > THRESHOLDS.saturationSpreadMax) {
       const top = named.reduce((a, b) => (b.hsl.s > a.hsl.s ? b : a));
       // A little under the limit, so rounding to a hex colour cannot land back over it.
-      const targetSat = Math.max(0, Math.floor(Math.min(...sats) + THRESHOLDS.saturationSpreadMax - 5));
+      const targetSat = Math.max(
+        0,
+        Math.floor(Math.min(...sats) + THRESHOLDS.saturationSpreadMax - 5),
+      );
       out.push({
         id: "harmony:saturation",
         severity: "warn",
@@ -633,7 +706,8 @@ function checkLocked(state: PlaygroundState): Violation[] {
         id: "A7:photo-hidden",
         severity: "locked",
         rule: "A7 the badge does not outrank the person",
-        message: "The photo is hidden while the interest badge is shown. The person must come first.",
+        message:
+          "The photo is hidden while the interest badge is shown. The person must come first.",
         target: "photo",
         fix: {
           label: "Show the photo",
@@ -671,7 +745,8 @@ function checkLocked(state: PlaygroundState): Violation[] {
             const [item] = list.splice(from, 1);
             let after = -1;
             list.forEach((m, i) => {
-              if (m.visible && (m.id === "photo" || m.id === "nameAge" || m.id === "bio")) after = i;
+              if (m.visible && (m.id === "photo" || m.id === "nameAge" || m.id === "bio"))
+                after = i;
             });
             list.splice(after + 1, 0, item);
             return withModules(s, list);

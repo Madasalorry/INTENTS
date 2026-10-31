@@ -1,6 +1,19 @@
-import { DEFAULT_MODULES, MODULE_LABEL, type ModuleAlign, type ModuleConfig, type ModuleLook, type ModulePlacement } from "@/components/screens";
+import {
+  DEFAULT_MODULES,
+  MODULE_LABEL,
+  type ModuleAlign,
+  type ModuleConfig,
+  type ModuleLook,
+  type ModulePlacement,
+} from "@/components/screens";
 import { usePlayground } from "@/lib/playground/store";
-import { ControlButton, ScaleControl, SegmentedControl, SliderControl, ToggleControl } from "../controls";
+import {
+  ControlButton,
+  ScaleControl,
+  SegmentedControl,
+  SliderControl,
+  ToggleControl,
+} from "../controls";
 
 const LOOKS: { value: ModuleLook; label: string }[] = [
   { value: "text", label: "Text" },
@@ -45,7 +58,11 @@ export function ModuleOptions({ config }: { config: ModuleConfig }) {
     });
 
   return (
-    <div role="group" aria-label={`Options for ${MODULE_LABEL[id]}`} className="grid gap-0.5 border-t border-line pb-2 pt-1">
+    <div
+      role="group"
+      aria-label={`Options for ${MODULE_LABEL[id]}`}
+      className="grid gap-0.5 border-t border-line pb-2 pt-1"
+    >
       {HAS_LOOK.has(id) && (
         <SegmentedControl
           label="Look"

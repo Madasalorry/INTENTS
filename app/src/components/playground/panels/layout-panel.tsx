@@ -306,7 +306,10 @@ export function LayoutPanel() {
                   onPointerDown={(event) => onPointerDown(event, id)}
                   onPointerMove={(event) => onPointerMove(event, id)}
                   onPointerUp={(event) => onPointerUp(event, id)}
-                  onPointerCancel={() => setDrag(null)}
+                  onPointerCancel={(event) => {
+                    // A mouse drag ends with pointercancel when the browser takes over; keep it.
+                    if (event.pointerType !== "mouse") setDrag(null);
+                  }}
                   onKeyDown={(event) => onHandleKeyDown(event, id)}
                   onBlur={() => onHandleBlur(id)}
                   style={{ touchAction: "none" }}
