@@ -174,3 +174,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Verified:** the role list for the branch now shows only `neondb_owner`.
 - **Owner steps done (same day):** `NEON_READONLY_URL` deleted and the `nq` install line removed from the cloud environment settings. DB-READONLY is closed.
 - **Changed:** this entry, HANDOVER.md, and CLAUDE.md (DB-READONLY item removed; PICKUP-01 now lists only the open review questions). No app code changed.
+
+## 2026-10-31 — Review questions (PICKUP-01 item 3), answered from code
+
+- **What `interest_received` records:** it fires inside `sendInterest` (`intents-allocate.ts`), in the same transaction as the spend and `interest_sent`. Props: `recipient_id`, `sender_id`, `interest_id`, `level`, `badge_shown`, plus a timestamp. This matches `docs/09`.
+- **Why the 4 events sat on one user:** `record()` (`intents-events.ts`) fills `events.user_id` with the first of `user_id`, `sender_id`, `recipient_id`, and so on. The recipient-side events (`interest_received`, `interest_opened`, `interest_dismissed`, `interest_blocked`, `interest_reported`, `interest_reciprocated`) all carry `sender_id`, so the column holds the **sender**. Here that is the owner, who also has the 4 `interest_sent` events. Both ids are still in `props`, so nothing is lost.
+- **Not changed, to decide later:** whether recipient-side events should be attributed to the recipient. It changes how analytics reads, and old rows can't be rewritten (events are append-only, F-20).
+- **Who the recipients are:** not answerable from code. They are whoever the sender picked in Discover; seeded profiles are `demo-<n>` and `sample-*` (both marked as samples), so "real" recipients could be demo profiles or actual accounts. The owner chose to skip the data check for now. It is pinned as NEON-RECONNECT in `CLAUDE.md`.
+- **Changed:** this entry and CLAUDE.md (PICKUP-01 replaced by NEON-RECONNECT). No app code changed; no profile data read.
+
