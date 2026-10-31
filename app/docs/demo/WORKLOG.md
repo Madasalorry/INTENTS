@@ -191,3 +191,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Unchanged:** `user_id`, the dashboard and OODA figures (they count events by name), and every product rule.
 - **Deploy note:** `npm run build` runs the migrations, so the first build after this merges adds the nullable column to the live Neon database. `docs/ROLLBACK.md` has the undo SQL.
 
+## 2026-10-31 — Recipient check (NEON-RECONNECT closed)
+
+- **Question:** who received the 5 test interests (the second PICKUP-01 review question).
+- **How:** the owner ran one aggregate query in the Neon SQL Editor and shared the counts. Neon was not reconnected, and no profile data, names, emails or messages were read.
+- **Result:** `demo-*` 4, `other` 1, `sample-*` 0 (5 interests in all).
+- **What it means:** the 4 interests the owner sent went to seeded `demo-<n>` profiles, not to other real people. The single `other` recipient is a non-demo, non-sample account; the earlier entry shows that interest came from a seeded `sample-*` sender (Strong, no event, no spend). So no third-party user received a test interest. The earlier "4 real→real" wording meant ids without the `sample-` prefix; the recipients of those 4 were demo profiles.
+- **Changed:** this entry and CLAUDE.md (the NEON-RECONNECT pin removed). No app code changed.
+
