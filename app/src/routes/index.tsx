@@ -28,15 +28,19 @@ import {
   savePreferences,
 } from "@/lib/intents.functions";
 import { t } from "@/lib/copy";
+import { LIVE_ICONS } from "@/lib/live-design";
+import { getIconSet } from "@/lib/playground/icon-sets";
 import {
   AppShell,
   BrowseNav,
+  IconProvider,
   ChatCard,
   InboxCard,
   LandingView,
   OnboardingView,
   ProfileCardView,
   YouView,
+  type IconSlotId,
   type OnboardingForm,
   type Tab,
   type YouPrefs,
@@ -45,9 +49,21 @@ import {
 
 export const Route = createFileRoute("/")({ component: Home });
 
+/** The live icons: the owner's chosen set, per-place choices, size and stroke (live-design.ts). */
+const iconSet = getIconSet(LIVE_ICONS.setId);
+const overrides: Record<string, string | undefined> = LIVE_ICONS.overrides;
+const renderIcon = (slot: IconSlotId) =>
+  iconSet.render(slot, overrides[slot], { size: LIVE_ICONS.size, strokeWidth: LIVE_ICONS.strokeWidth });
+
 function Home() {
   const { user, isPending } = useCurrentUserState();
-  if (user) return <App />;
+  if (user) {
+    return (
+      <IconProvider render={renderIcon}>
+        <App />
+      </IconProvider>
+    );
+  }
   return <Landing checking={isPending} />;
 }
 

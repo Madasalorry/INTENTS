@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "view": {
+    "screen": "discover",
+    "device": "iphone15pro"
+  },
+  "theme": {
+    "tokens": {
+      "--color-bg": "#f4efe6",
+      "--color-surface": "#fffdf8",
+      "--color-ink": "#1c1915",
+      "--color-muted": "#6b645b",
+      "--color-accent": "#b4532a",
+      "--color-accent-ink": "#fff8f3",
+      "--color-line": "#e4dcd0",
+      "--font-sans": "\"Source Sans 3\", ui-sans-serif, system-ui, sans-serif",
+      "--font-display": "\"Fraunces\", ui-serif, Georgia, serif",
+      "--font-size-base": "1rem",
+      "--font-size-display": "2rem",
+      "--line-height": "1.5",
+      "--font-weight-base": "400",
+      "--font-weight-display": "400",
+      "--space-xs": "0.25rem",
+      "--space-sm": "0.5rem",
+      "--space-md": "1rem",
+      "--space-lg": "1.5rem",
+      "--module-gap": "0.75rem",
+      "--module-padding": "1.25rem",
+      "--page-padding": "1.25rem",
+      "--radius-sm": "0.5rem",
+      "--radius-md": "1rem",
+      "--radius-lg": "1.5rem",
+      "--radius-full": "9999px",
+      "--photo-height": "18rem",
+      "--badge-padding-x": "0.75rem",
+      "--badge-padding-y": "0.25rem"
+    },
+    "background": {
+      "image": null,
+      "size": "cover",
+      "position": "center",
+      "opacity": 1
+    },
+    "paletteId": "warm-paper",
+    "basePaletteId": "warm-paper"
+  },
+  "layout": {
+    "modules": [
+      {
+        "id": "photo",
+        "visible": true
+      },
+      {
+        "id": "nameAge",
+        "visible": true,
+        "placement": "overlay"
+      },
+      {
+        "id": "location",
+        "visible": true,
+        "placement": "overlay"
+      },
+      {
+        "id": "bio",
+        "visible": true
+      },
+      {
+        "id": "intent",
+        "visible": true,
+        "look": "text"
+      },
+      {
+        "id": "interests",
+        "visible": true,
+        "look": "text"
+      },
+      {
+        "id": "details",
+        "visible": true
+      },
+      {
+        "id": "prompts",
+        "visible": true
+      },
+      {
+        "id": "interestBadge",
+        "visible": true,
+        "look": "pill"
+      }
+    ]
+  },
+  "type": {
+    "copy": {},
+    "editing": false
+  },
+  "icons": {
+    "setId": "none",
+    "overrides": {},
+    "size": 1,
+    "strokeWidth": 2
+  },
+  "ux": {
+    "acknowledged": []
+  }
+}

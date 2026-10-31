@@ -1,21 +1,56 @@
 @import "tailwindcss";
 
+/*
+ * The live design: the owner's "midnight" design of 2026-10-31
+ * (docs/playground/designs/midnight-2026-10-31.json; the original is original-warm-paper.json).
+ * These values are the defaults in src/lib/playground/tokens.ts, and scripts/live-design.test.mjs
+ * keeps the two in step. Colours and fonts live in @theme so Tailwind's utilities use them.
+ */
 @theme {
-  --color-bg: #f4efe6;
-  --color-surface: #fffdf8;
-  --color-ink: #1c1915;
-  --color-muted: #6b645b;
-  --color-accent: #b4532a;
-  --color-accent-ink: #fff8f3;
-  --color-line: #e4dcd0;
+  --color-bg: #12141c;
+  --color-surface: #1c202c;
+  --color-ink: #eceef6;
+  --color-muted: #a6adc2;
+  --color-accent: #99a9f5;
+  --color-accent-ink: #0f1220;
+  --color-line: #313849;
   --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
+}
+
+/* The other design tokens. The screens read these with the same names (var(--space-lg, ...)). */
+:root {
+  color-scheme: dark;
+  --font-size-base: 1rem;
+  --font-size-display: 2rem;
+  --line-height: 1.5;
+  --font-weight-base: 400;
+  --font-weight-display: 500;
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --module-gap: 1rem;
+  --module-padding: 1.25rem;
+  --page-padding: 0.75rem;
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-full: 9999px;
+  --photo-height: 20rem;
+  --badge-padding-x: 0.75rem;
+  --badge-padding-y: 0.125rem;
 }
 
 @layer base {
   html, body { background: var(--color-bg); color: var(--color-ink); }
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
-  body { font-family: var(--font-sans); line-height: 1.5; }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-base);
+    line-height: var(--line-height);
+  }
 }
 
 @utility font-display {

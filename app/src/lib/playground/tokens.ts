@@ -22,13 +22,13 @@ export type TokenDef = {
 };
 
 export const TOKEN_DEFS: TokenDef[] = [
-  { name: "--color-bg", label: "Background", group: "colour", kind: "color", default: "#f4efe6" },
-  { name: "--color-surface", label: "Surface", group: "colour", kind: "color", default: "#fffdf8" },
-  { name: "--color-ink", label: "Ink (text)", group: "colour", kind: "color", default: "#1c1915" },
-  { name: "--color-muted", label: "Muted text", group: "colour", kind: "color", default: "#6b645b" },
-  { name: "--color-accent", label: "Accent", group: "colour", kind: "color", default: "#b4532a" },
-  { name: "--color-accent-ink", label: "Text on accent", group: "colour", kind: "color", default: "#fff8f3" },
-  { name: "--color-line", label: "Lines", group: "colour", kind: "color", default: "#e4dcd0" },
+  { name: "--color-bg", label: "Background", group: "colour", kind: "color", default: "#12141c" },
+  { name: "--color-surface", label: "Surface", group: "colour", kind: "color", default: "#1c202c" },
+  { name: "--color-ink", label: "Ink (text)", group: "colour", kind: "color", default: "#eceef6" },
+  { name: "--color-muted", label: "Muted text", group: "colour", kind: "color", default: "#a6adc2" },
+  { name: "--color-accent", label: "Accent", group: "colour", kind: "color", default: "#99a9f5" },
+  { name: "--color-accent-ink", label: "Text on accent", group: "colour", kind: "color", default: "#0f1220" },
+  { name: "--color-line", label: "Lines", group: "colour", kind: "color", default: "#313849" },
 
   { name: "--font-sans", label: "Body font", group: "type", kind: "font", default: '"Source Sans 3", ui-sans-serif, system-ui, sans-serif' },
   { name: "--font-display", label: "Display font", group: "type", kind: "font", default: '"Fraunces", ui-serif, Georgia, serif' },
@@ -36,24 +36,24 @@ export const TOKEN_DEFS: TokenDef[] = [
   { name: "--font-size-display", label: "Display size", group: "type", kind: "length", default: "2rem", min: 1.25, max: 3.5, step: 0.0625, unit: "rem" },
   { name: "--line-height", label: "Line height", group: "type", kind: "number", default: "1.5", min: 1, max: 2, step: 0.05, unit: "" },
   { name: "--font-weight-base", label: "Body weight", group: "type", kind: "weight", default: "400", min: 300, max: 700, step: 100, unit: "", added: true },
-  { name: "--font-weight-display", label: "Display weight", group: "type", kind: "weight", default: "400", min: 300, max: 700, step: 100, unit: "", added: true },
+  { name: "--font-weight-display", label: "Display weight", group: "type", kind: "weight", default: "500", min: 300, max: 700, step: 100, unit: "", added: true },
 
   { name: "--space-xs", label: "Space XS", group: "space", kind: "length", default: "0.25rem", min: 0, max: 1, step: 0.0625, unit: "rem" },
   { name: "--space-sm", label: "Space S", group: "space", kind: "length", default: "0.5rem", min: 0, max: 1.5, step: 0.0625, unit: "rem" },
   { name: "--space-md", label: "Space M", group: "space", kind: "length", default: "1rem", min: 0, max: 2, step: 0.0625, unit: "rem" },
   { name: "--space-lg", label: "Space L", group: "space", kind: "length", default: "1.5rem", min: 0, max: 3, step: 0.0625, unit: "rem" },
-  { name: "--module-gap", label: "Gap between modules", group: "space", kind: "length", default: "0.75rem", min: 0, max: 2, step: 0.0625, unit: "rem" },
+  { name: "--module-gap", label: "Gap between modules", group: "space", kind: "length", default: "1rem", min: 0, max: 2, step: 0.0625, unit: "rem" },
   { name: "--module-padding", label: "Module padding", group: "space", kind: "length", default: "1.25rem", min: 0.5, max: 2.5, step: 0.0625, unit: "rem", added: true },
-  { name: "--page-padding", label: "Page side padding", group: "space", kind: "length", default: "1.25rem", min: 0.5, max: 2.5, step: 0.0625, unit: "rem", added: true },
+  { name: "--page-padding", label: "Page side padding", group: "space", kind: "length", default: "0.75rem", min: 0.5, max: 2.5, step: 0.0625, unit: "rem", added: true },
 
-  { name: "--radius-sm", label: "Radius S", group: "radius", kind: "length", default: "0.5rem", min: 0, max: 1.5, step: 0.0625, unit: "rem" },
+  { name: "--radius-sm", label: "Radius S", group: "radius", kind: "length", default: "0.75rem", min: 0, max: 1.5, step: 0.0625, unit: "rem" },
   { name: "--radius-md", label: "Radius M", group: "radius", kind: "length", default: "1rem", min: 0, max: 2, step: 0.0625, unit: "rem" },
   { name: "--radius-lg", label: "Radius L (cards)", group: "radius", kind: "length", default: "1.5rem", min: 0, max: 3, step: 0.0625, unit: "rem" },
   { name: "--radius-full", label: "Radius full (pills)", group: "radius", kind: "length", default: "9999px", min: 0, max: 9999, step: 1, unit: "px" },
 
-  { name: "--photo-height", label: "Photo height", group: "size", kind: "length", default: "18rem", min: 8, max: 30, step: 0.25, unit: "rem" },
+  { name: "--photo-height", label: "Photo height", group: "size", kind: "length", default: "20rem", min: 8, max: 30, step: 0.25, unit: "rem" },
   { name: "--badge-padding-x", label: "Badge padding across", group: "size", kind: "length", default: "0.75rem", min: 0.25, max: 2, step: 0.0625, unit: "rem" },
-  { name: "--badge-padding-y", label: "Badge padding down", group: "size", kind: "length", default: "0.25rem", min: 0, max: 1, step: 0.0625, unit: "rem" },
+  { name: "--badge-padding-y", label: "Badge padding down", group: "size", kind: "length", default: "0.125rem", min: 0, max: 1, step: 0.0625, unit: "rem" },
 ];
 
 export type TokenName = (typeof TOKEN_DEFS)[number]["name"];

@@ -3,14 +3,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { contrastRatio } from "../src/lib/playground/color.ts";
+import { LIVE_PALETTE_ID } from "../src/lib/live-design.ts";
 import { PALETTES } from "../src/lib/playground/palettes.ts";
 import { COLOR_TOKENS, DEFAULT_TOKENS } from "../src/lib/playground/tokens.ts";
 
 const get = (palette, name) => palette.colors[`--color-${name}`];
 
-test("warm-paper is first and equals the live defaults", () => {
+test("warm-paper (the original) is first, and the live palette equals the defaults", () => {
   assert.equal(PALETTES[0].id, "warm-paper");
-  for (const name of COLOR_TOKENS) assert.equal(PALETTES[0].colors[name], DEFAULT_TOKENS[name]);
+  const live = PALETTES.find((p) => p.id === LIVE_PALETTE_ID);
+  assert.ok(live, "the live palette is in the list");
+  for (const name of COLOR_TOKENS) assert.equal(live.colors[name], DEFAULT_TOKENS[name]);
 });
 
 test("there are 5 to 6 palettes with unique ids and every colour token", () => {

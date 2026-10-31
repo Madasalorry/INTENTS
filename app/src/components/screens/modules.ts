@@ -45,15 +45,18 @@ export const MODULE_LABEL: Record<ModuleId, string> = {
   prompts: "Prompts",
 };
 
-/** Today's live layout. Name, age and location sit on the photo; the badge is hidden unless given. */
+/**
+ * The live layout (the owner's design of 2026-10-31): name and age above the photo, location
+ * below it, the interest badge after the bio. The badge shows only where an interest exists.
+ */
 export const DEFAULT_MODULES: ModuleConfig[] = [
+  { id: "nameAge", visible: true, placement: "flow" },
   { id: "photo", visible: true },
-  { id: "nameAge", visible: true, placement: "overlay" },
-  { id: "location", visible: true, placement: "overlay" },
-  { id: "bio", visible: true },
+  { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
+  { id: "bio", visible: true, scale: 1 },
   { id: "intent", visible: true, look: "text" },
-  { id: "interests", visible: true, look: "text" },
-  { id: "details", visible: true },
-  { id: "prompts", visible: true },
   { id: "interestBadge", visible: true, look: "pill" },
+  { id: "details", visible: true },
+  { id: "interests", visible: true, look: "text" },
+  { id: "prompts", visible: true },
 ];

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { CopyKey } from "@/lib/copy";
 import type { IconSlotId, ModuleConfig, ModuleId } from "@/components/screens";
 import { DEFAULT_MODULES } from "@/components/screens";
+import { LIVE_PALETTE_ID } from "../live-design";
 import { DEFAULT_TOKENS } from "./tokens";
 import {
   defaultState,
@@ -78,7 +79,7 @@ export const usePlayground = create<PlaygroundStore>()(
           },
         })),
       resetTokens: () =>
-        set((s) => ({ theme: { ...s.theme, tokens: { ...DEFAULT_TOKENS }, paletteId: "warm-paper", basePaletteId: "warm-paper" } })),
+        set((s) => ({ theme: { ...s.theme, tokens: { ...DEFAULT_TOKENS }, paletteId: LIVE_PALETTE_ID, basePaletteId: LIVE_PALETTE_ID } })),
       setBackground: (patch) =>
         set((s) => ({ theme: { ...s.theme, background: { ...s.theme.background, ...patch } } })),
       setPaletteId: (paletteId) =>

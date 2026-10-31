@@ -4,7 +4,7 @@
  *
  * Each palette passes the text rules checked in scripts/playground-theme.test.mjs: ink and
  * muted on both bg and surface at 4.5:1 or more, accent-ink on accent at 4.5:1 or more, and
- * accent against bg at 3:1 or more. "warm-paper" is today's live palette and stays first.
+ * accent against bg at 3:1 or more. "warm-paper" is the original palette and stays first; "midnight" is the live one (live-design.ts).
  */
 export type Palette = {
   id: string;
@@ -36,7 +36,7 @@ function colors(
 export const PALETTES: Palette[] = [
   {
     id: "warm-paper",
-    name: "Warm paper (live)",
+    name: "Warm paper (original)",
     colors: colors("#f4efe6", "#fffdf8", "#1c1915", "#6b645b", "#b4532a", "#fff8f3", "#e4dcd0"),
   },
   {
@@ -56,8 +56,8 @@ export const PALETTES: Palette[] = [
   },
   {
     id: "midnight",
-    name: "Midnight (dark)",
-    colors: colors("#12141c", "#1c202c", "#eceef6", "#a6adc2", "#8fa3ff", "#0f1220", "#313849"),
+    name: "Midnight (live)",
+    colors: colors("#12141c", "#1c202c", "#eceef6", "#a6adc2", "#99a9f5", "#0f1220", "#313849"),
   },
   {
     id: "high-contrast",

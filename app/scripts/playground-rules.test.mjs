@@ -2,9 +2,18 @@
 // fix must clear the finding it belongs to. Pure code only, so node loads the .ts files directly.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_MODULES } from "../src/components/screens/modules.ts";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkState } from "../src/lib/playground/rules.ts";
-import { DEFAULT_TOKENS } from "../src/lib/playground/tokens.ts";
+
+// The baseline is the original design (saved as JSON), not the code defaults, so these fixtures
+// do not depend on which design is live.
+const ORIGINAL = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../docs/playground/designs/original-warm-paper.json"), "utf8"),
+);
+const DEFAULT_TOKENS = ORIGINAL.theme.tokens;
+const DEFAULT_MODULES = ORIGINAL.layout.modules;
 
 function base() {
   return {

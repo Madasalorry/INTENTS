@@ -43,6 +43,7 @@ A live preview for trying display changes on the real screens (Landing, Onboardi
 - **Read first:** `docs/playground/CONTRACT.md` (decisions, file ownership, quality bar).
 - **Rules still apply:** `docs/15_NO_BID_DESIGN_RULES.md` (badges are words, no scores, no countdowns). The playground's UX checks warn only and never block. Wording stays in `src/lib/copy.ts`; copy edits in the playground are an overlay in its own state and are never written back.
 - **Tests:** `scripts/playground-*.test.mjs` (run by `npm test`).
+- **The live design:** the live app uses the owner's "midnight" design of 2026-10-31. Colours and fonts are in `@theme` and the other tokens in `:root` in `src/styles.css`; the module order is `DEFAULT_MODULES` (`src/components/screens/modules.ts`); icons, size and stroke are `LIVE_ICONS` (`src/lib/live-design.ts`). The playground starts from the same values. Saved designs, including the original light one, are in `docs/playground/designs/`. To change the live design, export from the playground, update those places and the saved JSON; `scripts/live-design.test.mjs` fails if they drift apart.
 
 ## Suggested next tickets
 
