@@ -226,3 +226,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Rollback:** revert the merge commit; `original-warm-paper.json` can also be imported in the playground to compare.
 - **Not changed:** copy, rules, scoring, the database, and `public/__grok` (the platform's install page and manifest keep their own colours).
 
+## 2026-10-31 — Fix: matched people no longer appear in Discover
+
+- **Symptom:** Sam was in Discover and Chat but not in the Inbox.
+- **Root cause:** answering an interest (`reciprocate`) turns both interests from `pending` to `matched` and adds an active match. The Inbox needs a pending interest, so Sam left it; Chat needs an active match, so Sam appeared there. Every Discover exclusion was keyed on a pending interest, a dismissal, a pass, a report, a block or an **ended** match (`m.active = false`), so an active match was never excluded. This was always so; D1 (hide a pending incoming interest) could not cover it because the interest is no longer pending after a match.
+- **Fix:** one predicate in `discoverRows` (`src/lib/intents-discover.ts`): any match row for the pair now removes them from Discover. This matches `matches_one_per_pair` and `allocateInterest`, which already treat any match as final. No migration and no data change; it applies to existing matches at once. Inbox, Chat and the profile view are unchanged.
+- **Doc:** `docs/14` gains the hard filter "Already matched" and a revision note (the owner's go, 2026-10-31); CLAUDE.md's fixed rule says the same.
+- **Tests:** `scripts/discover-visibility.test.mjs` maps who is visible in Discover, Inbox and Chat for twelve states of a pair, with a control profile that must never be hidden. It fails on the old query (the two matched cases and a pending-to-matched walk) and passes with the fix.
+- **Left as is (product questions):** a person who dismissed your interest, and an expired interest, still leave the person visible in your Discover. Expiry is intended (`docs/13`); the dismissed case lets you spend tokens on them again without them being told, and needs a decision.
+

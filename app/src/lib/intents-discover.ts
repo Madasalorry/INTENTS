@@ -5,7 +5,8 @@
  * DISC-01: distance is the distance between the two people (intents-geo.ts, with the old
  * `distance_km` as the fallback); activity is `last_active_at` or, failing that, `updated_at`;
  * and a person who already has a pending interest to the viewer is not in Discover (they are
- * in the Inbox).
+ * in the Inbox). Anyone the viewer has a match with, active or ended, is not in Discover either:
+ * an active match is in Chat, and one match per pair is final (matches_one_per_pair).
  */
 import type { Sql } from "./db";
 import { DIST_ME_TO_P, DIST_P_TO_ME } from "./intents-geo.ts";
@@ -69,8 +70,7 @@ export function discoverRows(sql: Sql, userId: string) {
        )
        and not exists (
          select 1 from matches m
-         where m.active = false
-           and (
+         where (
              (m.user_a_id = me.user_id and m.user_b_id = p.user_id)
              or (m.user_a_id = p.user_id and m.user_b_id = me.user_id)
            )
