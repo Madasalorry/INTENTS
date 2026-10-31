@@ -11,6 +11,7 @@
 | Entity | Description |
 |--------|-------------|
 | `user_id` | Unique user identifier |
+| `subject_id` | The person the event is about (events column, migration 0018). Same as `user_id`, except for recipient-side events (section C), where it is the recipient. Older rows have it empty and are read through `subjectOf()` in `intents-events.ts` |
 | `profile_id` | The profile being viewed or targeted |
 | `interest_id` | Unique ID for each interest expression |
 | `match_id` | Unique ID created when mutual interest occurs |

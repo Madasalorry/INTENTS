@@ -2,11 +2,13 @@
  * Demo Stage D2: the owner-only dashboard figures (brief §6), computed from the
  * event log. Observe only. Definitions: docs/demo/EVENTS.md.
  */
+import { subjectOfRow } from "./intents-events.ts";
 import { oodaFromEvents } from "./intents-ooda.ts";
 
 export type DashboardEvent = {
   name: string;
   user_id: string | null;
+  subject_id?: string | null;
   created_at: string | Date;
   props?: Record<string, unknown> | null;
 };
@@ -117,10 +119,10 @@ export function eventsCsv(events: (DashboardEvent & { id: string })[]) {
     if (/^[=+\-@]/.test(text)) text = `'${text}`;
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
-  const lines = ["id,created_at,name,user_id,props"];
+  const lines = ["id,created_at,name,user_id,subject_id,props"];
   for (const row of events) {
     const created = row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at;
-    lines.push([row.id, created, row.name, row.user_id, JSON.stringify(row.props ?? {})].map(cell).join(","));
+    lines.push([row.id, created, row.name, row.user_id, subjectOfRow(row), JSON.stringify(row.props ?? {})].map(cell).join(","));
   }
   return `${lines.join("\n")}\n`;
 }
