@@ -31,7 +31,7 @@ This is the route the app is already built for (`vercel.json`, daily cron in `vi
    - `VITE_AUTH_ENABLED=true`, `DEMO_MODE=true`, `DEMO_ALLOWED_EMAIL=<your email>`.
    - `CRON_SECRET`: `openssl rand -hex 32`.
    - `RESEND_API_KEY` and `MAIL_FROM` (optional, but set both before inviting anyone): send verification and password-reset email. `MAIL_FROM` must use a domain verified in Resend. With both set, sign-in requires a verified email; with either unset, no mail is sent and (in production) nothing is logged, so nobody can reset a password.
-4. **Deploy.** `npm run build` applies every migration (0001–0017, including the sign-in tables) to Neon, so no manual step is needed.
+4. **Deploy.** `npm run build` applies every migration (0001–0018, including the sign-in tables) to Neon, so no manual step is needed.
 5. **Seed the demo profiles** from your Mac (once). First bring your copy up to date:
 
    ```bash

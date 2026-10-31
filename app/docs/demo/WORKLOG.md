@@ -183,3 +183,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Who the recipients are:** not answerable from code. They are whoever the sender picked in Discover; seeded profiles are `demo-<n>` and `sample-*` (both marked as samples), so "real" recipients could be demo profiles or actual accounts. The owner chose to skip the data check for now. It is pinned as NEON-RECONNECT in `CLAUDE.md`.
 - **Changed:** this entry and CLAUDE.md (PICKUP-01 replaced by NEON-RECONNECT). No app code changed; no profile data read.
 
+## 2026-10-31 — events.subject_id (migration 0018)
+
+- **Why:** `events.user_id` holds the sender for the recipient-side events (see the entry above). The owner chose to keep `user_id` as it is and add a dedicated column.
+- **What:** `events.subject_id` is the person the event is about: the recipient for `interest_received`, `interest_opened`, `interest_dismissed`, `interest_reciprocated`, `interest_blocked` and `interest_reported`, and the same as `user_id` for everything else. `record()` fills it for new rows.
+- **Old rows:** not rewritten (events are append-only, F-20). `subjectOf()` and `subjectOfRow()` in `intents-events.ts` derive the subject from `props.recipient_id` for them. The analytics CSV gains a `subject_id` column filled that way.
+- **Unchanged:** `user_id`, the dashboard and OODA figures (they count events by name), and every product rule.
+- **Deploy note:** `npm run build` runs the migrations, so the first build after this merges adds the nullable column to the live Neon database. `docs/ROLLBACK.md` has the undo SQL.
+
