@@ -1,6 +1,6 @@
 # Demo handover (Stage F)
 
-**Date:** 2026-10-30 · **Status:** stages A–F complete. **Not deployed:** `DEPLOYMENT.md` has the steps, which wait for the owner's go.
+**Date:** 2026-10-30 · **Status:** stages A–F complete. **Deployed on Vercel** (checked by the owner on 2026-10-31): `DEPLOYMENT.md` has the setup steps and what is live.
 
 ## What was built
 
