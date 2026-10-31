@@ -1,0 +1,93 @@
+import { z } from "zod";
+import { COPY, type CopyKey } from "@/lib/copy";
+import { ICON_SLOTS, MODULE_IDS, type IconSlotId, type ModuleConfig } from "@/components/screens";
+import { DEFAULT_MODULES } from "@/components/screens";
+import { DEFAULT_TOKENS } from "./tokens";
+
+export const SCREEN_IDS = ["landing", "onboarding", "discover", "inbox", "chat", "you"] as const;
+export type ScreenId = (typeof SCREEN_IDS)[number];
+
+/** Reference devices from docs/15_NO_BID_DESIGN_RULES.md, plus the short-screen check. */
+export const DEVICES = [
+  { id: "iphone15pro", label: "iPhone 15 Pro", width: 393, height: 852 },
+  { id: "s23ultra", label: "Galaxy S23 Ultra", width: 384, height: 824 },
+  { id: "a51", label: "Galaxy A51", width: 412, height: 914 },
+  { id: "short", label: "Short screen (700 px)", width: 393, height: 700 },
+] as const;
+export type DeviceId = (typeof DEVICES)[number]["id"];
+
+export const BACKGROUND_SIZES = ["cover", "contain", "auto"] as const;
+
+const moduleSchema = z.object({
+  id: z.enum(MODULE_IDS),
+  visible: z.boolean(),
+  placement: z.enum(["overlay", "flow"]).optional(),
+  look: z.enum(["text", "pill", "outline"]).optional(),
+  align: z.enum(["start", "center", "end"]).optional(),
+  spaceBefore: z.number().min(0).max(6).optional(),
+  scale: z.number().min(0.5).max(2).optional(),
+});
+
+const copyKeys = Object.keys(COPY.standard) as [CopyKey, ...CopyKey[]];
+
+export const playgroundSchema = z.object({
+  version: z.literal(1),
+  /** Which screen and device the preview shows. */
+  view: z.object({
+    screen: z.enum(SCREEN_IDS),
+    device: z.enum(DEVICES.map((d) => d.id) as [DeviceId, ...DeviceId[]]),
+  }),
+  /** Theme Agent: every CSS custom property, the background, and the palette in use. */
+  theme: z.object({
+    tokens: z.record(z.string(), z.string()),
+    background: z.object({
+      image: z.string().nullable(),
+      size: z.enum(BACKGROUND_SIZES),
+      position: z.string(),
+      /** 0 to 1: how strongly the image shows over the background colour. */
+      opacity: z.number().min(0).max(1),
+    }),
+    paletteId: z.string().nullable(),
+    /** The palette the colours started from. Per-colour Reset returns to it, also when Custom. */
+    basePaletteId: z.string().default("warm-paper"),
+  }),
+  /** Layout Agent: module order and per-module settings. */
+  layout: z.object({ modules: z.array(moduleSchema) }),
+  /** Typography Agent: copy edits (by key) and whether click-to-edit is on. */
+  type: z.object({
+    copy: z.partialRecord(z.enum(copyKeys), z.string()),
+    editing: z.boolean(),
+  }),
+  /** Icon Agent: the active set and per-slot choices. */
+  icons: z.object({
+    setId: z.string(),
+    overrides: z.partialRecord(z.enum(ICON_SLOTS), z.string()),
+    /** Icon size as a multiple of the text it sits in, and the Lucide stroke width. */
+    size: z.number().min(0.75).max(2).default(1),
+    strokeWidth: z.number().min(1).max(3).default(2),
+  }),
+  /** UX Agent: warnings the user chose to keep. */
+  ux: z.object({ acknowledged: z.array(z.string()) }),
+});
+
+export type PlaygroundState = z.infer<typeof playgroundSchema>;
+export type BackgroundState = PlaygroundState["theme"]["background"];
+
+export function defaultState(): PlaygroundState {
+  return {
+    version: 1,
+    view: { screen: "discover", device: "iphone15pro" },
+    theme: {
+      tokens: { ...DEFAULT_TOKENS },
+      background: { image: null, size: "cover", position: "center", opacity: 1 },
+      paletteId: "warm-paper",
+      basePaletteId: "warm-paper",
+    },
+    layout: { modules: DEFAULT_MODULES.map((config) => ({ ...config })) },
+    type: { copy: {}, editing: false },
+    icons: { setId: "none", overrides: {}, size: 1, strokeWidth: 2 },
+    ux: { acknowledged: [] },
+  };
+}
+
+export type { ModuleConfig, IconSlotId };

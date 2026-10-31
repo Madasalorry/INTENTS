@@ -1,0 +1,244 @@
+import type { ReactNode } from "react";
+import { INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
+import { S } from "./style";
+import { T, useT } from "./copy-context";
+import { IconSlot, type IconSlotId } from "./icon-slot";
+import { Field, GenderSelect } from "./fields";
+
+export type Tab = "discover" | "inbox" | "chat" | "you";
+export const TABS: Tab[] = ["discover", "inbox", "chat", "you"];
+
+export const START_CLASS =
+  "mt-10 inline-flex min-h-12 items-center justify-center rounded-[var(--radius-full,9999px)] bg-accent px-6 font-semibold text-accent-ink";
+
+/** The signed-out screen. `start` draws the Start control; the live app passes a router link. */
+export function LandingView({
+  checking,
+  start,
+  framed,
+}: {
+  checking: boolean;
+  start?: (className: string, label: ReactNode) => ReactNode;
+  framed?: boolean;
+}) {
+  const label = <T k="landingStart" />;
+  return (
+    <main
+      className={`mx-auto flex w-full max-w-md flex-col justify-end px-6 pb-16 pt-20 ${framed ? "flex-1" : "min-h-screen"}`}
+    >
+      <p className="font-display type-sm tracking-[0.2em] text-muted">
+        <T k="appName" />
+      </p>
+      <h1 className="font-display type-5xl mt-4 leading-[1.05]">
+        <T k="landingTitle" />
+      </h1>
+      <p className="mt-5 max-w-sm type-lg text-muted">
+        <T k="landingBody" />
+      </p>
+      {checking ? (
+        <p className="mt-10 text-muted">
+          <T k="landingChecking" />
+        </p>
+      ) : start ? (
+        start(START_CLASS, label)
+      ) : (
+        <button type="button" className={START_CLASS}>
+          {label}
+        </button>
+      )}
+    </main>
+  );
+}
+
+export type OnboardingForm = {
+  displayName: string;
+  age: number;
+  city: string;
+  intent: string;
+  ageMin: number;
+  ageMax: number;
+  maxDistanceKm: number;
+  gender: string;
+};
+
+export function OnboardingView({
+  form,
+  onChange,
+  error,
+  onSubmit,
+}: {
+  form: OnboardingForm;
+  onChange: (form: OnboardingForm) => void;
+  error?: string;
+  onSubmit: () => void;
+}) {
+  const t = useT();
+  return (
+    <main className="mx-auto max-w-md px-6 py-10">
+      <h1 className="font-display type-4xl">
+        <T k="onboardingTitle" />
+      </h1>
+      <p className="mt-4 text-muted">
+        <T k="onboardingBody" />
+      </p>
+      <form
+        className="mt-8 space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <Field label={t("fieldName")} value={form.displayName} onChange={(displayName) => onChange({ ...form, displayName })} />
+        <label className="block type-sm text-muted">
+          <T k="fieldAge" />
+          <input
+            type="number"
+            min={18}
+            value={form.age}
+            onChange={(event) => onChange({ ...form, age: Number(event.target.value) })}
+            className={S.input}
+          />
+        </label>
+        <Field label={t("fieldCity")} value={form.city} onChange={(city) => onChange({ ...form, city })} />
+        <GenderSelect value={form.gender} onChange={(gender) => onChange({ ...form, gender })} />
+        <label className="block type-sm text-muted">
+          <T k="fieldIntent" />
+          <select
+            value={form.intent}
+            onChange={(event) => onChange({ ...form, intent: event.target.value })}
+            className={S.input}
+          >
+            {INTENTS.map((value) => (
+              <option key={value} value={value}>
+                {INTENT_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {error && <p className="type-sm text-accent">{error}</p>}
+        <button type="submit" className={S.primary}>
+          <T k="onboardingSubmit" />
+        </button>
+      </form>
+    </main>
+  );
+}
+
+/** Previous / Next through the Discover list. */
+export function BrowseNav({
+  index,
+  total,
+  onPrevious,
+  onNext,
+}: {
+  index: number;
+  total: number;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
+  const t = useT();
+  return (
+    <nav className="flex items-center justify-between type-sm" aria-label={t("discoverBrowse")}>
+      <button type="button" disabled={index === 0} className="min-h-11 px-3 disabled:opacity-40" onClick={onPrevious}>
+        <T k="discoverPrevious" />
+      </button>
+      <span className="text-muted">
+        <T k="discoverPosition" vars={{ n: index + 1, total }} />
+      </span>
+      <button type="button" disabled={index >= total - 1} className="min-h-11 px-3 disabled:opacity-40" onClick={onNext}>
+        <T k="discoverNext" />
+      </button>
+    </nav>
+  );
+}
+
+export type ShellNote = { id: string; text: string };
+
+/** The signed-in frame: header, optional notices, the screen, and the tab bar. */
+export function AppShell({
+  name,
+  balance,
+  demo,
+  notes,
+  onDismissNote,
+  tab,
+  onTab,
+  userSlot,
+  framed,
+  children,
+}: {
+  name: string;
+  balance: number;
+  demo?: boolean;
+  notes: ShellNote[];
+  onDismissNote: (id: string) => void;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  userSlot?: ReactNode;
+  /** Inside the playground's phone frame, where the tab bar sticks to the frame, not the window. */
+  framed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <main
+      className={
+        framed
+          ? "mx-auto flex w-full max-w-md flex-1 flex-col px-[var(--page-padding,1.25rem)] pt-6"
+          : "mx-auto min-h-screen max-w-md px-[var(--page-padding,1.25rem)] pb-28 pt-6"
+      }
+    >
+      {demo && (
+        <p role="status" className="mb-4 rounded-[var(--radius-md,1rem)] border border-line px-4 py-2 type-xs text-muted">
+          <span className="font-semibold tracking-[0.12em]">
+            <T k="devModeLabel" />
+          </span>{" "}
+          <T k="devModeBody" />
+        </p>
+      )}
+      <header className="mb-6 flex items-center justify-between">
+        <div>
+          <p className="font-display type-xs tracking-[0.18em] text-muted">
+            <T k="appName" />
+          </p>
+          <p className="font-display type-2xl">{name}</p>
+        </div>
+        <div className="text-right">
+          <p className="type-sm text-muted">
+            <T k="tokensToday" vars={{ n: balance }} />
+          </p>
+          {userSlot}
+        </div>
+      </header>
+      {notes.map((item) => (
+        <p key={item.id} className={`mb-4 ${S.note}`}>
+          {item.text}{" "}
+          <button type="button" className="text-muted" onClick={() => onDismissNote(item.id)}>
+            <T k="ok" />
+          </button>
+        </p>
+      ))}
+      <div className={framed ? "flex-1 pb-6" : undefined}>{children}</div>
+      <nav
+        className={
+          framed
+            ? "sticky bottom-0 -mx-[var(--page-padding,1.25rem)] border-t border-line bg-bg/95 px-[var(--page-padding,1.25rem)] py-3 backdrop-blur"
+            : "fixed inset-x-0 bottom-0 border-t border-line bg-bg/95 px-[var(--page-padding,1.25rem)] py-3 backdrop-blur"
+        }
+      >
+        <div className="mx-auto flex max-w-md gap-[var(--space-sm,0.5rem)]">
+          {TABS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onTab(item)}
+              className={`${S.tab} ${tab === item ? S.tabOn : S.tabOff}`}
+            >
+              <IconSlot slot={`tab.${item}` as IconSlotId} />
+              {item}
+            </button>
+          ))}
+        </div>
+      </nav>
+    </main>
+  );
+}

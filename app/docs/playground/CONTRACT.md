@@ -1,0 +1,43 @@
+# Design playground: shared contract (read this, then only your own files)
+
+A live WYSIWYG playground at `/playground` for the INTENTS display elements. Mock data only.
+Run by the dev server already on http://127.0.0.1:8080 (HMR). Do not start another server.
+
+## Decisions (final)
+- Changes apply to the playground only, saved in localStorage, with export (`:root` CSS, `@theme`, JSON). Nothing touches the live app.
+- `/playground` is open to anyone with the link (mock data only, no sign-in, no DB, no server functions).
+- "INTENT badge" = the "Looking for" label (module `intent`). "Interest badge" = the received interest level pill (module `interestBadge`, shown on Inbox, Open profile).
+- Icon sets: Lucide (`lucide-react`, already installed), Emoji, Text glyphs. No new dependencies.
+- UX policy: **warn only**. Never block or silently change anything. Each finding may offer a one-click fix.
+- Sidebar order is fixed: modules, colours and images, copy and fonts, icons, RGB and size.
+
+## Architecture
+- Real screens: `src/components/screens/*` (props-driven; the live `src/routes/index.tsx` uses them too). **Do not edit** (ask in your report if you need a change).
+- State: `src/lib/playground/{types,store,tokens}.ts` (zod schema, one zustand store persisted as `intents.playground.v1`, token registry). **Do not edit.** Read via `usePlayground`, write via its actions.
+- The preview scope (`[data-preview-scope]`) carries the CSS variables inline, so the sidebar stays readable. Screens read `var(--token, fallback)` and `type-*` utilities.
+- Shared pure helpers: `src/lib/playground/color.ts` (hex/RGB/HSL, `contrastRatio`). No imports; testable with node.
+- Wording: screens use `<T k="key" />` or `useT()`. Playground copy edits are an overlay in state (`type.copy`); never write to `src/lib/copy.ts`.
+
+## File ownership (edit ONLY your files; create new files inside your folder/prefix)
+| Agent | Owns |
+|---|---|
+| Layout | `components/playground/panels/layout-panel.tsx`, `lib/playground/layout-logic.ts` (+test) |
+| Controls | `components/playground/controls/**`, `panels/sizing-panel.tsx`, `panels/module-options.tsx` |
+| Theme | `panels/theme-panel.tsx`, `lib/playground/{palettes,theme-logic}.ts`, `panels/theme/**` |
+| Typography | `panels/type-panel.tsx`, `lib/playground/fonts.ts`, `panels/type/**` |
+| Icon | `panels/icon-panel.tsx`, `lib/playground/icon-sets.tsx`, `panels/icons/**` |
+| UX | `panels/ux-panel.tsx`, `lib/playground/rules.ts` (+ `scripts/playground-rules.test.mjs`) |
+| Preview | `components/playground/preview/**`, `components/playground/page.tsx`, `lib/playground/{scope,export}.ts` |
+
+If you need something outside your files (new store action, new token, a screen tweak, a new control from another agent), do not edit it. Work around it, and list it under "Requests" in your report.
+
+## Locked design rules (docs/15_NO_BID_DESIGN_RULES.md) that the playground must respect
+Badges are words, never medals: no stars, flames, crowns, trophies, meters, fill bars, gold/silver/bronze on the interest or intent badge. The three badge words are fixed. The badge must not outrank the person: photo, name and bio come before the interest badge. No numbers, percentages or scores for compatibility. No token cost or balance on the recipient side. No countdowns, timers, "seen" or "read". Safety actions are quiet. Touch targets at least 44 px. Text contrast WCAG AA (4.5:1, 3:1 for large text). Check every screen at 393x852, 384x824, 412x914 and a 700 px tall viewport.
+
+## Quality bar
+- Code style: match the surrounding code. Prettier: double quotes, semicolons, trailing commas, width 100. TypeScript strict, no `any`.
+- Tailwind v4 classes; use the `S` strings in `components/screens/style.ts` as the reference look. Playground chrome (sidebar) uses the app's default tokens (`bg-surface`, `border-line`, `text-muted`) and must stay readable whatever the preview theme is.
+- Every control changes the preview on every input event (no Apply button), shows its value, is keyboard operable, has a 44 px target and an accessible name.
+- Verify yourself: `cd /home/user/intents/app && npm run typecheck` (other agents are editing at the same time: ignore errors in files you do not own, and re-run once if a file you own looks fine), and drive the page with Playwright (`require("playwright")` works; run scripts from `/tmp` with `NODE_PATH=$(npm root -g)`; Google Fonts requests fail in this sandbox, that is expected). Screenshots go in `/tmp/claude-0/-home-user/25a8b6d5-0883-55d7-b2fb-6e332eb6f628/scratchpad/shots/<agent>-*.png`; look at them.
+- Do not run git commit/push. Do not edit `package.json`. Do not touch anything under `src/lib/intents-*`, `src/lib/copy.ts`, `migrations`, `docs/*.md` (the locked docs).
+- Final report: under 200 words. What you built, how you verified it, "Requests" (if any), known gaps. No code dumps.
