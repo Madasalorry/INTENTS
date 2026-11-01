@@ -29,7 +29,7 @@ Both ways. If either person fails, they do not see each other.
 - Already blocked either way
 - Already unmatched (MVP: no return)
 - Already matched (Discover only: an active match is in Chat)
-- Dismissed by the viewer
+- Dismissed either way (the viewer dismissed their interest, or they dismissed the viewer's): the pair is hidden both ways
 - Active outgoing interest already sent (they leave Discover)
 - Already has a pending interest to the viewer (Discover only: they are in the Inbox)
 - Profile missing a photo, age, or city
@@ -138,4 +138,5 @@ Tie on score. Newer interest wins. Strong’s extra step over High is only 2 poi
 LOCKED — 2026-10-15. Inbox boost revised the same day by owner: Highly interested +5, Strong +7.  
 Intent overlap revised 2026-10-18 by owner: neighbor windows for score and deal-breakers. Discover and token rules are unchanged.  
 Revised 2026-10-31 by owner (DISC-01 D1–D3): distance is measured between the two people instead of from a fixed centre; activity is the last app use instead of the last profile edit; and a person who already has a pending interest to you no longer appears in Discover. Weights (40 / 30 / 20 / 10), the intent line and the Inbox boosts are unchanged. A further change to weights, boosts, or inputs requires a new Gate.  
-Revised 2026-10-31 by owner (matched people in Discover): a person you have a match with, active or ended, is not in your Discover. An active match is in Chat, and one match per pair is final.
+Revised 2026-10-31 by owner (matched people in Discover): a person you have a match with, active or ended, is not in your Discover. An active match is in Chat, and one match per pair is final.  
+Revised 2026-11-01 by owner: a dismissal now hides the pair from each other's Discover both ways (before, only the person who dismissed stopped seeing the sender). No weight, boost or input changed. A resend after a dismissal at a higher level, a two-round limit and a "last chance" notice were considered and are pinned for public testing (CLAUDE.md, DISMISS-01), not built.  

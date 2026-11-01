@@ -66,8 +66,10 @@ const STATES = [
   ["I dismissed Sam's interest", () => interest("sam", "me", "dismissed"), false, false, false],
   ["I passed Sam in Discover", () => query(`insert into passes (user_id, passed_id) values ('me','sam')`), false, false, false],
   ["I blocked Sam", async () => { await interest("sam", "me", "blocked_closed"); await query(`insert into blocks (blocker_id, blocked_id) values ('me','sam')`); }, false, false, false],
-  // Today's behaviour, kept on purpose: these are product questions, not part of this fix.
-  ["Sam dismissed my interest", () => interest("me", "sam", "dismissed"), true, false, false],
+  // Decided 2026-11-01 (docs/demo/DISMISSED_EXPIRED_OPTIONS.md, option 2): a dismissal hides the
+  // pair both ways, so the sender cannot infer it from the person reappearing.
+  ["Sam dismissed my interest", () => interest("me", "sam", "dismissed"), false, false, false],
+  // Today's behaviour, kept on purpose: expiry is a product question, not part of this change.
   ["Sam's interest to me expired", () => interest("sam", "me", "expired"), true, false, false],
   ["my interest to Sam expired", () => interest("me", "sam", "expired"), true, false, false],
   ["no relationship at all", async () => {}, true, false, false],
