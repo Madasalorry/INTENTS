@@ -1,6 +1,6 @@
 # Dismissed and expired people in Discover: options (2026-11-01)
 
-**Status: open product question. Nothing here is decided or built.** Written from the code and docs only; no live data was read. A change to the hard filters needs an explicit product decision (CLAUDE.md). It is independent of the pinned DISC-01 D4 and D5.
+**Status: decided 2026-11-01 (see "Decision" at the end). Option 2 is built; the owner's two-round variant is pinned for public testing.** Written from the code and docs only; no live data was read. A change to the hard filters needs an explicit product decision (CLAUDE.md). It is independent of the pinned DISC-01 D4 and D5.
 
 Sources: `src/lib/intents-discover.ts` (`discoverRows`, `inboxRows`), `src/lib/intents-allocate.ts` (`allocateInterest`), `docs/13_MATCH_LOGIC.md` (states, Dismiss, After expiry), `docs/14_SCORE_LOGIC.md` (hard filters), and the pair-state table in `scripts/discover-visibility.test.mjs`, which pins today's behaviour on purpose.
 
@@ -40,6 +40,7 @@ Option 2, with option 4 added later if real beta data shows people re-sending af
 
 After a few weeks of beta, count how often a sender re-sends to the same person after a dismissal (events `interest_dismissed` and `interest_sent`). That needs a read of the live events: ask the owner first, and only after the Neon connector is reconnected.
 
-## Decision
+## Decision (owner, 2026-11-01)
 
-Not yet made. When it is, record it here, then update `docs/13`, `docs/14`, the test table, and the CLAUDE.md fixed rules in the same change.
+- **Built: option 2.** After any dismissal the pair is hidden from each other's Discover, both ways. No resend, no notice. One `not exists` check in `discoverRows`; the pinned test row "Sam dismissed my interest" flipped to hidden; `docs/13` (Dismiss), `docs/14` (hard filters and revision note) and the CLAUDE.md fixed rules updated. No server guard (option 4) was added. Dismissals already in the database are covered too, because the check reads existing rows.
+- **Pinned for public-testing review: the two-round variant** (CLAUDE.md, DISMISS-01). The owner proposed: after a dismissal the sender may resend only at a higher level; at most two rounds per pair; if the first round was already Strong, or the second is dismissed, the pair is hidden both ways; the sender is told before the second round that it is the last. It conflicts with the locked no-bid rules (`docs/15` section A: spending must never look like bidding, no "last chance"; `docs/13`: dismiss is quiet), so it needs an explicit exception and review with real tester data before any build. The calm-wording form (one plain line in the sender's confirm sheet, no push) was the recommended way to build it.

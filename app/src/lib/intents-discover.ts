@@ -6,7 +6,9 @@
  * `distance_km` as the fallback); activity is `last_active_at` or, failing that, `updated_at`;
  * and a person who already has a pending interest to the viewer is not in Discover (they are
  * in the Inbox). Anyone the viewer has a match with, active or ended, is not in Discover either:
- * an active match is in Chat, and one match per pair is final (matches_one_per_pair).
+ * an active match is in Chat, and one match per pair is final (matches_one_per_pair). A dismissal
+ * hides the pair from each other's Discover for good, whoever dismissed (owner decision
+ * 2026-11-01): the sender cannot tell from the person reappearing, and cannot send again.
  */
 import type { Sql } from "./db";
 import type { ContextRow } from "./intents-context.ts";
@@ -62,7 +64,9 @@ export function discoverRows(sql: Sql, userId: string) {
        )
        and not exists (
          select 1 from interests i
-         where i.status = 'dismissed' and i.recipient_id = me.user_id and i.sender_id = p.user_id
+         where i.status = 'dismissed'
+           and ((i.recipient_id = me.user_id and i.sender_id = p.user_id)
+             or (i.recipient_id = p.user_id and i.sender_id = me.user_id))
        )
        and not exists (
          select 1 from blocks b

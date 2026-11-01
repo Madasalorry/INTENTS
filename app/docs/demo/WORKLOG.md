@@ -248,3 +248,11 @@ Owner asked for a check of E and F. Found and fixed:
 
 - **What:** `docs/demo/DISMISSED_EXPIRED_OPTIONS.md`: how dismissed and expired interests affect Discover today, the two issues (the sender can infer a dismissal from B reappearing at once; a send, dismiss, send loop limited only by tokens), and four options with a recommendation (hide the pair both ways after a dismissal).
 - **Status:** open product question. No rule, query, test or live data changed.
+
+## 2026-11-01 — A dismissal hides the pair both ways (DISMISS-01 pinned)
+
+- **Decided by the owner:** option 2 of `DISMISSED_EXPIRED_OPTIONS.md`: no resend, no notice. The owner's two-round, higher-level resend with a last-chance notice was weighed against the locked no-bid rules and pinned as DISMISS-01 for review in public testing.
+- **Changed:** `discoverRows` hides a person when either of you dismissed the other's interest (it used to hide only people the viewer dismissed). The Inbox is unchanged: a pending interest is still shown there. Existing dismissed interests in the database are covered at once; there is no migration.
+- **Docs:** `docs/13` (Dismiss), `docs/14` (hard filters, revision note), CLAUDE.md (fixed rule, DISMISS-01 pin), the options doc (decision).
+- **Tests:** the pair-state table in `scripts/discover-visibility.test.mjs`: "Sam dismissed my interest" is now hidden; expiry rows unchanged.
+- **Not done:** a server guard against sending to someone who dismissed you (option 4); a person could still reach them only by calling the API directly with their id.
