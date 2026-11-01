@@ -34,6 +34,38 @@ const HABIT = ["", "no", "sometimes", "yes"];
 
 export const DEMO_PREFIX = "demo-";
 
+const LEVEL_KEYS = ["standard", "high", "strong"];
+
+/**
+ * An autonomous profile's behaviour (docs/demo/AUTOPILOT.md), checked and stored on the row as
+ * `profiles.autopilot`. Same limits as `parseAutopilot` in src/lib/intents-autopilot.ts, which this
+ * plain script cannot import; a test keeps the two in step.
+ */
+export function buildAutopilot(config, p, fail) {
+  if (p.autopilot === undefined) return null;
+  const persona = config.personas?.[p.autopilot];
+  if (!persona) fail(`unknown autopilot persona ${p.autopilot}`);
+  const num = (v) => typeof v === "number" && Number.isFinite(v);
+  if (!num(persona.initiate) || persona.initiate < 0 || persona.initiate > 1) fail("persona initiate must be 0 to 1");
+  const weights = LEVEL_KEYS.map((k) => persona.levels?.[k]);
+  if (!weights.every((w) => num(w) && w >= 0) || weights.reduce((a, b) => a + b, 0) <= 0) fail("persona levels need weights, not all zero");
+  const reply = persona.reply ?? {};
+  if (!num(reply.match) || !num(reply.dismiss) || reply.match < 0 || reply.dismiss < 0 || reply.match + reply.dismiss > 1) {
+    fail("persona reply match and dismiss must be 0 or more and add up to 1 at most");
+  }
+  const delay = persona.delayMinutes;
+  if (!Array.isArray(delay) || delay.length !== 2 || !delay.every(num) || delay[0] < 0 || delay[1] < delay[0] || delay[1] > 7 * 24 * 60) {
+    fail("persona delayMinutes must be [low, high] up to 7 days");
+  }
+  return {
+    persona: p.autopilot,
+    initiate: persona.initiate,
+    levels: Object.fromEntries(LEVEL_KEYS.map((k, i) => [k, weights[i]])),
+    reply: { match: reply.match, dismiss: reply.dismiss },
+    delayMinutes: [delay[0], delay[1]],
+  };
+}
+
 /** Checks the config and turns it into profile rows. Throws on the first problem. */
 export function buildDemoRows(config) {
   const radius = Number(config.radiusKm);
@@ -84,6 +116,7 @@ export function buildDemoRows(config) {
       age_min: Math.max(18, p.age - 15),
       age_max: Math.min(80, p.age + 15),
       max_distance_km: radius,
+      autopilot: buildAutopilot(config, p, fail),
     };
   });
 }
@@ -109,8 +142,8 @@ export async function seedDemo(query, config) {
       `insert into profiles (
          user_id, display_name, age, city, distance_km, intent, copy_mode, casual_style,
          gender, show_me, interests, bio, kids, smoking, drinking, prompts, photos, photo,
-         age_min, age_max, max_distance_km, is_sample, latitude, longitude
-       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::jsonb,$17::jsonb,'has',$18,$19,$20,true,$21,$22)
+         age_min, age_max, max_distance_km, is_sample, latitude, longitude, autopilot
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::jsonb,$17::jsonb,'has',$18,$19,$20,true,$21,$22,$23::jsonb)
        on conflict (user_id) do update set
          display_name = excluded.display_name, age = excluded.age, city = excluded.city,
          distance_km = excluded.distance_km, intent = excluded.intent,
@@ -120,12 +153,13 @@ export async function seedDemo(query, config) {
          drinking = excluded.drinking, prompts = excluded.prompts, photos = excluded.photos,
          photo = 'has', age_min = excluded.age_min, age_max = excluded.age_max,
          max_distance_km = excluded.max_distance_km, is_sample = true,
-         latitude = excluded.latitude, longitude = excluded.longitude, updated_at = now()`,
+         latitude = excluded.latitude, longitude = excluded.longitude, autopilot = excluded.autopilot,
+         updated_at = now()`,
       [
         r.user_id, r.display_name, r.age, r.city, r.distance_km, r.intent, r.copy_mode, r.casual_style,
         r.gender, r.show_me, JSON.stringify(r.interests), r.bio, r.kids, r.smoking, r.drinking,
         JSON.stringify(r.prompts), JSON.stringify(r.photos), r.age_min, r.age_max, r.max_distance_km,
-        r.latitude, r.longitude,
+        r.latitude, r.longitude, r.autopilot ? JSON.stringify(r.autopilot) : null,
       ],
     );
     await query(

@@ -25,9 +25,21 @@ export const Route = createFileRoute("/api/cron/expire")({
           purgeFailed = true;
           console.error("[cron] retention purge failed:", error instanceof Error ? error.message : error);
         }
+        // Autonomous demo profiles catch up with testers who have not opened the app (AUTOPILOT.md).
+        // Only on a testing build; a failure here changes nothing above.
+        let autopilot = null;
+        const { autopilotEnabled, runAutopilot } = await import("@/lib/intents-autopilot");
+        if (autopilotEnabled(process.env)) {
+          try {
+            autopilot = await runAutopilot(sql);
+          } catch (error) {
+            console.error("[cron] autopilot failed:", error instanceof Error ? error.message : error);
+          }
+        }
         return Response.json({
           expired: result.expired,
           refunded_tokens: result.refunded_tokens,
+          autopilot,
           purge,
           ...(purgeFailed ? { purge_error: "purge_failed" } : {}),
         });
