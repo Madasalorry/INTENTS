@@ -1,0 +1,299 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { t } from "../../src/lib/copy.ts";
+import { APP_ROOT, BASE_URL, POOL, TESTER_PASSWORD } from "./config.mjs";
+import { q } from "./db.ts";
+import { decodeServerFnBody, decodeServerFnRequest, serverFnName } from "./seroval.ts";
+
+/** A 8x8 PNG. The app resizes photos in the browser, so any valid image works. */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR4nGP8z8Dwn4EIwESMolGFhBUCABoBAhGkhEdbAAAAAElFTkSuQmCC",
+  "base64",
+);
+
+export type Level = "standard" | "high" | "strong";
+export const LEVELS: Level[] = ["standard", "high", "strong"];
+export const LEVEL_LABEL: Record<Level, string> = { standard: t("levelStandard"), high: t("levelHigh"), strong: t("levelStrong") };
+
+/** One call from the browser to the app's backend, as seen on the wire. */
+export type BackendCall = {
+  at: number;
+  fn: string;
+  method: string;
+  status: number;
+  request: any;
+  result: any;
+};
+
+export const SESSIONS_FILE = join(APP_ROOT, "e2e", ".out", "sessions.jsonl");
+
+// Emails handed out in this worker, and a queue so two parallel creates never pick the same one.
+const claimed = new Set<string>();
+let queue: Promise<unknown> = Promise.resolve();
+function nextFreeEmail(): Promise<string> {
+  const job = queue.then(async () => {
+    const used = new Set((await q(`select lower(email) as e from "user"`)).map((r) => r.e as string));
+    const free = POOL.find((e) => !used.has(e) && !claimed.has(e));
+    if (!free) throw new Error("The e2e tester pool is used up. Raise POOL_SIZE in e2e/lib/config.mjs.");
+    claimed.add(free);
+    return free;
+  });
+  queue = job.catch(() => undefined);
+  return job;
+}
+
+let counter = 0;
+
+export class Tester {
+  readonly calls: BackendCall[] = [];
+  private pending: Promise<void>[] = [];
+  userId = "";
+  sessionId = "";
+  /** The tab the person is on. The app opens on Discover. */
+  active: "discover" | "inbox" | "chat" | "you" = "discover";
+
+  private constructor(
+    readonly ctx: BrowserContext,
+    readonly page: Page,
+    readonly email: string,
+    readonly name: string,
+  ) {
+    ctx.on("response", (response) => {
+      const url = response.url();
+      if (!url.includes("/_serverFn/") && !url.includes("/api/v1/")) return;
+      const request = response.request();
+      this.pending.push(
+        (async () => {
+          const text = await response.text().catch(() => "");
+          this.calls.push({
+            at: Date.now(),
+            fn: url.includes("/api/v1/") ? new URL(url).pathname : serverFnName(url),
+            method: request.method(),
+            status: response.status(),
+            request: decodeServerFnRequest(request.postData()),
+            result: decodeServerFnBody(text),
+          });
+        })(),
+      );
+    });
+  }
+
+  /** Waits until every backend call seen so far has been read. */
+  async settle() {
+    await this.page.waitForLoadState("networkidle").catch(() => undefined);
+    while (this.pending.length) await this.pending.shift();
+  }
+
+  callsTo(fn: string) {
+    return this.calls.filter((c) => c.fn === fn);
+  }
+
+  /** New browser context, signed up, notice accepted, profile created and (by default) one photo added. */
+  static async create(
+    browser: Browser,
+    opts: {
+      label: string;
+      age?: number;
+      city?: string;
+      gender?: "Man" | "Woman" | "Non-binary" | "Prefer not to say" | "";
+      intentLabel?: string;
+      onboard?: boolean;
+      photo?: boolean;
+      email?: string;
+    },
+  ) {
+    const email = opts.email ?? (await nextFreeEmail());
+    const name = `${opts.label}${++counter}${Math.random().toString(36).slice(2, 5)}`.replace(/[^A-Za-z0-9]/g, "");
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const tester = new Tester(ctx, page, email, name);
+    await tester.signUp();
+    if (opts.onboard !== false) {
+      await tester.acceptNotice();
+      await tester.onboard({ age: opts.age, city: opts.city, gender: opts.gender, intentLabel: opts.intentLabel });
+      if (opts.photo !== false) await tester.addPhoto();
+    }
+    return tester;
+  }
+
+  /** Create-account form. Retries the first click because the dev server may not have hydrated the page yet. */
+  async signUp() {
+    const { page } = this;
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    const nameField = page.getByLabel(t("loginName"));
+    await expect(async () => {
+      if (!(await nameField.isVisible())) await page.getByRole("button", { name: t("loginSwitchToCreate") }).click();
+      await expect(nameField).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await nameField.fill(this.name);
+    await page.getByLabel(t("loginEmail")).fill(this.email);
+    await page.getByLabel(/Password/).fill(TESTER_PASSWORD);
+    await page.getByRole("button", { name: t("loginCreate") }).click();
+    await page.waitForURL(`${BASE_URL}/`);
+    await this.recordSession();
+  }
+
+  /** Sign-in form, for an account that already exists. */
+  async signIn() {
+    const { page } = this;
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    await page.getByLabel(t("loginEmail")).fill(this.email);
+    await page.getByLabel(/Password/).fill(TESTER_PASSWORD);
+    await page.getByRole("button", { name: t("loginSignIn") }).click();
+    await page.waitForURL(`${BASE_URL}/`);
+    await expect(this.nav("discover")).toBeVisible();
+    await this.settle();
+    await this.recordSession();
+  }
+
+  /** Remembers which Better Auth session belongs to which person, for the audit's attribution check. */
+  async recordSession() {
+    const user = (await q(`select id from "user" where lower(email) = lower($1)`, [this.email]))[0];
+    if (!user) return;
+    this.userId = user.id;
+    const rows = await q(`select id from session where "userId" = $1 order by "createdAt" desc limit 1`, [this.userId]);
+    this.sessionId = rows[0]?.id ?? "";
+    mkdirSync(dirname(SESSIONS_FILE), { recursive: true });
+    appendFileSync(SESSIONS_FILE, JSON.stringify({ session_id: this.sessionId, user_id: this.userId, email: this.email }) + "\n");
+  }
+
+  /** The dev server renders before React attaches handlers: wait until this element has them. */
+  async hydrated(locator: ReturnType<Page["locator"]>) {
+    await locator.waitFor({ state: "attached" });
+    await locator.evaluate(async (el) => {
+      for (let i = 0; i < 100 && !Object.keys(el).some((k) => k.startsWith("__reactProps")); i += 1) await new Promise((r) => setTimeout(r, 100));
+    });
+  }
+
+  async acceptNotice() {
+    const agree = this.page.getByRole("button", { name: t("noticeAgree") });
+    await this.hydrated(agree);
+    await agree.click();
+  }
+
+  async onboard(opts: { age?: number; city?: string; gender?: string; intentLabel?: string } = {}) {
+    const { page } = this;
+    await page.getByLabel(t("fieldName"), { exact: true }).fill(this.name);
+    await page.getByLabel(t("fieldAge"), { exact: true }).fill(String(opts.age ?? 30));
+    await page.getByLabel(t("fieldCity"), { exact: true }).fill(opts.city ?? "London");
+    if (opts.gender) await page.getByLabel(/^Gender/).selectOption({ label: opts.gender });
+    if (opts.intentLabel) await page.getByLabel(t("fieldIntent"), { exact: true }).selectOption({ label: opts.intentLabel });
+    const submit = page.getByRole("button", { name: t("onboardingSubmit") });
+    await this.hydrated(submit);
+    await submit.click();
+    await expect(this.nav("discover")).toBeVisible();
+    await this.settle();
+    await this.recordSession();
+  }
+
+  async addPhoto() {
+    await this.tab("you");
+    const input = this.page.locator('input[type="file"]');
+    await this.hydrated(input);
+    await input.setInputFiles({ name: "p.png", mimeType: "image/png", buffer: PNG });
+    await expect(this.page.getByRole("button", { name: "Remove last" })).toBeVisible();
+    await this.settle();
+  }
+
+  nav(name: "discover" | "inbox" | "chat" | "you") {
+    return this.page.locator("nav button").filter({ hasText: new RegExp(`^${name}$`, "i") });
+  }
+
+  /**
+   * Opens a tab and waits until that tab's data has arrived. Discover shows "No one new right now"
+   * while it is still loading, so an empty-looking screen is not proof the list is empty.
+   */
+  async tab(name: "discover" | "inbox" | "chat" | "you", opts: { fresh?: boolean } = {}) {
+    // Tapping the tab you are already on does not reload it. `fresh` leaves and comes back, which does.
+    if (this.active === name) {
+      if (!opts.fresh) return void (await this.settle());
+      await this.tab(name === "you" ? "chat" : "you");
+    }
+    this.active = name;
+    const loads = { discover: "listDiscover", inbox: "listInbox", chat: "listMatches", you: "" }[name];
+    const before = this.calls.length;
+    await this.nav(name).click();
+    if (loads) {
+      await expect.poll(async () => (await this.settle(), this.calls.slice(before).some((c) => c.fn === loads)), { message: `${loads} answered`, timeout: 15_000 }).toBe(true);
+    }
+    await this.page.waitForLoadState("networkidle").catch(() => undefined);
+  }
+
+  /** The balance shown in the page header, e.g. "7 tokens today" -> 7. */
+  async headerBalance() {
+    const text = await this.page.getByText(/\d+ tokens today/).first().innerText();
+    return Number(text.match(/(\d+)/)![1]);
+  }
+
+  /** The profile card on screen: "Name, 33" -> { name, age }. */
+  async currentCard() {
+    const heading = await this.page.locator("article h2").first().innerText();
+    const [name, age] = heading.split(",").map((s) => s.trim());
+    return { name: name!, age: Number(age) };
+  }
+
+  /** "2 of 5" under the card -> { index: 2, total: 5 } (1-based, as the app shows it). */
+  async position() {
+    const text = await this.page.getByText(/^\d+ of \d+$/).first().innerText();
+    const [, index, total] = text.match(/(\d+) of (\d+)/)!;
+    return { index: Number(index), total: Number(total) };
+  }
+
+  /** Walks Discover with Next and returns every name in list order. Opens each profile once. */
+  async discoverNames() {
+    await this.tab("discover");
+    const names: string[] = [];
+    await expect(this.page.locator("article h2").first()).toBeVisible();
+    for (let guard = 0; guard < 200; guard += 1) {
+      names.push((await this.currentCard()).name);
+      const next = this.page.getByRole("button", { name: t("discoverNext") });
+      if (await next.isDisabled()) break;
+      await next.click();
+      await this.page.waitForLoadState("networkidle").catch(() => undefined);
+    }
+    return names;
+  }
+
+  /** Steps through Discover until `name` is on screen. Returns false when the person is not in the list. */
+  async openInDiscover(name: string) {
+    await this.tab("discover");
+    // Back to the start of the list: Discover remembers where you were.
+    const previous = this.page.getByRole("button", { name: t("discoverPrevious") });
+    while ((await previous.count()) > 0 && (await previous.isEnabled())) await previous.click();
+    for (let guard = 0; guard < 200; guard += 1) {
+      const empty = await this.page.getByText(t("discoverEmpty")).isVisible().catch(() => false);
+      if (empty) return false;
+      await expect(this.page.locator("article h2").first()).toBeVisible();
+      if ((await this.currentCard()).name === name) return true;
+      const next = this.page.getByRole("button", { name: t("discoverNext") });
+      if (await next.isDisabled()) return false;
+      await next.click();
+      await this.page.waitForLoadState("networkidle").catch(() => undefined);
+    }
+    return false;
+  }
+
+  /** Taps one of the three level buttons on the card on screen. */
+  async choose(level: Level) {
+    const before = this.calls.length;
+    await this.page.getByRole("button", { name: new RegExp(`^${LEVEL_LABEL[level]}`) }).first().click();
+    await expect.poll(async () => (await this.settle(), this.calls.slice(before).some((c) => /sendInterest|reciprocate/.test(c.fn)))).toBe(true);
+    return this.calls.slice(before).find((c) => /sendInterest|reciprocate/.test(c.fn))!;
+  }
+
+  /** The sender's card in the Inbox: heading "Name, age". */
+  inboxCard(senderName: string) {
+    return this.page.locator("article").filter({ has: this.page.locator("h2", { hasText: new RegExp(`^${senderName},`) }) });
+  }
+
+  async signOut() {
+    await this.page.getByRole("button", { name: "Sign out" }).first().click();
+    await this.settle();
+  }
+
+  async close() {
+    await this.settle().catch(() => undefined);
+    await this.ctx.close();
+  }
+}
