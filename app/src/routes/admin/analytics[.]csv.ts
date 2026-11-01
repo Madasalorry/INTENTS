@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Demo Stage D2: raw events as CSV. Owner-only, checked on the server.
+// Raw events as CSV, for the date, tester, test-data and demo-version filters in the query string.
+// Owner-only, checked on the server.
 export const Route = createFileRoute("/admin/analytics.csv")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
         const { requireOwner } = await import("@/lib/auth/verify.server");
         try {
           await requireOwner();
@@ -13,15 +14,16 @@ export const Route = createFileRoute("/admin/analytics.csv")({
           return new Response(status === 403 ? "Forbidden" : "Unauthorized", { status });
         }
         const { getSql } = await import("@/lib/db");
+        const { loadEvents, loadSeeds } = await import("@/lib/dashboard.server");
         const { eventsCsv } = await import("@/lib/intents-dashboard");
+        const { eventsInFilters, parseFilters } = await import("@/lib/intents-metrics");
         const sql = await getSql();
-        const rows = await sql<{ id: string; name: string; user_id: string | null; subject_id: string | null; seq: number | null; session_id: string | null; account_type: string | null; created_at: string; props: Record<string, unknown> }>`
-          select id, name, user_id, subject_id, seq, session_id, account_type, created_at, props from events order by seq
-        `;
-        return new Response(eventsCsv(rows), {
+        const filters = parseFilters(new URL(request.url).searchParams);
+        const [{ events }, seeds] = await Promise.all([loadEvents(sql, filters), loadSeeds(sql)]);
+        return new Response(eventsCsv(eventsInFilters(events, filters, seeds)), {
           headers: {
             "content-type": "text/csv; charset=utf-8",
-            "content-disposition": `attachment; filename="intents-events-${new Date().toISOString().slice(0, 10)}.csv"`,
+            "content-disposition": `attachment; filename="intents-events-${filters.from}-to-${filters.to}.csv"`,
             "cache-control": "no-store",
           },
         });

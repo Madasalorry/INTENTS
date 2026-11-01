@@ -147,7 +147,7 @@ Open `http://localhost:8080/`.
 - **One user only:** fine for checking screens and layout. You can't test two-person flows such as matching until a real local sign-in exists (see the pinned item in `CLAUDE.md`).
 - **`npm run dev:auth`** starts with sign-in on, as before. `npm run check:auth` compares the dev server with the build, so run it against `dev:auth`; with `dev`, it reports the intended difference.
 - **Deploying the demo:** `docs/demo/DEPLOYMENT.md` (steps, not yet run), with the settings listed in `.env.example`. State of the demo and open issues: `docs/demo/HANDOVER.md`.
-- **Owner analytics (Stage D).** Signed in as the owner, open `/admin/analytics` for the figures and `/admin/analytics.csv` for every event. Definitions: `docs/demo/EVENTS.md`.
+- **Owner analytics.** Signed in as the owner, open `/admin/analytics` for the dashboard (filters, sample-size labels, observed vs calculated figures), `/admin/analytics.csv` for the events and `/admin/metrics.csv` for the figures behind the screen. Layout and definitions: `docs/demo/DASHBOARD_SPEC.md`, `docs/demo/EVENTS.md`.
 - **Owner-only demo (Stage C3).** Email and password sign-in is on (`src/lib/auth/email-password.ts`). On a Postgres database, run:
 
   ```bash

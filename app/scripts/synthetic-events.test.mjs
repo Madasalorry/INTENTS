@@ -7,8 +7,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { allocateInterest, expireDue } from "../src/lib/intents-allocate.ts";
-import { dashboardFromEvents, eventsCsv } from "../src/lib/intents-dashboard.ts";
+import { eventsCsv } from "../src/lib/intents-dashboard.ts";
 import { isSyntheticEvent, splitSynthetic } from "../src/lib/intents-events.ts";
+import { buildDashboard, defaultFilters } from "../src/lib/intents-metrics.ts";
 import { oodaFromEvents } from "../src/lib/intents-ooda.ts";
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
@@ -63,18 +64,18 @@ const mixed = () => [
 ];
 
 test("dashboard figures ignore test data and say how much was left out", () => {
-  const d = dashboardFromEvents(mixed(), 10);
-  assert.equal(d.quality.events_total, 11);
-  assert.equal(d.quality.synthetic_left_out, 8);
-  assert.deepEqual(d.allocations.levels, { standard: 1, high: 0, strong: 0 });
-  assert.equal(d.allocations.total, 1);
-  assert.equal(d.allowance.tokens_spent, 1);
-  assert.equal(d.allowance.tokens_refunded, 0);
-  assert.equal(d.allowance.expired, 0);
-  assert.equal(d.matches.created, 0);
-  assert.equal(d.matches.reciprocated, 0);
-  assert.equal(d.matches.conversations, 0);
-  assert.equal(d.matches.dismissed, 1);
+  const filters = { ...defaultFilters(new Date("2026-10-30T12:00:00Z")), from: "2026-10-30", to: "2026-10-30" };
+  const d = buildDashboard({ events: mixed(), seeds: [], testers: [], profiles: [], integrity: null, filters, now: new Date("2026-10-30T12:00:00Z") });
+  const get = (section, id) => d.sections.find((x) => x.id === section).metrics.find((m) => m.id === id).value;
+  assert.equal(get("0", "events"), 3, "the real send, spend and dismissal");
+  assert.equal(get("0", "test_data_left_out"), 8);
+  assert.equal(get("5", "interests"), 1);
+  assert.equal(get("5", "tokens_spent"), 1);
+  assert.equal(get("7", "t2t_sent"), 1);
+  assert.equal(get("7", "t2t_dismissed"), 1);
+  assert.equal(get("7", "t2t_replied"), 0, "the seeded interest's reply is not counted");
+  assert.equal(get("7", "matches"), 0, "the match with sample-sam is test data");
+  assert.equal(get("7", "both_wrote"), 0);
 });
 
 test("OODA rates are not moved by test data", () => {
@@ -139,9 +140,10 @@ test("expiring the seeded interest still refunds as before and tags its events; 
   const sam = (await query(`select balance from token_accounts where user_id = 'sample-sam'`))[0];
   assert.equal(Number(sam.balance), 15, "token rule untouched: expiry still refunds the cost once");
 
-  const all = await query(`select name, user_id, created_at, props from events`);
-  const d = dashboardFromEvents(all, 2);
-  assert.equal(d.allowance.tokens_refunded, 1, "only the real refund is counted");
+  const all = await query(`select name, user_id, created_at, props from events where name = 'tokens_refunded'`);
+  const { real, synthetic } = splitSynthetic(all);
+  assert.equal(real.length, 1, "u1's refund is real");
+  assert.equal(synthetic.length, 1, "sample-sam's refund for the seeded interest is test data");
   await db.close();
 });
 
