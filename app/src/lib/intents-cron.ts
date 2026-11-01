@@ -3,7 +3,10 @@
 import { expireDue } from "./intents-allocate.ts";
 
 type Row = Record<string, unknown>;
-type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
+type Db = {
+  query: (text: string, params?: unknown[]) => Promise<Row[]>;
+  transaction<T>(fn: (tx: { query: (text: string, params?: unknown[]) => Promise<Row[]> }) => Promise<T>): Promise<T>;
+};
 
 export type ExpiryJobResult =
   | { ok: true; status: 200; expired: number; refunded_tokens: number }
@@ -16,14 +19,14 @@ export type ExpiryJobResult =
  * a refund is paid once.
  */
 export async function runExpiryJob(
-  query: Query,
+  db: Db,
   authorization: string | null,
   secret: string | undefined,
   now = new Date(),
 ): Promise<ExpiryJobResult> {
   if (!secret) return { ok: false, status: 503, error: "cron_secret_unset" };
   if (authorization !== `Bearer ${secret}`) return { ok: false, status: 401, error: "unauthorized" };
-  const expired = await expireDue(query, now);
+  const expired = await expireDue(db, now);
   return {
     ok: true,
     status: 200,

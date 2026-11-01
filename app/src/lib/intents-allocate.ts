@@ -1,6 +1,6 @@
 /** Locked token rules. No product numbers live anywhere else. */
 
-import { record } from "./intents-events.ts";
+import { isSyntheticInterestId, record, track } from "./intents-events.ts";
 
 export const LEVEL_COST = { standard: 1, high: 3, strong: 5 } as const;
 export const LEVEL_BADGE = {
@@ -49,48 +49,115 @@ export function dayKey(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** Pending past expires_at becomes expired. Refunds cost once. daily_spend stays put. */
-export async function expireDue(query: Query, now = new Date()) {
-  const due = await query(
-    `update interests
-     set status = 'expired', updated_at = now()
-     where status = 'pending' and expires_at < $1
-     returning id, sender_id, recipient_id, level, cost, created_at`,
-    [now.toISOString()],
+/**
+ * The hard UTC daily reset for one account: on a new UTC day the balance becomes 10 (any refund
+ * surplus above 10 is kept) and daily_spend returns to 0. One conditional UPDATE, so it is safe to
+ * call from anywhere, any number of times and concurrently: only the call that actually changes
+ * the day writes the `tokens_granted` event. Committed on its own, so a later reject keeps the
+ * grant. Called before every spend and when the app reads the balance, so the balance shown is
+ * the balance that can be spent. Returns true when it rolled the day.
+ */
+export async function rollDay(query: Query, userId: string, now = new Date()): Promise<boolean> {
+  const granted = await query(
+    `update token_accounts
+     set balance = 10 + greatest(0, balance - 10),
+         daily_spend = 0,
+         day_key = $2
+     where user_id = $1 and day_key is distinct from $2
+     returning balance`,
+    [userId, dayKey(now)],
   );
-  const results: { id: string; senderId: string; refunded: number }[] = [];
-  for (const row of due) {
-    const cost = Number(row.cost);
-    const before = await query(`select balance from token_accounts where user_id = $1`, [String(row.sender_id)]);
-    const balanceBefore = Number(before[0]?.balance ?? 0);
-    await query(`update token_accounts set balance = balance + $2 where user_id = $1`, [
-      String(row.sender_id),
-      cost,
-    ]);
-    const daysAlive = Math.max(
-      0,
-      Math.round((now.getTime() - new Date(String(row.created_at)).getTime()) / 86_400_000),
+  if (granted.length === 0) return false;
+  await record(query, "tokens_granted", {
+    user_id: userId,
+    amount: 10,
+    balance_after: Number(granted[0]?.balance ?? 0),
+  });
+  return true;
+}
+
+/**
+ * Pending past expires_at becomes expired. Refunds cost once. daily_spend stays put.
+ *
+ * Each batch is one transaction: the status change, every refund and the two events per interest
+ * commit together or not at all. A failure part-way (a dropped connection, a timeout) rolls the
+ * lot back, the interests stay pending, and the next call tries again, so a refund can no longer
+ * be lost behind an interest that already reads "expired". Concurrent calls are safe: the claim is
+ * an UPDATE … RETURNING, so a row is claimed by one caller; the others wait for its lock and then
+ * find it expired. The refund is added to the balance in the database (`balance + cost`), and the
+ * "before" value is the balance that statement returns minus the refund, not a separate read.
+ *
+ * Needs a database handle that can open a transaction (not a bare query function), so the
+ * non-atomic version cannot be used by accident.
+ */
+export async function expireDue(db: Db, now = new Date()) {
+  const stamp = now.toISOString();
+  // Runs on most requests and almost always finds nothing: look before opening a transaction.
+  const waiting = await db.query(`select 1 from interests where status = 'pending' and expires_at < $1 limit 1`, [stamp]);
+  if (waiting.length === 0) return [];
+
+  return db.transaction(async (tx) => {
+    // Only interests whose sender has a token account are claimed, so a refund can never be skipped.
+    const due = await tx.query(
+      `update interests i
+       set status = 'expired', updated_at = now()
+       where i.status = 'pending' and i.expires_at < $1
+         and exists (select 1 from token_accounts t where t.user_id = i.sender_id)
+       returning i.id, i.sender_id, i.recipient_id, i.level, i.cost, i.created_at`,
+      [stamp],
     );
-    await record(query, "interest_expired", {
-      interest_id: row.id,
-      user_id: row.sender_id,
-      profile_id: row.recipient_id,
-      level: row.level,
-      days_alive: daysAlive,
-    });
-    await record(query, "tokens_refunded", {
-      user_id: row.sender_id,
-      interest_id: row.id,
-      profile_id: row.recipient_id,
-      level: row.level,
-      amount_refunded: cost,
-      balance_before: balanceBefore,
-      balance_after: balanceBefore + cost,
-      reason: "expired",
-    });
-    results.push({ id: String(row.id), senderId: String(row.sender_id), refunded: cost });
+    const results: { id: string; senderId: string; refunded: number }[] = [];
+    for (const row of due) {
+      const cost = Number(row.cost);
+      const refunded = await tx.query(
+        `update token_accounts set balance = balance + $2 where user_id = $1 returning balance`,
+        [String(row.sender_id), cost],
+      );
+      const balanceAfter = Number(refunded[0]?.balance ?? 0);
+      const daysAlive = Math.max(
+        0,
+        Math.round((now.getTime() - new Date(String(row.created_at)).getTime()) / 86_400_000),
+      );
+      // The seeded sample-sam interest (saveProfile) is test data: tagged, still refunded as before.
+      const synthetic = isSyntheticInterestId(row.id) ? { synthetic: true } : {};
+      await record(tx.query, "interest_expired", {
+        interest_id: row.id,
+        user_id: row.sender_id,
+        profile_id: row.recipient_id,
+        level: row.level,
+        days_alive: daysAlive,
+        ...synthetic,
+      });
+      await record(tx.query, "tokens_refunded", {
+        user_id: row.sender_id,
+        interest_id: row.id,
+        profile_id: row.recipient_id,
+        level: row.level,
+        amount_refunded: cost,
+        balance_before: balanceAfter - cost,
+        balance_after: balanceAfter,
+        reason: "expired",
+        ...synthetic,
+      });
+      results.push({ id: String(row.id), senderId: String(row.sender_id), refunded: cost });
+    }
+    return results;
+  });
+}
+
+/**
+ * Thrown from a `settle` step to undo the whole allocation (the spend, the new interest and its
+ * events) and answer with `code` and `error`, instead of leaving a half-finished change.
+ */
+export class AllocationAborted extends Error {
+  code: number;
+  reason: string;
+  constructor(code: number, reason: string) {
+    super(reason);
+    this.name = "AllocationAborted";
+    this.code = code;
+    this.reason = reason;
   }
-  return results;
 }
 
 export async function allocateInterest(
@@ -102,15 +169,28 @@ export async function allocateInterest(
   options: {
     /** Answering an interest they sent (reciprocate): the incoming interest is expected. */
     allowIncoming?: boolean;
+    /** Reciprocate: the interest this one answers. Its events are marked `reciprocal`. */
+    replyTo?: string;
     /** D6: where in the list the profile was, and which list. Recorded on interest_sent. */
     position?: number;
     list?: "discover" | "inbox";
+    /** The caller's session id, recorded on the events. */
+    sessionId?: string;
+    /** Measurement context for the candidate (intents-context.ts). Recorded on interest_sent only. */
+    context?: Record<string, unknown>;
+    /**
+     * Extra work that must succeed or fail together with the spend (reciprocate: close the
+     * incoming interest and create the match). It runs inside the same transaction, after the
+     * interest and its events are written. If it throws, nothing from this allocation is kept;
+     * throw `AllocationAborted` to choose the answer.
+     */
+    settle?: (tx: Tx, spent: { interest_id: string; cost: number; level: InterestLevel }) => Promise<void>;
   } = {},
 ): Promise<AllocateResult> {
   if (!isLevel(levelRaw)) return { ok: false, code: 400, error: "unknown_level" };
   if (senderId === recipientId) return { ok: false, code: 400, error: "cannot_interest_self" };
 
-  await expireDue(sql.query.bind(sql), now);
+  await expireDue(sql, now);
 
   const people = await sql.query(
     `select user_id from profiles where user_id = $1 or user_id = $2`,
@@ -120,12 +200,40 @@ export async function allocateInterest(
   if (!ids.has(senderId)) return { ok: false, code: 404, error: "sender_not_found" };
   if (!ids.has(recipientId)) return { ok: false, code: 400, error: "invalid_recipient" };
 
+  // The UTC daily reset first, so every figure below (and on a refused attempt) is today's.
+  await rollDay(sql.query.bind(sql), senderId, now);
+
+  const reply = options.replyTo ? { reciprocal: true, original_interest_id: options.replyTo } : {};
+  const session = options.sessionId ? { session_id: options.sessionId } : {};
+  const where = {
+    ...(options.position ? { position: options.position } : {}),
+    ...(options.list ? { list: options.list } : {}),
+  };
+
+  // A refused attempt leaves a record of why (measurement spec, 2.3). Best effort: it never
+  // changes the answer. Inside the spend transaction the same record is written with `record`.
+  const refusal = (error: string, account?: Row) => ({
+    user_id: senderId,
+    profile_id: recipientId,
+    level: levelRaw,
+    reason: error,
+    ...(account ? { balance: Number(account.balance), daily_spend: Number(account.daily_spend) } : {}),
+    ...where,
+    ...reply,
+    ...session,
+  });
+  const refuse = async (code: number, error: string) => {
+    const account = (await sql.query(`select balance, daily_spend from token_accounts where user_id = $1`, [senderId]))[0];
+    await track(sql.query.bind(sql), "interest_rejected", refusal(error, account));
+    return { ok: false as const, code, error };
+  };
+
   const pending = await sql.query(
     `select id from interests
      where sender_id = $1 and recipient_id = $2 and status = 'pending'`,
     [senderId, recipientId],
   );
-  if (pending.length > 0) return { ok: false, code: 409, error: "active_interest_exists" };
+  if (pending.length > 0) return refuse(409, "active_interest_exists");
 
   // DISC-01, D1: someone who already sent you an interest is answered with "express interest back"
   // (docs/13, state Incoming), not with a second interest the other way. That would leave two
@@ -136,7 +244,7 @@ export async function allocateInterest(
        where sender_id = $2 and recipient_id = $1 and status = 'pending'`,
       [senderId, recipientId],
     );
-    if (incoming.length > 0) return { ok: false, code: 409, error: "incoming_interest_exists" };
+    if (incoming.length > 0) return refuse(409, "incoming_interest_exists");
   }
 
   // One match per pair, ever (migration 0013). A matched pair has no pending
@@ -148,30 +256,12 @@ export async function allocateInterest(
     [senderId, recipientId],
   );
   if (matched.some((row) => row.active === false)) {
-    return { ok: false, code: 409, error: "unmatched_pair" };
+    return refuse(409, "unmatched_pair");
   }
-  if (matched.length > 0) return { ok: false, code: 409, error: "already_matched" };
+  if (matched.length > 0) return refuse(409, "already_matched");
 
   const today = dayKey(now);
   const cost = LEVEL_COST[levelRaw];
-
-  // UTC day roll. One statement, committed on its own so a later reject still keeps the grant.
-  const granted = await sql.query(
-    `update token_accounts
-     set balance = 10 + greatest(0, balance - 10),
-         daily_spend = 0,
-         day_key = $2
-     where user_id = $1 and day_key is distinct from $2
-     returning balance`,
-    [senderId, today],
-  );
-  if (granted.length > 0) {
-    await record(sql.query.bind(sql), "tokens_granted", {
-      user_id: senderId,
-      amount: 10,
-      balance_after: Number(granted[0]?.balance ?? 0),
-    });
-  }
 
   const id = `int-${crypto.randomUUID()}`;
   const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -205,9 +295,12 @@ export async function allocateInterest(
             user_id: senderId,
             balance,
             daily_spend: dailySpend,
+            ...session,
           });
+          await record(tx.query.bind(tx), "interest_rejected", refusal("daily_spend_cap", account));
           return { ok: false as const, code: 429, error: "daily_spend_cap" };
         }
+        await record(tx.query.bind(tx), "interest_rejected", refusal("insufficient_balance", account));
         return { ok: false as const, code: 402, error: "insufficient_balance" };
       }
 
@@ -228,6 +321,8 @@ export async function allocateInterest(
         balance_after: balanceAfter,
         daily_spend_before: dailySpendAfter - cost,
         daily_spend_after: dailySpendAfter,
+        ...reply,
+        ...session,
       });
       await record(tx.query.bind(tx), "interest_sent", {
         user_id: senderId,
@@ -235,8 +330,10 @@ export async function allocateInterest(
         profile_id: recipientId,
         level: levelRaw,
         cost,
-        ...(options.position ? { position: options.position } : {}),
-        ...(options.list ? { list: options.list } : {}),
+        ...where,
+        ...(options.context ?? {}),
+        ...reply,
+        ...session,
       });
       await record(tx.query.bind(tx), "interest_received", {
         recipient_id: recipientId,
@@ -244,7 +341,10 @@ export async function allocateInterest(
         interest_id: id,
         level: levelRaw,
         badge_shown: LEVEL_BADGE[levelRaw],
+        ...reply,
+        ...session,
       });
+      if (options.settle) await options.settle(tx, { interest_id: id, cost, level: levelRaw });
       return {
         ok: true as const,
         balance_after: balanceAfter,
@@ -264,9 +364,11 @@ export async function allocateInterest(
       expires_at: expires,
     };
   } catch (error) {
+    // The transaction has been rolled back: no spend, no interest, no events from this attempt.
+    if (error instanceof AllocationAborted) return refuse(error.code, error.reason);
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("interests_one_pending") || message.includes("unique")) {
-      return { ok: false, code: 409, error: "active_interest_exists" };
+      return refuse(409, "active_interest_exists");
     }
     throw error;
   }

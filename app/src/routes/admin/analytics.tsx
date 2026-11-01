@@ -1,140 +1,379 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getDashboard } from "@/lib/dashboard.functions";
-import { t, type CopyKey } from "@/lib/copy";
-import type { Dashboard } from "@/lib/intents-dashboard";
+import { COPY, t, type CopyKey } from "@/lib/copy";
+import { INTENT_LABELS } from "@/lib/intents-profile";
+import {
+  defaultFilters,
+  filtersToParams,
+  parseFilters,
+  type CandidateFilters,
+  type Dashboard,
+  type DashboardFilters,
+  type Metric,
+  type Section,
+  type Table,
+} from "@/lib/intents-metrics";
 
 export const Route = createFileRoute("/admin/analytics")({ component: Analytics });
+
+/** Wording for a copy key; stored data values (a profile id, a band) are shown as they are. */
+const label = (key: string) => (key in COPY.standard ? t(key as CopyKey) : key);
+
+function formatValue(m: Metric) {
+  if (m.value === null) return "—";
+  if (m.unit === "text") return String(m.value).replace("T", " ").slice(0, 16);
+  if (m.unit === "percent") return `${m.value}%`;
+  if (m.unit === "minutes") return `${m.value} min`;
+  if (m.unit === "seconds") return `${m.value} s`;
+  return String(m.value);
+}
+
+function statusText(m: Metric) {
+  if (m.kind === "observed") return "";
+  if (m.status === "hidden") return t("dashNeeds10");
+  if (m.status === "very_small") return t("dashStatusVerySmall");
+  if (m.status === "indicative") return t("dashStatusIndicative");
+  return "";
+}
+
+/** The numbers a calculated figure is made of, so it can be checked by eye. */
+function madeOf(m: Metric) {
+  if (m.kind !== "calculated") return "";
+  if (m.denominator !== undefined && m.numerator !== undefined) {
+    return t("dashOf", { n: m.numerator, d: m.denominator });
+  }
+  return m.n !== undefined ? t("dashObservations", { n: m.n }) : "";
+}
 
 function Analytics() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState(() => (typeof window === "undefined" ? "" : window.location.search));
+  const sheet = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    getDashboard()
+    setData(null);
+    setError("");
+    getDashboard({ data: Object.fromEntries(new URLSearchParams(search)) })
       .then(setData)
       .catch((err) => setError((err as Error)?.message === "Unauthorized" ? "Unauthorized" : "Forbidden"));
-  }, []);
+  }, [search]);
+
+  function go(next: DashboardFilters) {
+    const params = filtersToParams(next).toString();
+    const url = `${window.location.pathname}${params ? `?${params}` : ""}`;
+    window.history.replaceState(null, "", url);
+    setSearch(params ? `?${params}` : "");
+    sheet.current?.close();
+  }
 
   if (error === "Unauthorized" && typeof window !== "undefined") window.location.assign("/login");
-  if (error) return <main className="mx-auto max-w-2xl px-5 py-16 text-muted">{t("dashForbidden")}</main>;
-  if (!data) return <main className="mx-auto max-w-2xl px-5 py-16 text-muted">{t("dashLoading")}</main>;
+  if (error) return <main className="mx-auto max-w-2xl px-4 py-16 text-muted">{t("dashForbidden")}</main>;
+  if (!data) return <main className="mx-auto max-w-2xl px-4 py-16 text-muted">{t("dashLoading")}</main>;
 
-  const reasons: [CopyKey, number][] = [
-    ["dashReasonPhoto", data.discovery.filtered_out.photo],
-    ["dashReasonAge", data.discovery.filtered_out.age],
-    ["dashReasonDistance", data.discovery.filtered_out.distance],
-    ["dashReasonIntent", data.discovery.filtered_out.intent],
-    ["dashReasonGender", data.discovery.filtered_out.gender],
-    ["dashReasonOther", data.discovery.filtered_out.other],
-  ];
-  const levels: [string, number][] = [
-    [t("levelStandard"), data.allocations.levels.standard],
-    [t("levelHigh"), data.allocations.levels.high],
-    [t("levelStrong"), data.allocations.levels.strong],
-  ];
+  const f = data.filters;
+  const active = activeCount(f);
+  const params = new URLSearchParams(search);
+  const csvQuery = params.toString() ? `?${params.toString()}` : "";
+  const withAlias = new URLSearchParams(params);
+  withAlias.set("alias", "1");
+  const aliasQuery = `?${withAlias.toString()}`;
 
   return (
-    <main className="mx-auto max-w-2xl px-5 pb-16 pt-8">
+    <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">
       <p className="font-display text-xs tracking-[0.18em] text-muted">{t("appName")}</p>
       <h1 className="font-display mt-2 text-3xl">{t("dashTitle")}</h1>
       <p className="mt-2 text-sm text-muted">{t("dashIntro")}</p>
-      <a href="/admin/analytics.csv" className="mt-4 inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
-        {t("dashCsv")}
-      </a>
 
-      <Section title={t("dashProfiles")}>
-        <Tile label={t("dashTotalProfiles")} value={data.profiles.total_available} />
-        <Tile label={t("dashViews")} value={data.profiles.views} />
-        <Tile label={t("dashUniqueViewed")} value={data.profiles.unique_viewed} />
-        <Tile label={t("dashConversion")} value={t("dashPercent", { n: data.profiles.view_to_allocation_pct })} />
-      </Section>
+      <div className="mt-4 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+        <p>
+          <span className="text-muted">{t("dashWindow")}: </span>
+          {f.from} → {f.to}
+        </p>
+        {data.newestEventAt && (
+          <p>
+            <span className="text-muted">{t("dashNewest")}: </span>
+            {data.newestEventAt.slice(0, 16).replace("T", " ")}
+          </p>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-11 rounded-full border border-line px-4 font-semibold">
+            {t("dashFiltersActive", { n: active })}
+          </button>
+          <a href={`/admin/analytics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+            {t("dashCsv")}
+          </a>
+          <a href={`/admin/metrics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+            {t("dashCsvMetrics")}
+          </a>
+          <a href={`/admin/analytics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+            {t("dashCsvAlias")}
+          </a>
+          <a href={`/admin/metrics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+            {t("dashCsvMetricsAlias")}
+          </a>
+        </div>
+        <p className="mt-2 text-xs text-muted">{t("dashExportNote")}</p>
+      </div>
 
-      <Section title={t("dashAllocations")}>
-        <Tile label={t("dashAllocTotal")} value={data.allocations.total} />
-        <Tile label={t("dashSheetsOpened")} value={data.allocations.sheets_opened} />
-        <Tile label={t("dashCancelled")} value={data.allocations.cancelled} />
-      </Section>
-      <Bars title={t("dashLevelsTitle")} rows={levels} />
+      <details className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm">
+        <summary className="min-h-11 cursor-pointer font-semibold leading-[2.75rem]">{t("dashReadingTitle")}</summary>
+        <p className="text-muted">{t("dashReadingBody")}</p>
+        <p className="mt-2 text-muted">{t("dashReadingLegend")}</p>
+      </details>
 
-      <Section title={t("dashAllowance")}>
-        <Tile label={t("dashSpent")} value={data.allowance.tokens_spent} />
-        <Tile label={t("dashRefunded")} value={data.allowance.tokens_refunded} />
-        <Tile label={t("dashAvgPerDay")} value={data.allowance.avg_spent_per_active_day} />
-        <Tile label={t("dashCapHits")} value={data.allowance.daily_cap_hits} />
-        <Tile label={t("dashExpired")} value={data.allowance.expired} />
-      </Section>
+      {data.truncated && <p className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm">{t("dashWarnTruncated")}</p>}
 
-      <Section title={t("dashMatches")}>
-        <Tile label={t("dashMatchCreated")} value={data.matches.created} />
-        <Tile label={t("dashReciprocated")} value={data.matches.reciprocated} />
-        <Tile label={t("dashDismissed")} value={data.matches.dismissed} />
-        <Tile label={t("dashUnmatched")} value={data.matches.unmatched} />
-        <Tile label={t("dashConversations")} value={data.matches.conversations} />
-        <Tile label={t("dashSafety")} value={data.matches.blocked_or_reported} />
-      </Section>
+      <div className="mt-6 space-y-4">
+        {data.sections.map((section) => (
+          <SectionCard key={section.id} section={section} open={section.id === "0" || section.id === "1"} />
+        ))}
+      </div>
 
-      <Section title={t("dashDiscovery")}>
-        <Tile label={t("dashListsShown")} value={data.discovery.lists_displayed} />
-        <Tile label={t("dashCriteriaChanges")} value={data.discovery.criteria_changes} />
-      </Section>
-      <Bars title={t("dashFilteredTitle")} rows={reasons.map(([key, n]) => [t(key), n])} />
-
-      <Section title={t("dashAccess")}>
-        <Tile label={t("dashSignIns")} value={data.access.sign_ins} />
-        <Tile label={t("dashSignInsFailed")} value={data.access.sign_ins_failed} />
-        <Tile label={t("dashSessions")} value={data.access.sessions} />
-        <Tile label={t("dashAvgSession")} value={data.access.avg_session_minutes} />
-      </Section>
+      <FilterSheet sheet={sheet} data={data} onApply={go} />
     </main>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function activeCount(f: DashboardFilters) {
+  const d = defaultFilters();
+  let n = 0;
+  if (f.from !== d.from || f.to !== d.to) n += 1;
+  if (f.testers?.length) n += 1;
+  if (f.includeTestData) n += 1;
+  if (f.viewerIntent) n += 1;
+  if (f.level) n += 1;
+  if (f.version) n += 1;
+  n += Object.values(f.candidate).filter((v) => v !== undefined).length;
+  return n;
+}
+
+function SectionCard({ section, open }: { section: Section; open: boolean }) {
   return (
-    <section className="mt-8">
-      <h2 className="font-display text-xl">{title}</h2>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{children}</div>
-    </section>
+    <details open={open} className="rounded-2xl border border-line bg-surface">
+      <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-xl">{t(`dashSec${section.id}Title` as CopyKey)}</summary>
+      <div className="space-y-4 px-4 pb-4">
+        <p className="text-sm">{label(section.question)}</p>
+        {section.metrics.length > 0 && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {section.metrics.map((m) => (
+              <Tile key={m.id} m={m} />
+            ))}
+          </div>
+        )}
+        {section.tables.map((table) => (
+          <DataTable key={table.id} table={table} />
+        ))}
+        <p className="text-xs text-muted">
+          <b>{t("dashHow")}.</b> {label(section.how)}
+        </p>
+        <p className="text-xs text-muted">
+          <b>{t("dashCannot")}.</b> {label(section.cannotShow)}
+        </p>
+      </div>
+    </details>
   );
 }
 
-function Tile({ label, value }: { label: string; value: number | string }) {
+function Tile({ m }: { m: Metric }) {
+  const calc = m.kind === "calculated";
+  const note = [statusText(m), madeOf(m)].filter(Boolean).join(" · ");
   return (
-    <div className="rounded-2xl border border-line bg-surface px-4 py-3">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="font-display mt-1 text-2xl tabular-nums">{value}</p>
+    <div className={`rounded-xl border px-3 py-2 ${calc ? "border-dashed border-line" : "border-line"}`}>
+      <p className="text-xs text-muted">{label(m.label)}</p>
+      <p className={`font-display mt-1 text-2xl tabular-nums ${calc ? "italic" : ""}`}>{formatValue(m)}</p>
+      <p className="mt-1 text-[11px] leading-snug text-muted">
+        {calc ? t("dashKindCalculated") : t("dashKindObserved")}
+        {note ? ` · ${note}` : ""}
+        {m.testers > 0 ? ` · ${t("dashTestersN", { n: m.testers })}` : ""}
+        {m.anecdotal && m.status !== "hidden" ? ` · ${t("dashAnecdotal")}` : ""}
+      </p>
     </div>
   );
 }
 
-// One series, one colour: bar length is the only encoding, with the value
-// printed beside it (no legend needed). Hover shows the label and value.
-function Bars({ title, rows }: { title: string; rows: [string, number][] }) {
-  const max = Math.max(1, ...rows.map(([, n]) => n));
+function DataTable({ table }: { table: Table }) {
+  if (table.rows.length === 0) return null;
   return (
-    <figure className="mt-4">
-      <figcaption className="text-sm text-muted">{title}</figcaption>
-      <table className="mt-2 w-full text-sm">
-        <tbody>
-          {rows.map(([label, n]) => (
-            <tr key={label} title={t("dashBarTitle", { label, n })} className="hover:bg-surface">
-              <th scope="row" className="w-40 py-1 pr-3 text-left font-normal">{label}</th>
-              <td className="py-1">
-                <span className="flex items-center gap-2">
-                  <span aria-hidden className="h-3 flex-1">
-                    <span
-                      className="block h-3 rounded-r bg-ink"
-                      style={{ width: `${(n / max) * 100}%`, minWidth: n > 0 ? 4 : 0 }}
-                    />
-                  </span>
-                  <span className="w-10 text-right tabular-nums text-muted">{n}</span>
-                </span>
-              </td>
+    <figure>
+      <figcaption className="text-sm font-semibold">{label(table.title)}</figcaption>
+      <div className="mt-2 overflow-x-auto rounded-xl border border-line">
+        <table className="w-full min-w-max text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="px-3 py-2 font-normal" />
+              {table.columns.map((c) => (
+                <th key={c} className="px-3 py-2 font-normal">{label(c)}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row.label} className="border-t border-line">
+                <th scope="row" className="px-3 py-2 text-left font-normal">{label(row.label)}</th>
+                {row.cells.map((cell, i) => (
+                  <td key={i} className={`px-3 py-2 tabular-nums ${cell.kind === "calculated" ? "italic" : ""}`}>
+                    {formatValue(cell)}
+                    {cell.kind === "calculated" && (
+                      <span className="block text-[11px] not-italic text-muted">
+                        {[statusText(cell), madeOf(cell)].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
+  );
+}
+
+const selectClass = "min-h-11 w-full rounded-xl border border-line bg-surface px-3";
+const BAND_OPTIONS = {
+  age: ["18-24", "25-29", "30-34", "35-44", "45+"],
+  dist: ["<5", "5-15", "15-30", "30-60", "60+"],
+  gender: ["man", "woman", "non_binary", "prefer_not"],
+  rel: ["same", "one_step", "two_steps", "not_sure", "far"],
+  compat: ["high", "mid", "low"],
+} as const;
+
+function FilterSheet({
+  sheet,
+  data,
+  onApply,
+}: {
+  sheet: React.RefObject<HTMLDialogElement | null>;
+  data: Dashboard;
+  onApply: (f: DashboardFilters) => void;
+}) {
+  const [f, setF] = useState<DashboardFilters>(data.filters);
+  useEffect(() => setF(data.filters), [data.filters]);
+  const set = (patch: Partial<DashboardFilters>) => setF((cur) => ({ ...cur, ...patch }));
+  const setCandidate = (patch: Partial<CandidateFilters>) => setF((cur) => ({ ...cur, candidate: { ...cur.candidate, ...patch } }));
+  const day = (iso: string) => iso.slice(0, 10);
+  const lastSeed = data.seeds.at(-1);
+  const lastReset = data.resets.at(-1);
+  const shortcut = (from: string | undefined) => from && set({ from: day(from), to: defaultFilters().to });
+  const pick = (name: keyof typeof BAND_OPTIONS, value: string | undefined, apply: (v: string | undefined) => void) => (
+    <select className={selectClass} value={value ?? ""} onChange={(e) => apply(e.target.value || undefined)}>
+      <option value="">{t("dashFilterAny")}</option>
+      {BAND_OPTIONS[name].map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </select>
+  );
+  const field = (text: string, control: React.ReactNode) => (
+    <label className="block text-sm">
+      <span className="text-muted">{text}</span>
+      <div className="mt-1">{control}</div>
+    </label>
+  );
+
+  return (
+    <dialog ref={sheet} className="m-0 mt-auto max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-line bg-bg p-0 text-ink backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-3xl">
+      <form
+        className="space-y-4 p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onApply(f);
+        }}
+      >
+        <div className="flex gap-2">
+          <button type="button" className="min-h-11 rounded-full border border-line px-3 text-sm" onClick={() => set({ ...defaultFilters(), testers: f.testers })}>{t("dashShortcut14")}</button>
+          {lastSeed && <button type="button" className="min-h-11 rounded-full border border-line px-3 text-sm" onClick={() => shortcut(lastSeed.at)}>{t("dashShortcutSeed")}</button>}
+          {lastReset && <button type="button" className="min-h-11 rounded-full border border-line px-3 text-sm" onClick={() => shortcut(lastReset)}>{t("dashShortcutReset")}</button>}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {field(t("dashFilterFrom"), <input type="date" className={selectClass} value={f.from} onChange={(e) => e.target.value && set({ from: e.target.value })} />)}
+          {field(t("dashFilterTo"), <input type="date" className={selectClass} value={f.to} onChange={(e) => e.target.value && set({ to: e.target.value })} />)}
+        </div>
+        <fieldset>
+          <legend className="text-sm text-muted">{t("dashFilterTesters")}</legend>
+          <div className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-line">
+            <label className="flex min-h-11 items-center gap-3 px-3 text-sm">
+              <input type="checkbox" checked={!f.testers} onChange={() => set({ testers: null })} />
+              {t("dashFilterAllTesters")}
+            </label>
+            {data.testers.map((tester) => (
+              <label key={tester.id} className="flex min-h-11 items-center gap-3 px-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={Boolean(f.testers?.includes(tester.id))}
+                  onChange={(e) => {
+                    const current = new Set(f.testers ?? []);
+                    if (e.target.checked) current.add(tester.id);
+                    else current.delete(tester.id);
+                    set({ testers: current.size ? [...current] : null });
+                  }}
+                />
+                {t("dashTesterLine", { alias: tester.alias, name: tester.name })}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" checked={f.includeTestData} onChange={(e) => set({ includeTestData: e.target.checked })} />
+          {t("dashFilterTestData")}
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          {field(
+            t("dashFilterIntent"),
+            <select className={selectClass} value={f.viewerIntent ?? ""} onChange={(e) => set({ viewerIntent: e.target.value || null })}>
+              <option value="">{t("dashFilterAny")}</option>
+              {Object.entries(INTENT_LABELS).map(([value, text]) => (
+                <option key={value} value={value}>{text}</option>
+              ))}
+            </select>,
+          )}
+          {field(
+            t("dashFilterLevel"),
+            <select className={selectClass} value={f.level ?? ""} onChange={(e) => set({ level: (e.target.value || null) as DashboardFilters["level"] })}>
+              <option value="">{t("dashFilterAny")}</option>
+              {(["standard", "high", "strong"] as const).map((w) => (
+                <option key={w} value={w}>{t(`dashLevel_${w}` as CopyKey)}</option>
+              ))}
+            </select>,
+          )}
+          {field(t("dashFilterAge"), pick("age", f.candidate.ageBand, (v) => setCandidate({ ageBand: v })))}
+          {field(t("dashFilterDistance"), pick("dist", f.candidate.distanceBand, (v) => setCandidate({ distanceBand: v })))}
+          {field(t("dashFilterGender"), pick("gender", f.candidate.gender, (v) => setCandidate({ gender: v })))}
+          {field(
+            t("dashFilterBio"),
+            <select className={selectClass} value={f.candidate.hasBio === undefined ? "" : f.candidate.hasBio ? "1" : "0"} onChange={(e) => setCandidate({ hasBio: e.target.value === "" ? undefined : e.target.value === "1" })}>
+              <option value="">{t("dashFilterAny")}</option>
+              <option value="1">{t("dashYes")}</option>
+              <option value="0">{t("dashNo")}</option>
+            </select>,
+          )}
+          {field(t("dashFilterRelation"), pick("rel", f.candidate.relation, (v) => setCandidate({ relation: v })))}
+          {field(t("dashFilterCompat"), pick("compat", f.candidate.compatBand, (v) => setCandidate({ compatBand: v })))}
+          {field(
+            t("dashFilterList"),
+            <select className={selectClass} value={f.candidate.list ?? ""} onChange={(e) => setCandidate({ list: (e.target.value || undefined) as CandidateFilters["list"] })}>
+              <option value="">{t("dashFilterAny")}</option>
+              <option value="discover">{t("dashListDiscover")}</option>
+              <option value="inbox">{t("dashListInbox")}</option>
+            </select>,
+          )}
+          {field(
+            t("dashFilterVersion"),
+            <select className={selectClass} value={f.version ?? ""} onChange={(e) => set({ version: e.target.value || null })}>
+              <option value="">{t("dashFilterAny")}</option>
+              {data.seeds.map((s) => (
+                <option key={s.at} value={s.version}>{`${s.at.slice(0, 10)} · ${s.version}`}</option>
+              ))}
+            </select>,
+          )}
+        </div>
+        <div className="sticky bottom-0 -mx-5 flex gap-2 border-t border-line bg-bg px-5 py-3">
+          <button type="submit" className="min-h-12 flex-1 rounded-full bg-accent font-semibold text-accent-ink">{t("dashFilterApply")}</button>
+          <button type="button" className="min-h-12 rounded-full border border-line px-4" onClick={() => onApply(parseFilters({}))}>{t("dashFilterReset")}</button>
+          <button type="button" className="min-h-12 rounded-full border border-line px-4" onClick={() => sheet.current?.close()}>{t("dashFilterClose")}</button>
+        </div>
+      </form>
+    </dialog>
   );
 }

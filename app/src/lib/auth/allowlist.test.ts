@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emailAllowed, isEmailSendPath, requestEmail } from "./allowlist.ts";
+import { emailAllowed, isEmailSendPath, ownerAllowed, requestEmail } from "./allowlist.ts";
 
 test("reset and verification paths are gated by email", () => {
   assert.equal(isEmailSendPath("/api/auth/request-password-reset"), true);
@@ -14,4 +14,30 @@ test("demo mode only mails allowed addresses", () => {
   assert.equal(emailAllowed("me@x.com", "Me@x.com", "true"), true);
   assert.equal(emailAllowed("other@x.com", "me@x.com", "true"), false);
   assert.equal(emailAllowed("me@x.com", "", "true"), false);
+});
+
+test("owner: DEMO_OWNER_EMAIL wins, so allowed testers are not owners", () => {
+  const allow = "owner@x.com, tester1@x.com, tester2@x.com";
+  assert.equal(ownerAllowed("owner@x.com", "owner@x.com", allow), true);
+  assert.equal(ownerAllowed(" Owner@X.com ", "owner@x.com", allow), true);
+  assert.equal(ownerAllowed("tester1@x.com", "owner@x.com", allow), false);
+  assert.equal(ownerAllowed("a@x.com", "a@x.com, b@x.com", allow), true);
+  assert.equal(ownerAllowed("b@x.com", "a@x.com, b@x.com", allow), true);
+});
+
+test("owner: with no owner set, one allowed email is the owner (today's setup)", () => {
+  assert.equal(ownerAllowed("me@x.com", undefined, "me@x.com"), true);
+  assert.equal(ownerAllowed("me@x.com", "  ", "Me@x.com"), true);
+  assert.equal(ownerAllowed("other@x.com", undefined, "me@x.com"), false);
+});
+
+test("owner: several testers and no owner set means no owner (fail closed)", () => {
+  assert.equal(ownerAllowed("me@x.com", undefined, "me@x.com, you@x.com"), false);
+  assert.equal(ownerAllowed("you@x.com", "", "me@x.com, you@x.com"), false);
+});
+
+test("owner: no email, or nothing configured, is never the owner", () => {
+  assert.equal(ownerAllowed(null, "me@x.com", "me@x.com"), false);
+  assert.equal(ownerAllowed(undefined, undefined, "me@x.com"), false);
+  assert.equal(ownerAllowed("me@x.com", undefined, undefined), false);
 });

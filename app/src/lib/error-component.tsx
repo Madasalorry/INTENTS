@@ -1,5 +1,8 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
+import { useEffect } from "react";
+import { errorCategory } from "./intents-track";
+import { trackEvent } from "./track-browser";
 
 const FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
 
@@ -10,6 +13,10 @@ function errorMessage(error: unknown): string {
 }
 
 export function AppErrorComponent({ error }: ErrorComponentProps) {
+  // Measurement: that an error screen was shown, as a category only (no message text).
+  useEffect(() => {
+    trackEvent("client_error", { category: errorCategory(error) });
+  }, [error]);
   return (
     <main
       className={

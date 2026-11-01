@@ -7,4 +7,5 @@ export * from "./profile";
 export * from "./inbox";
 export * from "./chat";
 export * from "./shell";
+export * from "./notice";
 export * from "./you";

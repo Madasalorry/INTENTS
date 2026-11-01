@@ -31,6 +31,27 @@ export function emailAllowed(
   return Boolean(email) && list.includes(String(email).trim().toLowerCase());
 }
 
+/**
+ * True when this email may open the owner-only pages (analytics dashboard and CSV).
+ *
+ * `DEMO_OWNER_EMAIL` (one or more, comma separated) names the owner. Testers are on
+ * `DEMO_ALLOWED_EMAIL` but must not see everyone's data. If `DEMO_OWNER_EMAIL` is unset, the
+ * old single-owner setup still works: exactly one email on the allowlist is the owner. With
+ * several allowed emails and no owner set, no one is the owner (fail closed).
+ */
+export function ownerAllowed(
+  email: string | null | undefined,
+  ownerRaw: string | undefined,
+  allowRaw: string | undefined,
+): boolean {
+  if (!email) return false;
+  const who = String(email).trim().toLowerCase();
+  const owners = parseAllowlist(ownerRaw);
+  if (owners.length > 0) return owners.includes(who);
+  const allowed = parseAllowlist(allowRaw);
+  return allowed.length === 1 && allowed[0] === who;
+}
+
 /** True for Better Auth's email sign-up and sign-in endpoints. */
 export function isEmailAuthPath(pathname: string): boolean {
   return pathname.endsWith("/sign-up/email") || pathname.endsWith("/sign-in/email");

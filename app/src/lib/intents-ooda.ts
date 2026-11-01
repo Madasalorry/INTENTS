@@ -1,10 +1,13 @@
 /** Weekly readout from the event log. Observe only. Does not change token or match rules. */
 
+import { splitSynthetic } from "./intents-events.ts";
+
 type Level = "standard" | "high" | "strong";
 const LEVELS: Level[] = ["standard", "high", "strong"];
 
 export type LoggedEvent = {
   name: string;
+  user_id?: string | null;
   props?: Record<string, unknown> | null;
 };
 
@@ -22,7 +25,9 @@ function isLevel(value: unknown): value is Level {
   return value === "standard" || value === "high" || value === "strong";
 }
 
-export function oodaFromEvents(source: LoggedEvent[]) {
+export function oodaFromEvents(all: LoggedEvent[]) {
+  // Test data (the seeded sample-sam interest and sample-* / demo-* accounts) is left out.
+  const source = splitSynthetic(all).real;
   const named = (name: string) => source.filter((row) => row.name === name);
   const sent = named("interest_sent");
   const levelOf = new Map<string, Level>();

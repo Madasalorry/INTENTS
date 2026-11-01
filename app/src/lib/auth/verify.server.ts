@@ -1,6 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { gateIdentityEnabled } from "./gate-identity.server";
-import { emailAllowed, parseAllowlist } from "./allowlist";
+import { emailAllowed, ownerAllowed } from "./allowlist";
 import { auth, authConfigured } from "./server";
 
 /**
@@ -59,6 +59,23 @@ export class ForbiddenError extends Error {
 export type VerifiedUser = { id: string; email: string | null };
 
 /**
+ * Whether the account row still exists. The login library trusts its session cookie for a few minutes
+ * without asking the database (session.cookieCache), so a person who has just been deleted could carry
+ * on, or re-create their profile under the old id, until it expires. Checking the row on every call
+ * ends that at once. If the database cannot answer, the request fails on its own queries anyway.
+ */
+export async function authAccountExists(userId: string): Promise<boolean> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const rows = await (await getSql()).query(`select 1 from "user" where id = $1`, [userId]);
+    return rows.length > 0;
+  } catch (error) {
+    console.error("[auth] could not check the account row:", error instanceof Error ? error.message : error);
+    return true;
+  }
+}
+
+/**
  * Resolve the signed-in user from the current request, or `null` when auth isn't
  * configured / nobody is signed in. Safe to call from server functions and SSR
  * loaders.
@@ -112,6 +129,7 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
   if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
     throw new ForbiddenError();
   }
+  if (!(await authAccountExists(user.id))) throw new UnauthorizedError();
   return user.id;
 }
 
@@ -120,32 +138,45 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
  * de-duplication keys). Better Auth's session id when signed in; "dev" in
  * dev-user mode; null when signed out. Never the session token.
  */
+const sessionIdByRequest = new WeakMap<object, Promise<string | null>>();
+
 export async function currentSessionId(bearerToken?: string): Promise<string | null> {
   if (!authConfigured && !gateIdentityEnabled()) return "dev";
   const request = getRequest();
   if (!request) return null;
+  // Looked up once per request: a handler records several events, and each used to cost a
+  // session read. A request carries one session, so the answer cannot differ within it.
+  const key = request as object;
+  const cached = sessionIdByRequest.get(key);
+  if (cached && !bearerToken) return cached;
   let headers = request.headers;
   if (bearerToken) {
     headers = new Headers(request.headers);
     headers.set("Authorization", `Bearer ${bearerToken}`);
   }
-  const session = await auth.api.getSession({ headers });
-  return session?.session?.id ?? null;
+  const lookup = Promise.resolve(auth.api.getSession({ headers })).then((session) => session?.session?.id ?? null);
+  if (!bearerToken) sessionIdByRequest.set(key, lookup);
+  return lookup;
 }
 
 /**
  * Demo Stage D2: owner-only pages (analytics dashboard and CSV). Stricter than
- * `requireUserId`: the caller must be on a non-empty `DEMO_ALLOWED_EMAIL` list,
- * even outside demo mode. Dev-user mode (auth off, no database) is allowed, as
- * there is only the one local user.
+ * `requireUserId`: the caller must be the owner, not just an allowed tester. The owner is
+ * `DEMO_OWNER_EMAIL`; if that is unset, the single email on `DEMO_ALLOWED_EMAIL` (see
+ * `ownerAllowed`). Several testers and no owner set means no one gets in. The caller must also
+ * pass the allowlist. Dev-user mode (auth off, no database) is allowed, as there is only the
+ * one local user.
  */
 export async function requireOwner(bearerToken?: string): Promise<string> {
   if (!authConfigured && !gateIdentityEnabled()) return requireUserId(bearerToken);
   const user = await getSessionUser(bearerToken);
   if (!user) throw new UnauthorizedError();
-  const list = parseAllowlist(process.env.DEMO_ALLOWED_EMAIL);
-  if (list.length === 0 || !emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, "true")) {
+  if (
+    !emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, "true") ||
+    !ownerAllowed(user.email, process.env.DEMO_OWNER_EMAIL, process.env.DEMO_ALLOWED_EMAIL)
+  ) {
     throw new ForbiddenError();
   }
+  if (!(await authAccountExists(user.id))) throw new UnauthorizedError();
   return user.id;
 }

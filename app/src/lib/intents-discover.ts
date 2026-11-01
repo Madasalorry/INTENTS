@@ -9,6 +9,7 @@
  * an active match is in Chat, and one match per pair is final (matches_one_per_pair).
  */
 import type { Sql } from "./db";
+import type { ContextRow } from "./intents-context.ts";
 import { DIST_ME_TO_P, DIST_P_TO_ME } from "./intents-geo.ts";
 
 export type DiscoverRow = {
@@ -157,5 +158,28 @@ export function touchLastActive(sql: Sql, userId: string) {
      where user_id = $1
        and (last_active_at is null or last_active_at < now() - interval '1 hour')`,
     [userId],
+  );
+}
+
+/**
+ * Measurement context for candidates as the viewer sees them: the same compatibility inputs
+ * Discover and Inbox use (so the band is the band of the real score) plus a few facts about the
+ * candidate's profile. No hard filters: it is for describing a profile that was shown or acted on,
+ * not for choosing who is shown. Read-only. See `exposureContext` in intents-context.ts.
+ */
+export function contextRows(sql: Sql, viewerId: string, candidateIds: string[]) {
+  if (candidateIds.length === 0) return Promise.resolve([] as (ContextRow & { id: string })[]);
+  return sql.query<ContextRow & { id: string }>(
+    `select p.user_id as id, me.intent as viewer_intent, p.intent, p.age, ${DIST_ME_TO_P} as dist_km,
+            coalesce(p.last_active_at, p.updated_at) as active_at,
+            me.age_min, me.age_max, me.max_distance_km,
+            p.updated_at, p.gender, length(trim(p.bio)) > 0 as has_bio,
+            jsonb_array_length(coalesce(p.prompts, '[]'::jsonb)) as prompt_count,
+            jsonb_array_length(coalesce(p.interests, '[]'::jsonb)) as interest_count,
+            jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) as photo_count,
+            p.copy_mode, p.casual_style
+     from profiles p join profiles me on me.user_id = $1
+     where p.user_id = any($2::text[])`,
+    [viewerId, candidateIds],
   );
 }

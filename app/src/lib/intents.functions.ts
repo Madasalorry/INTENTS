@@ -3,15 +3,19 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
-import { listPosition, MAX_LIST_POSITION, record, recordOnce } from "@/lib/intents-events";
+import { isSyntheticInterestId, listPosition, MAX_LIST_POSITION, track, trackOnce } from "@/lib/intents-events";
 import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analytics";
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
 import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
 import { compatibility, inboxKey } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
+import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
+import { reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
-import { discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
+import { contextRows, discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
+import { exposureContext, listItems } from "@/lib/intents-context";
+import type { Sql } from "@/lib/db";
 import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
@@ -19,6 +23,7 @@ import {
   dayKey,
   expireDue,
   isLevel,
+  rollDay,
   type InterestLevel,
 } from "@/lib/intents-allocate";
 
@@ -35,6 +40,32 @@ const demoMode = () => process.env.DEMO_MODE?.trim() === "true";
 async function sessionId(): Promise<string> {
   const { currentSessionId } = await import("@/lib/auth/verify.server");
   return (await currentSessionId().catch(() => null)) ?? "none";
+}
+
+type EventQuery = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
+
+// Server-side events are best effort (an analytics failure must never undo or block what the person
+// did) and carry the caller's session. Events that must agree with a token change are recorded
+// inside that transaction by allocateInterest / expireDue / rollDay instead.
+async function emit(query: EventQuery, name: string, props: Record<string, unknown>) {
+  const sid = await sessionId();
+  return track(query, name, { ...(sid !== "none" ? { session_id: sid } : {}), ...props });
+}
+async function emitOnce(query: EventQuery, name: string, key: string, props: Record<string, unknown>) {
+  const sid = await sessionId();
+  return trackOnce(query, name, key, { ...(sid !== "none" ? { session_id: sid } : {}), ...props });
+}
+
+// Measurement context for one candidate (bands only, docs/demo/MEASUREMENT_SPEC.md). Failing to
+// build it must never stop the action, so it returns nothing instead.
+async function contextFor(sql: Sql, viewerId: string, candidateId: string) {
+  try {
+    const row = (await contextRows(sql, viewerId, [candidateId]))[0];
+    return row ? exposureContext(row) : {};
+  } catch (error) {
+    console.error("[events] could not build context:", error instanceof Error ? error.message : error);
+    return {};
+  }
 }
 
 type ProfileInput = {
@@ -105,12 +136,15 @@ export const getMe = createServerFn({ method: "GET" })
       from profiles where user_id = ${context.userId}
     `;
     const sid = await sessionId();
-    await recordOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
-    if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode() };
+    await emitOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
+    const accepted = await noticeAccepted(sql.query.bind(sql), context.userId);
+    if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
     await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
+    // Apply the UTC daily reset now, so the balance shown is the balance that can be spent.
+    await rollDay(sql.query.bind(sql), context.userId);
     const accounts = await sql<{ balance: number }>`
       select balance from token_accounts where user_id = ${context.userId}
     `;
@@ -124,20 +158,37 @@ export const getMe = createServerFn({ method: "GET" })
       },
       balance: Number(accounts[0]?.balance ?? 10),
       demoMode: demoMode(),
+      noticeAccepted: accepted,
     };
+  });
+
+// The privacy notice (docs/demo/RETENTION.md). The acceptance is recorded per version, once.
+export const acceptPrivacyNotice = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    const first = await acceptNotice(sql.query.bind(sql), context.userId);
+    if (first) await emit(sql.query.bind(sql), "notice_accepted", { user_id: context.userId, version: NOTICE_VERSION });
+    return { ok: true as const };
   });
 
 export const saveProfile = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(asProfile)
   .handler(async ({ context, data }) => {
-    if (!data.displayName || !data.city) return { ok: false as const, error: "incomplete" };
-    if (!Number.isFinite(data.age) || data.age < 18) return { ok: false as const, error: "age" };
-    if (!INTENTS.includes(data.intent)) return { ok: false as const, error: "intent" };
-    if (data.ageMin > data.ageMax || data.maxDistanceKm <= 0) return { ok: false as const, error: "preferences" };
-    if (data.gender && !(GENDERS as readonly string[]).includes(data.gender)) return { ok: false as const, error: "gender" };
-
     const sql = await getSql();
+    const refuse = async (error: "incomplete" | "age" | "intent" | "preferences" | "gender" | "notice") => {
+      await emit(sql.query.bind(sql), "onboarding_failed", { user_id: context.userId, error });
+      return { ok: false as const, error };
+    };
+    // No profile (the first personal data stored) without the recorded agreement to the current notice.
+    if (!(await noticeAccepted(sql.query.bind(sql), context.userId))) return refuse("notice");
+    if (!data.displayName || !data.city) return refuse("incomplete");
+    if (!Number.isFinite(data.age) || data.age < 18) return refuse("age");
+    if (!INTENTS.includes(data.intent)) return refuse("intent");
+    if (data.ageMin > data.ageMax || data.maxDistanceKm <= 0) return refuse("preferences");
+    if (data.gender && !(GENDERS as readonly string[]).includes(data.gender)) return refuse("gender");
+
     const existing = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
     // City-level coordinates from the built-in UK place table. An unknown city leaves them empty
     // and distance falls back to distance_km.
@@ -168,7 +219,7 @@ export const saveProfile = createServerFn({ method: "POST" })
     `;
     await ensureAccount(context.userId);
     if (existing.length === 0) {
-      await record(sql.query.bind(sql), "onboarding_completed", { user_id: context.userId });
+      await emit(sql.query.bind(sql), "onboarding_completed", { user_id: context.userId });
     }
 
     const incoming = await sql<{ id: string }>`
@@ -246,7 +297,12 @@ export const savePreferences = createServerFn({ method: "POST" })
     if (!rows[0]) return { ok: false as const, error: "incomplete" };
     const fields = changedCriteria(before[0] ?? {}, { ...clean.data });
     if (fields.length > 0) {
-      await record(sql.query.bind(sql), "search_criteria_changed", { user_id: context.userId, fields });
+      // Values are numbers and fixed choices (age range, distance, intent, deal-breaker, show-me),
+      // so old and new are recorded as well as the field names.
+      const changes = Object.fromEntries(
+        fields.map((field) => [field, [before[0]?.[field] ?? null, (clean.data as Record<string, unknown>)[field] ?? null]]),
+      );
+      await emit(sql.query.bind(sql), "search_criteria_changed", { user_id: context.userId, fields, changes });
     }
     return { ok: true as const };
   });
@@ -255,14 +311,20 @@ export const savePhotos = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { photos: unknown }) => input)
   .handler(async ({ context, data }) => {
-    const clean = cleanPhotos(data.photos);
-    if (!clean.ok) return clean;
     const sql = await getSql();
     const query = sql.query.bind(sql);
+    const clean = cleanPhotos(data.photos);
+    if (!clean.ok) {
+      await emit(query, "profile_photos_failed", { user_id: context.userId, error: String((clean as { error?: unknown }).error ?? "photos") });
+      return clean;
+    }
     // photo_files.owner_id references profiles, and a kept /photos/ path must be the caller's own.
     const profile = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
     if (!profile[0]) return { ok: false as const, error: "incomplete" };
-    if (!(await ownsPhotos(query, context.userId, clean.data))) return { ok: false as const, error: "photos" };
+    if (!(await ownsPhotos(query, context.userId, clean.data))) {
+      await emit(query, "profile_photos_failed", { user_id: context.userId, error: "photos" });
+      return { ok: false as const, error: "photos" };
+    }
     const stored: string[] = [];
     for (const photo of clean.data) {
       stored.push(photo.startsWith("data:") ? await storePhoto(query, context.userId, photo) : photo);
@@ -277,6 +339,7 @@ export const savePhotos = createServerFn({ method: "POST" })
     `;
     if (!rows[0]) return { ok: false as const, error: "incomplete" };
     await pruneRemovedPhotos(query, context.userId, stored);
+    await emit(query, "profile_photos_saved", { user_id: context.userId, count: stored.length });
     return { ok: true as const, photos: stored };
   });
 
@@ -335,7 +398,7 @@ export const getPerson = createServerFn({ method: "GET" })
     `;
     if (!person) return { ok: false as const, error: "hidden" };
     const sid = await sessionId();
-    await recordOnce(sql.query.bind(sql), "profile_viewed", `profile_viewed:${sid}:${context.userId}:${userId}`, {
+    await emitOnce(sql.query.bind(sql), "profile_viewed", `profile_viewed:${sid}:${context.userId}:${userId}`, {
       user_id: context.userId,
       profile_id: userId,
       session_id: sid,
@@ -387,7 +450,7 @@ export const setMode = createServerFn({ method: "POST" })
 
 export const passPerson = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { userId: string }) => input)
+  .validator((input: { userId: string; position?: number; list?: string }) => input)
   .handler(async ({ context, data }) => {
     if (!profileId.safeParse(data.userId).success || data.userId === context.userId) {
       return { ok: false as const, error: "hidden" };
@@ -402,6 +465,12 @@ export const passPerson = createServerFn({ method: "POST" })
       insert into passes (user_id, passed_id) values (${context.userId}, ${data.userId})
       on conflict do nothing
     `;
+    await emit(sql.query.bind(sql), "profile_passed", {
+      user_id: context.userId,
+      profile_id: data.userId,
+      ...listPosition(data),
+      ...(await contextFor(sql, context.userId, data.userId)),
+    });
     return { ok: true as const, refunded: false };
   });
 
@@ -409,7 +478,7 @@ export const listRefundNotes = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     const rows = await sql<{ id: string; props: { profile_id?: string; amount_refunded?: number } }>`
       select e.id, e.props
       from events e
@@ -452,10 +521,17 @@ export const listDiscover = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     const mine = await sql<{ photos: unknown }>`select photos from profiles where user_id = ${context.userId}`;
     const minePhotos = Array.isArray(mine[0]?.photos) ? mine[0].photos : [];
-    if (minePhotos.length === 0) return { items: [], incomplete: "photo" as const };
+    if (minePhotos.length === 0) {
+      const sid = await sessionId();
+      await emitOnce(sql.query.bind(sql), "discover_empty", `discover_empty:${sid}:${context.userId}:photo`, {
+        user_id: context.userId,
+        reason: "no_photo",
+      });
+      return { items: [], incomplete: "photo" as const };
+    }
     await ensureCoordinates(sql.query.bind(sql));
     const rows = await discoverRows(sql, context.userId);
     const items = rows
@@ -492,22 +568,39 @@ export const listDiscover = createServerFn({ method: "GET" })
       }))
       .sort((a, b) => b.sort - a.sort || String(b.updated_at).localeCompare(String(a.updated_at)))
       .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
-    await noteDiscoverShown(sql.query.bind(sql), context.userId, items.map((item) => item.user_id));
+    await noteDiscoverShown(sql, context.userId, items.map((item) => item.user_id));
     return { items, incomplete: null };
   });
 
-// Demo Stage D: profiles_displayed (list size) and profiles_filtered_out (counts
-// by reason), once per session for the same list. A separate read-only count;
-// the Discover query and order above are unchanged.
-async function noteDiscoverShown(query: (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>, userId: string, shown: string[]) {
+// Demo Stage D: profiles_displayed (the list, in order, with each profile's banded context) and
+// profiles_filtered_out (counts by reason), once per session for the same list. A separate
+// read-only count; the Discover query and order above are unchanged. An empty list also records
+// discover_empty. The context is bands and categories only (intents-context.ts).
+async function noteDiscoverShown(sql: Sql, userId: string, shown: string[]) {
+  const query = sql.query.bind(sql);
   const sid = await sessionId();
   const key = `${sid}:${userId}:${listKey(shown)}`;
-  const fresh = await recordOnce(query, "profiles_displayed", `profiles_displayed:${key}`, {
+  let items: ReturnType<typeof listItems> = [];
+  let viewerIntent: string | undefined;
+  try {
+    const rows = await contextRows(sql, userId, shown);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    items = listItems(shown.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : [])));
+    viewerIntent = rows[0]?.viewer_intent;
+  } catch (error) {
+    console.error("[events] could not build the list context:", error instanceof Error ? error.message : error);
+  }
+  const fresh = await emitOnce(query, "profiles_displayed", `profiles_displayed:${key}`, {
     user_id: userId,
     session_id: sid,
     count: shown.length,
+    ...(viewerIntent ? { viewer_intent: viewerIntent } : {}),
+    items,
   });
   if (!fresh) return;
+  if (shown.length === 0) {
+    await emitOnce(query, "discover_empty", `discover_empty:${sid}:${userId}:filtered`, { user_id: userId, reason: "filtered" });
+  }
   const viewer = (await query(`select intent, intent_dealbreaker, show_me, gender from profiles where user_id = $1`, [userId]))[0];
   const candidates = await query(
     `select p.user_id,
@@ -529,7 +622,7 @@ async function noteDiscoverShown(query: (text: string, params?: unknown[]) => Pr
     },
     new Set(shown),
   );
-  await record(query, "profiles_filtered_out", { user_id: userId, session_id: sid, ...counts });
+  await emit(query, "profiles_filtered_out", { user_id: userId, session_id: sid, ...counts });
 }
 
 const interestSchema = z.object({
@@ -544,12 +637,17 @@ export const sendInterest = createServerFn({ method: "POST" })
   .validator((input: unknown) => interestSchema.parse(input))
   .handler(async ({ context, data }) => {
     const sql = await getSql();
-    return allocateInterest(sql, context.userId, data.recipientId, data.level, new Date(), listPosition(data));
+    const sid = await sessionId();
+    return allocateInterest(sql, context.userId, data.recipientId, data.level, new Date(), {
+      ...listPosition(data),
+      ...(sid !== "none" ? { sessionId: sid } : {}),
+      context: await contextFor(sql, context.userId, data.recipientId),
+    });
   });
 
 export const dismissInterest = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { interestId: string }) => input)
+  .validator((input: { interestId: string; position?: number; list?: string }) => input)
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql<{ id: string; sender_id: string; level: string }>`
@@ -562,11 +660,13 @@ export const dismissInterest = createServerFn({ method: "POST" })
     `;
     const row = rows[0];
     if (!row) return { ok: false as const, error: "interest_not_found" };
-    await record(sql.query.bind(sql), "interest_dismissed", {
+    await emit(sql.query.bind(sql), "interest_dismissed", {
       recipient_id: context.userId,
       interest_id: row.id,
       sender_id: row.sender_id,
       level: row.level,
+      ...listPosition(data),
+      ...(await contextFor(sql, context.userId, row.sender_id)),
     });
     return { ok: true as const, refunded: false };
   });
@@ -580,19 +680,34 @@ export const blockPerson = createServerFn({ method: "POST" })
     const result = await blockPair(query, context.userId, data.otherId);
     if (!result.ok) return result;
     const place = data.context === "match" ? "match" : "interest";
-    await record(query, "block", {
+    await emit(query, "block", {
       blocker_id: context.userId,
       blocked_id: data.otherId,
       context: place,
     });
     for (const row of result.closed) {
-      if (String(row.recipient_id) !== context.userId) continue;
-      await record(query, "interest_blocked", {
-        recipient_id: context.userId,
-        sender_id: row.sender_id,
-        interest_id: row.id,
-        level: row.level,
-      });
+      if (String(row.recipient_id) === context.userId) {
+        await emit(query, "interest_blocked", {
+          recipient_id: context.userId,
+          sender_id: row.sender_id,
+          interest_id: row.id,
+          level: row.level,
+        });
+      } else {
+        // The blocker had sent this interest: it is closed with no other event.
+        await emit(query, "interest_closed", {
+          user_id: context.userId,
+          interest_id: row.id,
+          sender_id: row.sender_id,
+          recipient_id: row.recipient_id,
+          level: row.level,
+          reason: "block",
+        });
+      }
+    }
+    // A block ends an open match without the unmatch action; record it as an unmatch with its reason.
+    for (const match of result.ended) {
+      await emit(query, "unmatch", { match_id: match.id, user_id: context.userId, initiated_by: context.userId, reason: "block" });
     }
     return { ok: true as const, blocked: true, notified: false, refunded: false };
   });
@@ -638,15 +753,29 @@ export const reportPerson = createServerFn({ method: "POST" })
       messages,
     });
     if (!result.ok) return result;
-    await hideReported(query, context.userId, data.otherId);
-    await record(query, "report", {
+    const hidden = await hideReported(query, context.userId, data.otherId);
+    // The report dismisses their pending interest and ends any open match, with no other event.
+    for (const row of hidden.dismissed) {
+      await emit(query, "interest_closed", {
+        user_id: context.userId,
+        interest_id: row.id,
+        sender_id: row.sender_id,
+        recipient_id: row.recipient_id,
+        level: row.level,
+        reason: "report",
+      });
+    }
+    for (const matchId of hidden.unmatched) {
+      await emit(query, "unmatch", { match_id: matchId, user_id: context.userId, initiated_by: context.userId, reason: "report" });
+    }
+    await emit(query, "report", {
       reporter_id: context.userId,
       reported_id: data.otherId,
       reason: data.reason,
       context: data.matchId ? "match" : data.interestId ? "interest" : "other",
     });
     if (data.interestId && level) {
-      await record(query, "interest_reported", {
+      await emit(query, "interest_reported", {
         recipient_id: context.userId,
         sender_id: data.otherId,
         interest_id: data.interestId,
@@ -661,7 +790,7 @@ export const listInbox = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     await ensureCoordinates(sql.query.bind(sql));
     const rows = (await inboxRows(sql, context.userId)) as (Awaited<ReturnType<typeof inboxRows>>[number] & { level: InterestLevel })[];
@@ -703,63 +832,64 @@ export const listInbox = createServerFn({ method: "GET" })
       }))
       .sort((a, b) => b.sort - a.sort || String(b.created_at).localeCompare(String(a.created_at)))
       .map(({ sort: _sort, created_at: _created, ...item }) => item);
+    await noteInboxShown(sql, context.userId, items);
     return { items };
   });
 
+// Measurement: the Inbox as the recipient saw it (interest ids, the badge word shown, position and
+// banded context of the sender), once per session for the same list. An interest seeded from
+// sample-sam is flagged `synthetic` so it can be set apart. No level word is shown to the
+// recipient beyond the badge they already see.
+async function noteInboxShown(
+  sql: Sql,
+  userId: string,
+  shown: { interest_id: string; sender: { profile_id: string }; badge: string }[],
+) {
+  const query = sql.query.bind(sql);
+  const sid = await sessionId();
+  const key = `${sid}:${userId}:${listKey(shown.map((item) => item.interest_id))}`;
+  if (shown.length === 0) {
+    await emitOnce(query, "inbox_empty", `inbox_empty:${sid}:${userId}`, { user_id: userId });
+    return;
+  }
+  let items: Record<string, unknown>[] = [];
+  try {
+    const rows = await contextRows(sql, userId, shown.map((item) => item.sender.profile_id));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    items = shown.slice(0, 100).map((item, index) => {
+      const row = byId.get(item.sender.profile_id);
+      const { viewer_intent: _viewer, ...context } = row ? exposureContext(row) : ({} as Record<string, unknown>);
+      return {
+        interest_id: item.interest_id,
+        position: index + 1,
+        badge: item.badge,
+        sender_id: item.sender.profile_id,
+        ...(isSyntheticInterestId(item.interest_id) ? { synthetic: true } : {}),
+        ...context,
+      };
+    });
+  } catch (error) {
+    console.error("[events] could not build the inbox context:", error instanceof Error ? error.message : error);
+  }
+  await emitOnce(query, "inbox_displayed", `inbox_displayed:${key}`, { user_id: userId, session_id: sid, count: shown.length, items });
+}
+
 export const reciprocate = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { interestId: string; level: string }) => input)
+  .validator((input: { interestId: string; level: string; position?: number }) => input)
   .handler(async ({ context, data }) => {
     if (!isLevel(data.level)) return { ok: false as const, code: 400, error: "unknown_level" };
     const sql = await getSql();
-    const incoming = await sql<{ id: string; sender_id: string; level: InterestLevel }>`
-      select id, sender_id, level from interests
-      where id = ${data.interestId} and recipient_id = ${context.userId} and status = 'pending'
+    const sid = await sessionId();
+    // The spend, the match and their events are one transaction (intents-reciprocate.ts).
+    const incoming = await sql<{ sender_id: string }>`
+      select sender_id from interests where id = ${data.interestId} and recipient_id = ${context.userId} and status = 'pending'
     `;
-    const row = incoming[0];
-    if (!row) return { ok: false as const, code: 404, error: "interest_not_found" };
-
-    const back = await allocateInterest(sql, context.userId, row.sender_id, data.level, new Date(), { allowIncoming: true });
-    if (!back.ok) return back;
-
-    await sql`
-      update interests set status = 'matched', updated_at = now()
-      where id = ${row.id} or id = ${back.interest_id}
-    `;
-    // matches_one_per_pair (migration 0013) allows one match per pair. A
-    // concurrent reciprocate (double tap) can still get here second: keep the
-    // existing match rather than failing after the tokens are spent.
-    const created = await sql<{ id: string }>`
-      insert into matches (id, user_a_id, user_b_id, level_a, level_b)
-      values (${`match-${crypto.randomUUID()}`}, ${row.sender_id}, ${context.userId}, ${row.level}, ${data.level})
-      on conflict do nothing
-      returning id
-    `;
-    if (!created[0]) {
-      const existing = await sql<{ id: string }>`
-        select id from matches
-        where (user_a_id = ${row.sender_id} and user_b_id = ${context.userId})
-           or (user_a_id = ${context.userId} and user_b_id = ${row.sender_id})
-      `;
-      return { ok: true as const, match_id: existing[0].id, refunded: false };
-    }
-    const matchId = created[0].id;
-    const query = sql.query.bind(sql);
-    await record(query, "interest_reciprocated", {
-      recipient_id: context.userId,
-      sender_id: row.sender_id,
-      original_interest_id: row.id,
-      reciprocal_level: data.level,
-      reciprocal_cost: back.cost,
+    return reciprocateInterest(sql, context.userId, data.interestId, data.level, new Date(), {
+      position: listPosition({ position: data.position }).position,
+      ...(sid !== "none" ? { sessionId: sid } : {}),
+      ...(incoming[0] ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) } : {}),
     });
-    await record(query, "match_created", {
-      match_id: matchId,
-      user_a_id: row.sender_id,
-      user_b_id: context.userId,
-      level_a: row.level,
-      level_b: data.level,
-    });
-    return { ok: true as const, match_id: matchId, refunded: false };
   });
 
 export const unmatch = createServerFn({ method: "POST" })
@@ -770,10 +900,11 @@ export const unmatch = createServerFn({ method: "POST" })
     const query = sql.query.bind(sql);
     const result = await unmatchPair(query, context.userId, data.matchId);
     if (!result.ok) return result;
-    await record(query, "unmatch", {
+    await emit(query, "unmatch", {
       match_id: result.match_id,
       user_id: context.userId,
       initiated_by: context.userId,
+      reason: "unmatch",
     });
     return result;
   });
@@ -861,7 +992,7 @@ export const sendMessage = createServerFn({ method: "POST" })
       insert into messages (id, match_id, sender_id, body)
       values (${id}, ${data.matchId}, ${context.userId}, ${text})
     `;
-    await record(sql.query.bind(sql), "message_sent", {
+    await emit(sql.query.bind(sql), "message_sent", {
       match_id: data.matchId,
       sender_id: context.userId,
       message_length: text.length,
@@ -899,7 +1030,7 @@ export const flagMessage = createServerFn({ method: "POST" })
       values (${id}, ${row.match_id}, ${row.id}, ${context.userId}, ${row.sender_id}, ${row.body})
       on conflict (reporter_id, message_id) do nothing
     `;
-    await record(sql.query.bind(sql), "message_flagged", {
+    await emit(sql.query.bind(sql), "message_flagged", {
       match_id: row.match_id,
       message_id: row.id,
       reporter_id: context.userId,
@@ -911,18 +1042,23 @@ export const flagMessage = createServerFn({ method: "POST" })
 
 export const noteChoiceOpened = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { profileId: string }) => input)
+  .validator((input: { profileId: string; position?: number; list?: string }) => input)
   .handler(async ({ context, data }) => {
+    if (!profileId.safeParse(data.profileId).success) return { ok: false as const };
     const sql = await getSql();
+    // Same daily reset as a spend, so the balance recorded here is the real one for today.
+    await rollDay(sql.query.bind(sql), context.userId);
     const account = await sql<{ balance: number; daily_spend: number }>`
       select balance, daily_spend from token_accounts where user_id = ${context.userId}
     `;
     const row = account[0];
-    await record(sql.query.bind(sql), "interest_choice_opened", {
+    await emit(sql.query.bind(sql), "interest_choice_opened", {
       user_id: context.userId,
       profile_id: data.profileId,
       balance: Number(row?.balance ?? 0),
       daily_spend_remaining: Math.max(0, 10 - Number(row?.daily_spend ?? 0)),
+      ...listPosition(data),
+      ...(await contextFor(sql, context.userId, data.profileId)),
     });
     return { ok: true as const };
   });
@@ -938,11 +1074,13 @@ export const noteInterestOpened = createServerFn({ method: "POST" })
     `;
     const row = rows[0];
     if (!row) return { ok: false as const };
-    await record(sql.query.bind(sql), "interest_opened", {
+    // Once per interest: opening the same interest again is not a new open.
+    await emitOnce(sql.query.bind(sql), "interest_opened", `interest_opened:${data.interestId}`, {
       recipient_id: context.userId,
       interest_id: data.interestId,
       sender_id: row.sender_id,
       level: row.level,
+      ...(await contextFor(sql, context.userId, row.sender_id)),
     });
     return { ok: true as const };
   });

@@ -36,6 +36,7 @@ This is the route the app is already built for (`vercel.json`, daily cron in `vi
    - `BETTER_AUTH_SECRET`: `openssl rand -hex 32`.
    - `BETTER_AUTH_URL`: `https://<project>.vercel.app` (set after the first deploy shows the address, then redeploy).
    - `VITE_AUTH_ENABLED=true`, `DEMO_MODE=true`, `DEMO_ALLOWED_EMAIL=<your email>`.
+   - `DEMO_OWNER_EMAIL=<your email>`: who may open `/admin/analytics` and the CSV. **Set this before you add testers to `DEMO_ALLOWED_EMAIL`**: testers can sign in but are not owners. With a single allowed email it is optional; with several and no owner set, nobody can open the dashboard.
    - `CRON_SECRET`: `openssl rand -hex 32`.
    - `RESEND_API_KEY` and `MAIL_FROM` (optional, but set both before inviting anyone): send verification and password-reset email. `MAIL_FROM` must use a domain verified in Resend. With both set, sign-in requires a verified email; with either unset, no mail is sent and (in production) nothing is logged, so nobody can reset a password.
 4. **Deploy.** `npm run build` applies every migration (0001–0019, including the sign-in tables) to Neon, so no manual step is needed.
@@ -69,5 +70,5 @@ Email sign-in needs none. Only if the Grok broker is ever used: register `https:
 ## Undo
 
 - **Take it offline:** delete the Vercel project (at the bottom of its Settings). Neon: delete the project (or a branch).
-- **Remove demo data only:** `DATABASE_URL='<neon string>' npm run seed:demo -- --reset`.
+- **Remove demo data only:** `DATABASE_URL='<neon string>' npm run seed:demo -- --reset`. It refuses, and changes nothing, while a real tester has interests, matches, passes, blocks or reports involving a demo profile. On a **testing build** you can override that with `DEMO_MODE=true … npm run seed:demo -- --reset --force-real-users`: those rows are removed too and every affected tester (anyone with an interest, match, pass, block or report on a demo profile) gets a fresh token account: balance 10, daily spend 0, today's day. Testers with nothing on a demo profile are left alone. Events are kept either way, and each seed and reset writes a `demo_seeded` / `demo_reset` event.
 - **Code and migrations:** `docs/ROLLBACK.md`.

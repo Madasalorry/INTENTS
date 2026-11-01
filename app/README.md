@@ -47,6 +47,8 @@ Prefer this `app/` tree for any new work or AI handover.
 
 ---
 
+> **Do not optimise the product from the first set of analytics.** Early beta data is a small, noisy sample. Collect and report it, but don't change scoring, costs, ordering, copy or rules because of it. Revisit after 2-4 weeks of beta data (DISC-01, D4 and D5 in `../CLAUDE.md`); any change to a locked rule needs an explicit product decision.
+
 ## Locked rules (do not change without explicit product decision)
 
 | Rule | Value |
@@ -145,7 +147,7 @@ Open `http://localhost:8080/`.
 - **One user only:** fine for checking screens and layout. You can't test two-person flows such as matching until a real local sign-in exists (see the pinned item in `CLAUDE.md`).
 - **`npm run dev:auth`** starts with sign-in on, as before. `npm run check:auth` compares the dev server with the build, so run it against `dev:auth`; with `dev`, it reports the intended difference.
 - **Deploying the demo:** `docs/demo/DEPLOYMENT.md` (steps, not yet run), with the settings listed in `.env.example`. State of the demo and open issues: `docs/demo/HANDOVER.md`.
-- **Owner analytics (Stage D).** Signed in as the owner, open `/admin/analytics` for the figures and `/admin/analytics.csv` for every event. Definitions: `docs/demo/EVENTS.md`.
+- **Owner analytics.** Signed in as the owner, open `/admin/analytics` for the dashboard (filters, sample-size labels, observed vs calculated figures), `/admin/analytics.csv` for the events and `/admin/metrics.csv` for the figures behind the screen. Layout and definitions: `docs/demo/DASHBOARD_SPEC.md`, `docs/demo/EVENTS.md`.
 - **Owner-only demo (Stage C3).** Email and password sign-in is on (`src/lib/auth/email-password.ts`). On a Postgres database, run:
 
   ```bash
@@ -153,6 +155,7 @@ Open `http://localhost:8080/`.
   ```
 
   Then create your account at `/login`. Any other email is refused at sign-up and sign-in (403), and the server refuses any other session on every call. With `DEMO_MODE=true` and no `DEMO_ALLOWED_EMAIL`, no one can sign in. The Grok buttons show only when `GROK_AUTH_CLIENT_ID` and `GROK_AUTH_CLIENT_SECRET` are set. Keep the values in your shell or the host's settings, never in the repository.
+  The dashboard and CSV are for the owner only: `DEMO_OWNER_EMAIL` (several allowed testers need it; with one allowed email it defaults to that email).
 - **Deployed builds are unaffected:** `npm run build` doesn't use the dev script, and Vercel sets the sign-in flag itself.
 
 ### Device preview
@@ -215,7 +218,10 @@ TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
 
 ```bash
 DATABASE_URL=postgres://… npm run seed:demo             # insert or update; safe to re-run
-DATABASE_URL=postgres://… npm run seed:demo -- --reset  # delete demo-* rows only
+DATABASE_URL=postgres://… npm run seed:demo -- --reset  # delete demo-* rows only; refuses if real testers have rows pointing at them
+DATABASE_URL=postgres://… DEMO_MODE=true npm run seed:demo -- --reset --force-real-users  # testing builds only: also removes those rows and gives those testers a fresh 10 tokens, 0 spent
+DATABASE_URL=postgres://… npm run account:delete -- someone@example.com        # dry run; add --yes to delete one person on request
+DATABASE_URL=postgres://… npm run beta:close -- anonymise-events                   # end of beta: dry run; add --yes --exported after exporting the figures
 ```
 
 Reset also removes interests, matches, messages, passes, blocks and reports that involve a demo profile, including a real user's interest in one. `events` are append-only and are kept. `npm run dev` uses an in-memory database and is not seeded.
