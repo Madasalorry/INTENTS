@@ -255,4 +255,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Changed:** `discoverRows` hides a person when either of you dismissed the other's interest (it used to hide only people the viewer dismissed). The Inbox is unchanged: a pending interest is still shown there. Existing dismissed interests in the database are covered at once; there is no migration.
 - **Docs:** `docs/13` (Dismiss), `docs/14` (hard filters, revision note), CLAUDE.md (fixed rule, DISMISS-01 pin), the options doc (decision).
 - **Tests:** the pair-state table in `scripts/discover-visibility.test.mjs`: "Sam dismissed my interest" is now hidden; expiry rows unchanged.
-- **Not done:** a server guard against sending to someone who dismissed you (option 4); a person could still reach them only by calling the API directly with their id.
+- **Not done here:** the server guard (option 4); built in the next entry.
+
+## 2026-11-01 — Server guard for dismissed pairs (option 4)
+
+- **What:** `allocateInterest` now refuses a send between two people when either dismissed the other's interest: `409 pair_unavailable`, nothing spent, no interest created. It covers both directions and direct API calls, which Discover's hiding cannot.
+- **Quiet by design:** the caller gets the neutral `pair_unavailable`, never "dismissed". The `interest_rejected` event records `pair_dismissed` for the owner, and the dashboard's "refused by" table has a label for it (`dashRefusal_pair_dismissed`).
+- **Not blocked:** reciprocate (`allowIncoming`), so an interest that is open in the Inbox can still be answered even if an older dismissal exists; and a resend after an expiry (unchanged, per docs/13).
+- **Tests:** `scripts/dismissed-send.test.mjs` (neutral answer, nothing spent, owner record, both directions, other pairs and expiry unaffected, reciprocate allowed); the dashboard copy test lists the new reason.
+- **No migration;** nothing changes for existing data beyond the new refusal.

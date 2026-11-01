@@ -222,10 +222,11 @@ export async function allocateInterest(
     ...reply,
     ...session,
   });
-  const refuse = async (code: number, error: string) => {
+  // `shown` is what the caller is told, when it must differ from the reason recorded for the owner.
+  const refuse = async (code: number, error: string, shown = error) => {
     const account = (await sql.query(`select balance, daily_spend from token_accounts where user_id = $1`, [senderId]))[0];
     await track(sql.query.bind(sql), "interest_rejected", refusal(error, account));
-    return { ok: false as const, code, error };
+    return { ok: false as const, code, error: shown };
   };
 
   const pending = await sql.query(
@@ -259,6 +260,22 @@ export async function allocateInterest(
     return refuse(409, "unmatched_pair");
   }
   if (matched.length > 0) return refuse(409, "already_matched");
+
+  // A dismissal closes the pair for good, whoever dismissed (owner decision 2026-11-01, docs/13).
+  // The UI never offers them to each other (Discover hides the pair), so this only stops a direct
+  // API call. The caller is told "pair_unavailable", not that a dismissal happened (dismiss is
+  // quiet); the owner's dashboard sees the real reason, "pair_dismissed". Skipped when answering
+  // an interest they sent (reciprocate): that interest is open in the Inbox and is allowed.
+  if (!options.allowIncoming) {
+    const dismissed = await sql.query(
+      `select 1 from interests
+       where status = 'dismissed'
+         and ((sender_id = $1 and recipient_id = $2) or (sender_id = $2 and recipient_id = $1))
+       limit 1`,
+      [senderId, recipientId],
+    );
+    if (dismissed.length > 0) return refuse(409, "pair_dismissed", "pair_unavailable");
+  }
 
   const today = dayKey(now);
   const cost = LEVEL_COST[levelRaw];
