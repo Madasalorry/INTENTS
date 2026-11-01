@@ -152,6 +152,41 @@ export function inboxRows(sql: Sql, userId: string) {
   );
 }
 
+export type DismissedRow = {
+  interest_id: string;
+  sender_id: string;
+  display_name: string;
+  age: number;
+  city: string;
+};
+
+/**
+ * The people whose interest the viewer dismissed ("Not for me"), newest first, for the recipient's
+ * own Inbox (owner decision 2026-11-01). Display only: name, age and city, no badge, no actions.
+ * Nobody is told. A person the viewer later blocked or reported is left out, like in the Inbox.
+ */
+export function dismissedRows(sql: Sql, userId: string) {
+  return sql.query<DismissedRow>(
+    `select i.id as interest_id, i.sender_id, p.display_name, p.age, p.city
+     from interests i
+     join profiles p on p.user_id = i.sender_id
+     where i.recipient_id = $1
+       and i.status = 'dismissed'
+       and not exists (
+         select 1 from blocks b
+         where (b.blocker_id = $1 and b.blocked_id = p.user_id)
+            or (b.blocker_id = p.user_id and b.blocked_id = $1)
+       )
+       and not exists (
+         select 1 from reports r
+         where r.reporter_id = $1 and r.reported_id = p.user_id
+       )
+     order by i.updated_at desc
+     limit 50`,
+    [userId],
+  );
+}
+
 /**
  * DISC-01, D3: the last time the person used the app. Written at most once an hour, so it costs
  * one cheap statement per app load. Does not touch `updated_at`.

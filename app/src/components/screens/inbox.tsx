@@ -78,6 +78,36 @@ export type InboxItemView = {
   sender: { profile_id: string; display_name: string; age: number; city: string };
 };
 
+export type DismissedItemView = {
+  interest_id: string;
+  sender: { profile_id: string; display_name: string; age: number; city: string };
+};
+
+/** The people you dismissed: struck through, dark red, no actions. The other person is not told. */
+export function DismissedList({ items }: { items: DismissedItemView[] }) {
+  if (!items.length) return null;
+  return (
+    <section aria-labelledby="inbox-dismissed" className="space-y-2">
+      <h2 id="inbox-dismissed" className="type-sm font-semibold text-muted">
+        <T k="inboxDismissedTitle" />
+      </h2>
+      <p className="type-xs text-muted">
+        <T k="inboxDismissedNote" />
+      </p>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li
+            key={item.interest_id}
+            className="type-sm text-[var(--color-dismissed)] line-through decoration-[var(--color-dismissed)]"
+          >
+            {item.sender.display_name}, {item.sender.age} · {item.sender.city}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** One received interest: who, the badge word, and the ways to answer. */
 export function InboxCard({
   item,
