@@ -63,7 +63,7 @@ A’s original tokens stay spent. B’s tokens stay spent. A match is not a refu
 - The sender is not notified.
 - The sender’s tokens are not refunded.
 - The interest leaves the inbox.
-- The pair is hidden from each other's Discover for good, both ways (owner decision 2026-11-01). The sender cannot tell a dismissal from the person reappearing. No resend and no notice.
+- The pair is hidden from each other's Discover for good, both ways (owner decision 2026-11-01). The sender cannot tell a dismissal from the person reappearing. No resend and no notice. The server also refuses a send in either direction between the pair (`409 pair_unavailable`, nothing spent); the caller is not told why, and the owner's dashboard records `pair_dismissed`. Answering an interest they sent (reciprocate) is not blocked.
 - A later expiry does not apply. The interest is already closed.
 
 ---

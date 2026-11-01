@@ -406,7 +406,7 @@ test("every piece of wording the dashboard uses is in copy.ts", () => {
     dashExit_: ["interest", "reciprocate", "pass", "dismiss", "next", "previous", "back", "tab", "other"],
     dashLevel_: ["standard", "high", "strong"],
     dashPool_: ["up", "down", "same"],
-    dashRefusal_: ["active_interest_exists", "incoming_interest_exists", "already_matched", "unmatched_pair", "insufficient_balance", "daily_spend_cap", "interest_not_pending"],
+    dashRefusal_: ["active_interest_exists", "incoming_interest_exists", "already_matched", "unmatched_pair", "pair_dismissed", "insufficient_balance", "daily_spend_cap", "interest_not_pending"],
     dashUnmatch_: ["unmatch", "block", "report"],
     dashScreen_: ["onboarding", "discover", "inbox", "chat", "you"],
     dashErrorKind_: ["network", "unauthorized", "forbidden", "render", "other"],
