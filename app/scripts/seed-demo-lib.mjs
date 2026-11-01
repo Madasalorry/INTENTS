@@ -5,7 +5,14 @@
 // Seed ids are `demo-<n>` with is_sample = true. Re-running upserts. Reset deletes
 // only demo-* rows and anything that references them, except `events`, which are
 // append-only (migrations/0005_events.sql); those stay, tagged by user_id.
+//
+// Reset is guarded: it refuses while a real tester has rows that point at a demo profile
+// (interests, matches, messages, passes, blocks, reports). Testing builds (DEMO_MODE=true) may
+// force it; the tokens those testers spent today on the deleted interests are then given back.
+// Seed and reset each leave an event (demo_seeded / demo_reset) so history can be tied to a
+// version of the demo population: ids such as demo-3 are re-used.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,6 +88,19 @@ export function buildDemoRows(config) {
   });
 }
 
+/** A short fingerprint of the demo population, so events can be tied to the version seeded. */
+export function configVersion(config) {
+  return createHash("sha256").update(JSON.stringify(config)).digest("hex").slice(0, 12);
+}
+
+/** System events (no user): the demo population was seeded or reset. Same shape as record(). */
+async function recordSystem(query, name, props) {
+  await query(
+    `insert into events (id, name, user_id, subject_id, props) values ($1, $2, null, null, $3::jsonb)`,
+    [`evt-${crypto.randomUUID()}`, name, JSON.stringify({ ...props, timestamp: new Date().toISOString() })],
+  );
+}
+
 /** Inserts or updates every demo profile and gives new ones a token account. */
 export async function seedDemo(query, config) {
   const rows = buildDemoRows(config);
@@ -115,11 +135,95 @@ export async function seedDemo(query, config) {
       [r.user_id],
     );
   }
+  await recordSystem(query, "demo_seeded", { profiles: rows.length, config_version: configVersion(config) });
   return rows.length;
 }
 
-/** Deletes demo-* profiles and every row that points at them (not events). */
-export async function resetDemo(query) {
+// Real testers are everyone who is not a demo-* or sample-* profile.
+const REAL = (column) => `${column} not like 'demo-%' and ${column} not like 'sample-%'`;
+const DEMO = (column) => `${column} like 'demo-%'`;
+const TOUCHING = (a, b) => `((${DEMO(a)} and ${REAL(b)}) or (${DEMO(b)} and ${REAL(a)}))`;
+
+/**
+ * Rows a real tester has that point at a demo profile, by table. A reset deletes these.
+ * `{}` when there are none.
+ */
+export async function realUserImpact(query) {
+  const counts = {
+    interests: `select count(*)::int as n from interests where ${TOUCHING("sender_id", "recipient_id")}`,
+    matches: `select count(*)::int as n from matches where ${TOUCHING("user_a_id", "user_b_id")}`,
+    messages: `select count(*)::int as n from messages where match_id in (select id from matches where ${TOUCHING("user_a_id", "user_b_id")})`,
+    passes: `select count(*)::int as n from passes where ${TOUCHING("user_id", "passed_id")}`,
+    blocks: `select count(*)::int as n from blocks where ${TOUCHING("blocker_id", "blocked_id")}`,
+    reports: `select count(*)::int as n from reports where ${TOUCHING("reporter_id", "reported_id")}`,
+  };
+  const out = {};
+  for (const [table, text] of Object.entries(counts)) {
+    const n = (await query(text))[0].n;
+    if (n > 0) out[table] = n;
+  }
+  return out;
+}
+
+/**
+ * Today's tokens that real testers spent on interests to demo profiles (not expired ones, which
+ * were already refunded): [{ user_id, amount }]. Only interests made on the account's current
+ * UTC day count, because earlier days' spending no longer affects the balance.
+ */
+export async function tokensToRestore(query) {
+  return query(
+    `select i.sender_id as user_id, sum(i.cost)::int as amount
+     from interests i join token_accounts t on t.user_id = i.sender_id
+     where ${DEMO("i.recipient_id")} and ${REAL("i.sender_id")}
+       and i.status <> 'expired'
+       and to_char(i.created_at at time zone 'utc', 'YYYY-MM-DD') = t.day_key
+     group by i.sender_id order by i.sender_id`,
+  );
+}
+
+export class ResetRefused extends Error {
+  constructor(message, impact) {
+    super(message);
+    this.name = "ResetRefused";
+    this.impact = impact;
+  }
+}
+
+/**
+ * Deletes demo-* profiles and every row that points at them (not events).
+ *
+ * If real testers have rows that point at demo profiles, it refuses (ResetRefused, nothing
+ * deleted) unless `force` is set. `force` is for testing builds only, so it also needs
+ * `demoMode` (DEMO_MODE=true). A forced reset gives back the tokens those testers spent today on
+ * the interests it deletes, and writes a `demo_reset` event with the counts and amounts.
+ * Without any real rows it behaves as before. Returns { removed, impact, restored }.
+ */
+export async function resetDemo(query, { force = false, demoMode = false } = {}) {
+  const impact = await realUserImpact(query);
+  const touched = Object.keys(impact).length > 0;
+  if (touched && !force) {
+    const list = Object.entries(impact).map(([table, n]) => `${n} ${table}`).join(", ");
+    throw new ResetRefused(
+      `real testers have rows that point at demo profiles (${list}). ` +
+        `To reset anyway on a testing build: DEMO_MODE=true npm run seed:demo -- --reset --force-real-users`,
+      impact,
+    );
+  }
+  if (touched && !demoMode) {
+    throw new ResetRefused(
+      "--force-real-users is for testing builds only and needs DEMO_MODE=true.",
+      impact,
+    );
+  }
+
+  const restored = touched ? await tokensToRestore(query) : [];
+  for (const { user_id, amount } of restored) {
+    await query(
+      `update token_accounts set balance = balance + $2, daily_spend = greatest(0, daily_spend - $2) where user_id = $1`,
+      [user_id, amount],
+    );
+  }
+
   const like = `${DEMO_PREFIX}%`;
   const demoMatches = `select id from matches where user_a_id like $1 or user_b_id like $1`;
   const steps = [
@@ -133,7 +237,15 @@ export async function resetDemo(query) {
     `delete from seen_notices where user_id like $1`,
     `delete from photo_files where owner_id like $1`,
     `delete from token_accounts where user_id like $1`,
-    `delete from profiles where user_id like $1`,
   ];
   for (const text of steps) await query(text, [like]);
+  const removed = (await query(`delete from profiles where user_id like $1 returning user_id`, [like])).length;
+
+  await recordSystem(query, "demo_reset", {
+    profiles_removed: removed,
+    forced: touched,
+    real_user_rows_removed: impact,
+    tokens_restored: restored,
+  });
+  return { removed, impact, restored };
 }

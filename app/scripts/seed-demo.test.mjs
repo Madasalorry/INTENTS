@@ -7,7 +7,7 @@ import { join, dirname } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
-import { buildDemoRows, resetDemo, seedDemo } from "./seed-demo-lib.mjs";
+import { ResetRefused, buildDemoRows, configVersion, realUserImpact, resetDemo, seedDemo } from "./seed-demo-lib.mjs";
 import { cleanDetails, cleanPreferences } from "../src/lib/intents-profile.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -92,7 +92,8 @@ test("reset removes only demo-* rows and keeps events", async () => {
   await query(`insert into messages (id, match_id, sender_id, body) values ('msg1', 'm1', 'demo-2', 'Hi')`);
   await query(`insert into events (id, name, user_id, props) values ('e1', 'interest_sent', 'demo-1', '{}')`);
 
-  await resetDemo(query);
+  // A real tester has rows pointing at demo profiles, so this needs the testing-build override.
+  await resetDemo(query, { force: true, demoMode: true });
 
   const left = (sql) => query(sql).then((r) => r[0].n);
   assert.equal(await left(`select count(*)::int as n from profiles where user_id like 'demo-%'`), 0);
@@ -101,5 +102,100 @@ test("reset removes only demo-* rows and keeps events", async () => {
   assert.deepEqual((await query(`select id from interests`)).map((r) => r.id), ["i2"]);
   assert.equal(await left(`select count(*)::int as n from matches`), 0);
   assert.equal(await left(`select count(*)::int as n from events where id = 'e1'`), 1, "events are append-only");
+  await db.close();
+});
+
+const TODAY = new Date().toISOString().slice(0, 10);
+
+async function withTesters() {
+  const { db, query } = await freshDb();
+  await seedDemo(query, config);
+  for (const id of ["real-1", "real-2"]) {
+    await query(`insert into profiles (user_id, display_name, age, city, intent) values ($1, $1, 30, 'London', 'nsa')`, [id]);
+  }
+  // real-1 spent 1 + 3 + 5 today (8 of 10, one of them already expired and refunded); real-2 spent yesterday.
+  await query(`insert into token_accounts (user_id, balance, daily_spend, day_key) values ('real-1', 4, 9, $1), ('real-2', 10, 0, $1)`, [TODAY]);
+  const add = (id, sender, recipient, level, cost, status, created = "now()") =>
+    query(`insert into interests (id, sender_id, recipient_id, level, cost, status, created_at, expires_at) values ($1,$2,$3,$4,$5,$6,${created}, now() + interval '7 days')`, [id, sender, recipient, level, cost, status]);
+  await add("i-a", "real-1", "demo-1", "standard", 1, "pending");
+  await add("i-b", "real-1", "demo-2", "high", 3, "pending");
+  await add("i-c", "real-1", "demo-3", "strong", 5, "expired"); // already refunded by expiry
+  await add("i-d", "real-2", "demo-1", "high", 3, "pending", "now() - interval '2 days'"); // an earlier day
+  await add("i-e", "real-1", "sample-jordan", "standard", 1, "pending"); // not a demo profile
+  return { db, query };
+}
+
+test("reset refuses while real testers have rows pointing at demo profiles, and changes nothing", async () => {
+  const { db, query } = await withTesters();
+  await query(`insert into passes (user_id, passed_id) values ('real-1', 'demo-4')`);
+  const before = await realUserImpact(query);
+  assert.deepEqual(before, { interests: 4, passes: 1 });
+  await assert.rejects(() => resetDemo(query), (err) => err instanceof ResetRefused && /--force-real-users/.test(err.message) && err.impact.interests === 4);
+  assert.equal((await query(`select count(*)::int as n from profiles where user_id like 'demo-%'`))[0].n, 24);
+  assert.equal((await query(`select count(*)::int as n from interests`))[0].n, 5);
+  assert.equal((await query(`select count(*)::int as n from events where name = 'demo_reset'`))[0].n, 0);
+  await db.close();
+});
+
+test("forcing a reset needs a testing build (DEMO_MODE=true)", async () => {
+  const { db, query } = await withTesters();
+  await assert.rejects(() => resetDemo(query, { force: true }), (err) => err instanceof ResetRefused && /DEMO_MODE=true/.test(err.message));
+  assert.equal((await query(`select count(*)::int as n from profiles where user_id like 'demo-%'`))[0].n, 24);
+  assert.deepEqual((await query(`select balance, daily_spend from token_accounts where user_id = 'real-1'`)).map((r) => [r.balance, r.daily_spend]), [[4, 9]]);
+  await db.close();
+});
+
+test("forced reset on a testing build gives back today's spent tokens, once, and only for deleted interests", async () => {
+  const { db, query } = await withTesters();
+  const result = await resetDemo(query, { force: true, demoMode: true });
+  assert.deepEqual(result.restored, [{ user_id: "real-1", amount: 4 }], "1 + 3: not the expired one, not the earlier day, not sample-jordan");
+  const account = async (id) => (await query(`select balance, daily_spend from token_accounts where user_id = $1`, [id]))[0];
+  assert.deepEqual({ ...(await account("real-1")) }, { balance: 8, daily_spend: 5 });
+  assert.deepEqual({ ...(await account("real-2")) }, { balance: 10, daily_spend: 0 }, "an earlier day's spending is not given back");
+  assert.deepEqual((await query(`select id from interests order by id`)).map((r) => r.id), ["i-e"], "only the sample-jordan interest is left");
+  assert.equal((await query(`select count(*)::int as n from profiles where user_id in ('real-1','real-2','sample-jordan')`))[0].n, 3);
+
+  const event = (await query(`select props, user_id from events where name = 'demo_reset'`))[0];
+  assert.equal(event.user_id, null);
+  assert.equal(event.props.forced, true);
+  assert.equal(event.props.profiles_removed, 24);
+  assert.deepEqual(event.props.real_user_rows_removed, { interests: 4 });
+  assert.deepEqual(event.props.tokens_restored, [{ user_id: "real-1", amount: 4 }]);
+  assert.equal((await query(`select count(*)::int as n from events where name = 'tokens_refunded'`))[0].n, 0, "not recorded as an ordinary refund");
+
+  // Running it again finds nothing to give back.
+  await seedDemo(query, config);
+  const again = await resetDemo(query);
+  assert.deepEqual(again.restored, []);
+  assert.deepEqual({ ...(await account("real-1")) }, { balance: 8, daily_spend: 5 });
+  await db.close();
+});
+
+test("reset with no real rows needs no override, and daily spend never goes below zero", async () => {
+  const { db, query } = await freshDb();
+  await seedDemo(query, config);
+  const result = await resetDemo(query);
+  assert.equal(result.removed, 24);
+  assert.deepEqual(result.impact, {});
+  const event = (await query(`select props from events where name = 'demo_reset'`))[0];
+  assert.equal(event.props.forced, false);
+  await db.close();
+
+  const { db: db2, query: q2 } = await withTesters();
+  await q2(`update token_accounts set daily_spend = 1, balance = 9 where user_id = 'real-1'`);
+  await resetDemo(q2, { force: true, demoMode: true });
+  const row = (await q2(`select balance, daily_spend from token_accounts where user_id = 'real-1'`))[0];
+  assert.equal(row.daily_spend, 0);
+  await db2.close();
+});
+
+test("seeding leaves a demo_seeded event with a version that changes with the config", async () => {
+  const { db, query } = await freshDb();
+  await seedDemo(query, config);
+  const event = (await query(`select props from events where name = 'demo_seeded'`))[0];
+  assert.equal(event.props.profiles, 24);
+  assert.equal(event.props.config_version, configVersion(config));
+  const edited = { ...config, profiles: config.profiles.map((p, i) => (i === 0 ? { ...p, age: p.age + 1 } : p)) };
+  assert.notEqual(configVersion(edited), configVersion(config));
   await db.close();
 });
