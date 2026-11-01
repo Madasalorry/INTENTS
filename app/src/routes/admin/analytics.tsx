@@ -85,6 +85,7 @@ function Analytics() {
         <Tile label={t("dashSignInsFailed")} value={data.access.sign_ins_failed} />
         <Tile label={t("dashSessions")} value={data.access.sessions} />
         <Tile label={t("dashAvgSession")} value={data.access.avg_session_minutes} />
+        <Tile label={t("dashSyntheticLeftOut")} value={data.quality.synthetic_left_out} />
       </Section>
     </main>
   );

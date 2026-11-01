@@ -1,6 +1,6 @@
 /** Locked token rules. No product numbers live anywhere else. */
 
-import { record } from "./intents-events.ts";
+import { isSyntheticInterestId, record } from "./intents-events.ts";
 
 export const LEVEL_COST = { standard: 1, high: 3, strong: 5 } as const;
 export const LEVEL_BADGE = {
@@ -71,12 +71,15 @@ export async function expireDue(query: Query, now = new Date()) {
       0,
       Math.round((now.getTime() - new Date(String(row.created_at)).getTime()) / 86_400_000),
     );
+    // The seeded sample-sam interest (saveProfile) is test data: tagged, still refunded as before.
+    const synthetic = isSyntheticInterestId(row.id) ? { synthetic: true } : {};
     await record(query, "interest_expired", {
       interest_id: row.id,
       user_id: row.sender_id,
       profile_id: row.recipient_id,
       level: row.level,
       days_alive: daysAlive,
+      ...synthetic,
     });
     await record(query, "tokens_refunded", {
       user_id: row.sender_id,
@@ -87,6 +90,7 @@ export async function expireDue(query: Query, now = new Date()) {
       balance_before: balanceBefore,
       balance_after: balanceBefore + cost,
       reason: "expired",
+      ...synthetic,
     });
     results.push({ id: String(row.id), senderId: String(row.sender_id), refunded: cost });
   }
@@ -102,6 +106,8 @@ export async function allocateInterest(
   options: {
     /** Answering an interest they sent (reciprocate): the incoming interest is expected. */
     allowIncoming?: boolean;
+    /** Reciprocate: the interest this one answers. Its events are marked `reciprocal`. */
+    replyTo?: string;
     /** D6: where in the list the profile was, and which list. Recorded on interest_sent. */
     position?: number;
     list?: "discover" | "inbox";
@@ -174,6 +180,7 @@ export async function allocateInterest(
   }
 
   const id = `int-${crypto.randomUUID()}`;
+  const reply = options.replyTo ? { reciprocal: true, original_interest_id: options.replyTo } : {};
   const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
   try {
@@ -228,6 +235,7 @@ export async function allocateInterest(
         balance_after: balanceAfter,
         daily_spend_before: dailySpendAfter - cost,
         daily_spend_after: dailySpendAfter,
+        ...reply,
       });
       await record(tx.query.bind(tx), "interest_sent", {
         user_id: senderId,
@@ -237,6 +245,7 @@ export async function allocateInterest(
         cost,
         ...(options.position ? { position: options.position } : {}),
         ...(options.list ? { list: options.list } : {}),
+        ...reply,
       });
       await record(tx.query.bind(tx), "interest_received", {
         recipient_id: recipientId,
@@ -244,6 +253,7 @@ export async function allocateInterest(
         interest_id: id,
         level: levelRaw,
         badge_shown: LEVEL_BADGE[levelRaw],
+        ...reply,
       });
       return {
         ok: true as const,

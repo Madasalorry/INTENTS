@@ -76,3 +76,53 @@ export function listPosition(input: { position?: unknown; list?: unknown }) {
   if (input.list === "discover" || input.list === "inbox") out.list = input.list;
   return out;
 }
+
+/**
+ * Test-data tagging. The interest every new user is given from `sample-sam` (saveProfile) has an
+ * id starting `seed-`: it cost nobody anything and is not a real signal. Events that touch it,
+ * and events by `sample-*` or `demo-*` accounts, are "synthetic": they stay in the log, but the
+ * dashboard and the CSV's `synthetic` column set them apart from real testing.
+ */
+export const SYNTHETIC_INTEREST_PREFIX = "seed-";
+const SYNTHETIC_ACCOUNT = /^(sample|demo)-/;
+
+export function isSyntheticInterestId(id: unknown): boolean {
+  return typeof id === "string" && id.startsWith(SYNTHETIC_INTEREST_PREFIX);
+}
+
+type EventLike = { user_id?: string | null; props?: Record<string, unknown> | null };
+
+/** True when the event itself is about test data (not counting later events in the same match). */
+export function isSyntheticEvent(row: EventLike): boolean {
+  const props = row.props ?? {};
+  if (props.synthetic === true) return true;
+  if (isSyntheticInterestId(props.interest_id) || isSyntheticInterestId(props.original_interest_id)) return true;
+  const account = (id: unknown) => typeof id === "string" && SYNTHETIC_ACCOUNT.test(id);
+  if (account(row.user_id ?? props.user_id)) return true;
+  return account(props.user_a_id) || account(props.user_b_id);
+}
+
+/** Ids of matches that are test data, so their messages and unmatches can be set apart too. */
+export function syntheticMatchIds(events: (EventLike & { name: string })[]): Set<string> {
+  const ids = new Set<string>();
+  for (const row of events) {
+    const id = row.props?.match_id;
+    if (row.name === "match_created" && typeof id === "string" && isSyntheticEvent(row)) ids.add(id);
+  }
+  return ids;
+}
+
+const MATCH_EVENTS: ReadonlySet<string> = new Set(["message_sent", "message_flagged", "unmatch"]);
+
+/** Splits events into real testing and test data. Nothing is deleted; both lists are returned. */
+export function splitSynthetic<T extends EventLike & { name: string }>(events: T[]) {
+  const matches = syntheticMatchIds(events);
+  const real: T[] = [];
+  const synthetic: T[] = [];
+  for (const row of events) {
+    const matchId = row.props?.match_id;
+    const inSyntheticMatch = MATCH_EVENTS.has(row.name) && typeof matchId === "string" && matches.has(matchId);
+    (isSyntheticEvent(row) || inSyntheticMatch ? synthetic : real).push(row);
+  }
+  return { real, synthetic };
+}

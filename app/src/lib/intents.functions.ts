@@ -3,7 +3,7 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
-import { listPosition, MAX_LIST_POSITION, record, recordOnce } from "@/lib/intents-events";
+import { isSyntheticInterestId, listPosition, MAX_LIST_POSITION, record, recordOnce } from "@/lib/intents-events";
 import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analytics";
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
@@ -719,7 +719,10 @@ export const reciprocate = createServerFn({ method: "POST" })
     const row = incoming[0];
     if (!row) return { ok: false as const, code: 404, error: "interest_not_found" };
 
-    const back = await allocateInterest(sql, context.userId, row.sender_id, data.level, new Date(), { allowIncoming: true });
+    const back = await allocateInterest(sql, context.userId, row.sender_id, data.level, new Date(), {
+      allowIncoming: true,
+      replyTo: row.id,
+    });
     if (!back.ok) return back;
 
     await sql`
@@ -758,6 +761,7 @@ export const reciprocate = createServerFn({ method: "POST" })
       user_b_id: context.userId,
       level_a: row.level,
       level_b: data.level,
+      ...(isSyntheticInterestId(row.id) ? { synthetic: true } : {}),
     });
     return { ok: true as const, match_id: matchId, refunded: false };
   });

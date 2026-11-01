@@ -2,7 +2,7 @@
  * Demo Stage D2: the owner-only dashboard figures (brief §6), computed from the
  * event log. Observe only. Definitions: docs/demo/EVENTS.md.
  */
-import { subjectOfRow } from "./intents-events.ts";
+import { splitSynthetic, subjectOfRow, syntheticMatchIds, isSyntheticEvent } from "./intents-events.ts";
 import { oodaFromEvents } from "./intents-ooda.ts";
 
 export type DashboardEvent = {
@@ -21,7 +21,9 @@ const time = (row: DashboardEvent) => new Date(row.created_at).getTime();
 const prop = (row: DashboardEvent, key: string) => (row.props ?? {})[key];
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : 0);
 
-export function dashboardFromEvents(events: DashboardEvent[], totalProfiles: number) {
+export function dashboardFromEvents(allEvents: DashboardEvent[], totalProfiles: number) {
+  // Test data (the seeded sample-sam interest, sample-* and demo-* accounts) is counted apart.
+  const { real: events, synthetic } = splitSynthetic(allEvents);
   const named = (name: string) => events.filter((row) => row.name === name);
   const pair = (row: DashboardEvent, other: string) => `${row.user_id ?? prop(row, "user_id")}>${prop(row, other)}`;
 
@@ -67,6 +69,7 @@ export function dashboardFromEvents(events: DashboardEvent[], totalProfiles: num
   const matches = named("match_created");
 
   return {
+    quality: { events_total: allEvents.length, synthetic_left_out: synthetic.length },
     access: {
       sign_ins: named("sign_in").length,
       sign_ins_failed: named("sign_in_failed").length,
@@ -111,7 +114,10 @@ export function dashboardFromEvents(events: DashboardEvent[], totalProfiles: num
 
 export type Dashboard = ReturnType<typeof dashboardFromEvents>;
 
-/** CSV of raw events. Props are already free of personal data (EVENTS.md). */
+/**
+ * CSV of raw events. Props are already free of personal data (EVENTS.md). The last column,
+ * `synthetic`, is true for test data (see `isSyntheticEvent`), so it can be filtered out.
+ */
 export function eventsCsv(events: (DashboardEvent & { id: string })[]) {
   const cell = (value: unknown) => {
     let text = value == null ? "" : String(value);
@@ -119,10 +125,18 @@ export function eventsCsv(events: (DashboardEvent & { id: string })[]) {
     if (/^[=+\-@]/.test(text)) text = `'${text}`;
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
-  const lines = ["id,created_at,name,user_id,subject_id,props"];
+  const matches = syntheticMatchIds(events);
+  const lines = ["id,created_at,name,user_id,subject_id,props,synthetic"];
   for (const row of events) {
     const created = row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at;
-    lines.push([row.id, created, row.name, row.user_id, subjectOfRow(row), JSON.stringify(row.props ?? {})].map(cell).join(","));
+    const matchId = row.props?.match_id;
+    const synthetic =
+      isSyntheticEvent(row) || (typeof matchId === "string" && matches.has(matchId) && row.name !== "match_created");
+    lines.push(
+      [row.id, created, row.name, row.user_id, subjectOfRow(row), JSON.stringify(row.props ?? {}), synthetic ? "true" : "false"]
+        .map(cell)
+        .join(","),
+    );
   }
   return `${lines.join("\n")}\n`;
 }

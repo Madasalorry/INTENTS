@@ -155,6 +155,7 @@ export const COPY = {
     dashSignInsFailed: "Failed sign-ins",
     dashSessions: "Sessions",
     dashAvgSession: "Average session, minutes",
+    dashSyntheticLeftOut: "Test-data events left out",
     dashProfiles: "Profiles",
     dashTotalProfiles: "Profiles available",
     dashViews: "Profile views",
