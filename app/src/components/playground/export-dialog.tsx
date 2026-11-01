@@ -3,7 +3,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useRef, useState, type ChangeEvent } from "react";
 import { exportAll, parseImport } from "@/lib/playground/export";
-import { usePlayground } from "@/lib/playground/store";
+import { slugifyName } from "@/lib/playground/github-save";
+import { snapshot, usePlayground } from "@/lib/playground/store";
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-line px-4 text-sm";
@@ -45,6 +46,95 @@ function download(filename: string, mime: string, text: string) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+type SaveNote = { ok: boolean; text: string; url?: string };
+
+/** Owner-only: opens a pull request that adds this design as JSON and CSS files. Never touches main. */
+function GithubSave() {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<SaveNote | null>(null);
+  const slug = slugifyName(name);
+
+  async function save() {
+    if (!slug || busy) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await fetch("/api/playground/save", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, design: snapshot() }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        message?: string;
+        pr_url?: string;
+      } | null;
+      if (res.ok && data?.pr_url) {
+        setResult({ ok: true, text: "Pull request opened.", url: data.pr_url });
+      } else {
+        setResult({ ok: false, text: data?.message ?? `Could not save (error ${res.status}).` });
+      }
+    } catch {
+      setResult({ ok: false, text: "Could not reach the server. Check your connection." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm text-muted">
+        Owner only. This opens a pull request that adds the design as a JSON file and a CSS file in{" "}
+        <code>app/docs/playground/designs/</code>. It does not change the live app, and nothing goes
+        to <code>main</code> until you merge it.
+      </p>
+      <label className="grid gap-1 text-sm">
+        <span className="font-semibold">Design name</span>
+        <input
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+            setResult(null);
+          }}
+          maxLength={60}
+          placeholder="For example: midnight-2026-11-01"
+          spellCheck={false}
+          className="min-h-11 w-full rounded-xl border border-line bg-bg px-3 text-sm"
+        />
+      </label>
+      <p className="text-xs text-muted">
+        {slug ? (
+          <>
+            Files: <code>{slug}.json</code> and <code>{slug}.css</code>
+          </>
+        ) : (
+          "Name this design (at least two letters or numbers) to save it."
+        )}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className={`${primary} disabled:opacity-50`}
+          disabled={!slug || busy}
+          onClick={save}
+        >
+          {busy ? "Saving…" : "Save to GitHub"}
+        </button>
+      </div>
+      {result && (
+        <p role="status" className={`text-sm ${result.ok ? "text-ink" : "text-accent"}`}>
+          {result.text}{" "}
+          {result.url && (
+            <a href={result.url} target="_blank" rel="noreferrer" className="underline">
+              Open the pull request
+            </a>
+          )}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** Export (`:root` CSS, `@theme`, JSON) and Import (pasted JSON or a file), in one dialog. */
@@ -134,6 +224,7 @@ export function ExportDialog() {
             <Tabs.List aria-label="Format" className="flex flex-wrap gap-1">
               {[
                 ...files.map((f) => ({ id: f.id as string, label: f.label })),
+                { id: "github", label: "GitHub" },
                 { id: "import", label: "Import" },
               ].map((item) => (
                 <Tabs.Trigger
@@ -186,6 +277,9 @@ export function ExportDialog() {
                 </div>
               </Tabs.Content>
             ))}
+            <Tabs.Content value="github">
+              <GithubSave />
+            </Tabs.Content>
             <Tabs.Content value="import" className="grid gap-2">
               <label className="grid gap-1 text-sm">
                 <span className="font-semibold">Paste a design (JSON)</span>

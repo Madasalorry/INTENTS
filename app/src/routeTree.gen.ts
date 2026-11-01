@@ -19,6 +19,7 @@ import { Route as AdminAnalyticsDotcsvRouteImport } from './routes/admin/analyti
 import { Route as PhotosIdRouteImport } from './routes/photos/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronExpireRouteImport } from './routes/api/cron/expire'
+import { Route as ApiPlaygroundSaveRouteImport } from './routes/api/playground/save'
 import { Route as ApiV1InterestsRouteImport } from './routes/api/v1/interests'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +72,11 @@ const ApiCronExpireRoute = ApiCronExpireRouteImport.update({
   path: '/api/cron/expire',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlaygroundSaveRoute = ApiPlaygroundSaveRouteImport.update({
+  id: '/api/playground/save',
+  path: '/api/playground/save',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1InterestsRoute = ApiV1InterestsRouteImport.update({
   id: '/api/v1/interests',
   path: '/api/v1/interests',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
+  '/api/playground/save': typeof ApiPlaygroundSaveRoute
   '/api/v1/interests': typeof ApiV1InterestsRoute
 }
 export interface FileRoutesByTo {
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
+  '/api/playground/save': typeof ApiPlaygroundSaveRoute
   '/api/v1/interests': typeof ApiV1InterestsRoute
 }
 export interface FileRoutesById {
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/expire': typeof ApiCronExpireRoute
+  '/api/playground/save': typeof ApiPlaygroundSaveRoute
   '/api/v1/interests': typeof ApiV1InterestsRoute
 }
 export interface FileRouteTypes {
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
+    | '/api/playground/save'
     | '/api/v1/interests'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
+    | '/api/playground/save'
     | '/api/v1/interests'
   id:
     | '__root__'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/photos/$id'
     | '/api/auth/$'
     | '/api/cron/expire'
+    | '/api/playground/save'
     | '/api/v1/interests'
   fileRoutesById: FileRoutesById
 }
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   PhotosIdRoute: typeof PhotosIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronExpireRoute: typeof ApiCronExpireRoute
+  ApiPlaygroundSaveRoute: typeof ApiPlaygroundSaveRoute
   ApiV1InterestsRoute: typeof ApiV1InterestsRoute
 }
 
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronExpireRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/playground/save': {
+      id: '/api/playground/save'
+      path: '/api/playground/save'
+      fullPath: '/api/playground/save'
+      preLoaderRoute: typeof ApiPlaygroundSaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/interests': {
       id: '/api/v1/interests'
       path: '/api/v1/interests'
@@ -266,6 +286,7 @@ const rootRouteChildren: RootRouteChildren = {
   PhotosIdRoute: PhotosIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronExpireRoute: ApiCronExpireRoute,
+  ApiPlaygroundSaveRoute: ApiPlaygroundSaveRoute,
   ApiV1InterestsRoute: ApiV1InterestsRoute,
 }
 export const routeTree = rootRouteImport

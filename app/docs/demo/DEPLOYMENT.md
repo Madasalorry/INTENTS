@@ -5,7 +5,7 @@
 ## What is live (2026-10-31)
 
 - Vercel builds every merge to `main`. The builds for the playground merge (#29) and the docs merges after it completed.
-- `/playground` is part of the same deployment. It uses mock data only, needs no sign-in or database, and is open to anyone with the link by decision; a visitor's changes stay in their own browser. Everything else follows the demo access rules below (sign-in limited to `DEMO_ALLOWED_EMAIL`).
+- `/playground` is part of the same deployment. It uses mock data only, needs no sign-in or database, and is open to anyone with the link by decision; a visitor's changes stay in their own browser. The "Save to GitHub" button in its Export / Import dialog is owner-only and checked on the server; it works only after you add `GITHUB_DESIGN_TOKEN` and `GITHUB_DESIGN_REPO` in Vercel (see `.env.example`). Everything else follows the demo access rules below (sign-in limited to `DEMO_ALLOWED_EMAIL`).
 - Not recorded here: the values of the environment variables. They live in the Vercel project settings; the list to check against is in step 3 below.
 - Still true before any **public** launch: review the "DTF" wording (F-07, F-08) and move photos out of Postgres (README, "Photo storage (MVP)").
 
