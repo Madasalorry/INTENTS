@@ -70,8 +70,8 @@ test("two sessions of one person stay separate; a second device does not borrow 
     expect(second.sessionId).not.toBe(first);
     await second.tab("inbox", { fresh: true });
     await a.tab("you", { fresh: true });
-    const s1 = await q(`select name, props from events where session_id=$1`, [first]);
-    const s2 = await q(`select name, props from events where session_id=$1`, [second.sessionId]);
+    const s1 = await q(`select name, props from events where session_id=$1 order by seq`, [first]);
+    const s2 = await q(`select name, props from events where session_id=$1 order by seq`, [second.sessionId]);
     expect(s1.filter((e) => e.name === "session_start")).toHaveLength(1);
     expect(s2.filter((e) => e.name === "session_start")).toHaveLength(1);
     expect(s2.filter((e) => e.name === "screen_viewed").map((e) => e.props.screen)).toEqual(second.visits);
