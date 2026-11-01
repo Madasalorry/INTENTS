@@ -4,7 +4,7 @@ type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
 /** Closes the match and both interests. No refund. No notice. The pair cannot match again. */
 export async function unmatchPair(query: Query, userId: string, matchId: string) {
   const rows = await query(
-    `update matches set active = false
+    `update matches set active = false, ended_at = now()
      where id = $1 and active and (user_a_id = $2 or user_b_id = $2)
      returning id, user_a_id, user_b_id`,
     [matchId, userId],

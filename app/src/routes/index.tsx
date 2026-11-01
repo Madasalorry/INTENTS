@@ -15,6 +15,7 @@ import {
   flagMessage,
   reciprocate,
   saveProfile,
+  acceptPrivacyNotice,
   sendInterest,
   sendMessage,
   unmatch,
@@ -38,6 +39,7 @@ import {
   ChatCard,
   InboxCard,
   LandingView,
+  NoticeView,
   OnboardingView,
   ProfileCardView,
   YouView,
@@ -84,6 +86,7 @@ function Landing({ checking }: { checking: boolean }) {
 function App() {
   const [tab, setTab] = useState<Tab>("discover");
   const [ready, setReady] = useState<boolean | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [balance, setBalance] = useState(10);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState<{ id: string; text: string }[]>([]);
@@ -94,6 +97,7 @@ function App() {
     const me = await getMe();
     setDemo(me.demoMode);
     setReady(Boolean(me.profile));
+    setAccepted(me.noticeAccepted);
     setBalance(me.balance);
     setName(me.profile?.display_name ?? "");
     const refunds = await listRefundNotes();
@@ -129,6 +133,8 @@ function App() {
   if (ready === null) {
     return <main className="mx-auto max-w-md px-6 py-16 text-muted">{t("loadingAllowance")}</main>;
   }
+  // The privacy notice comes first, for new people and for anyone who has not yet agreed to this version.
+  if (!accepted) return <NoticeGate onDone={refreshMe} />;
   if (!ready) return <Onboarding onDone={refreshMe} />;
 
   return (
@@ -153,6 +159,33 @@ function App() {
       {tab === "chat" && <Chat />}
       {tab === "you" && <You />}
     </AppShell>
+  );
+}
+
+function NoticeGate({ onDone }: { onDone: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    trackEvent("screen_viewed", { screen: "onboarding" });
+  }, []);
+  return (
+    <NoticeView
+      busy={busy}
+      error={error}
+      userSlot={<UserButton />}
+      onAccept={async () => {
+        setBusy(true);
+        setError("");
+        try {
+          await acceptPrivacyNotice();
+          await onDone();
+        } catch {
+          setError(t("noticeError"));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
   );
 }
 

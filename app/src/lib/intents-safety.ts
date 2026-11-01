@@ -19,7 +19,7 @@ export async function blockPair(query: Query, blockerId: string, blockedId: stri
   );
   // Only matches that were still open are ended now; `ended` lets the caller record that.
   const ended = await query(
-    `update matches set active = false
+    `update matches set active = false, ended_at = now()
      where active and ((user_a_id = $1 and user_b_id = $2) or (user_a_id = $2 and user_b_id = $1))
      returning id`,
     [blockerId, blockedId],

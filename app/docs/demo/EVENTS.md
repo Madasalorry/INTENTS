@@ -80,3 +80,15 @@ Built from the approved `MEASUREMENT_SPEC.md`. No product rule, score, order or 
 **Best effort.** Events written outside a transaction go through `track()`: a failure is logged and never undoes or blocks what the person did, so such an event can be lost. Events that must agree with a change to tokens, interests or matches (`tokens_spent`, `interest_sent`, `interest_received`, the rejections at the cap, `tokens_granted`, `interest_expired` / `tokens_refunded`, and for a reply `interest_reciprocated` / `match_created`) are written inside that change's transaction (`docs/demo/INTEGRITY.md`).
 
 **Known limits.** Dwell is only captured when the person leaves inside the app. In development, React's double-mount can add a very short extra exit. Events before 0020 do not have the new fields and are not rewritten. `profile_viewed` is unchanged (once per session per profile); its context is on the list event, and repeat views show up as repeat `profile_exit` events.
+
+## Retention events (`docs/demo/RETENTION.md`)
+
+| Event | When | Props |
+|---|---|---|
+| `notice_accepted` | A person agrees to the privacy notice (once per version) | `user_id`, `version` |
+| `account_erased` | An account is deleted (system event, no user) | `erased_token`, `counts` by table. Never the person's id |
+| `retention_purge` | Each daily clean-up run (system event) | `messages_deleted`, `flags_deleted`, `report_text_purged`, `matches_deleted`, `sessions_deleted`, `login_tokens_deleted` |
+| `events_anonymised` | `beta:close -- anonymise-events` (system event) | `people`, `events_changed` |
+| `interest_expired` / `tokens_refunded` with `reason: "recipient_erased"` | An open interest sent to someone who was then deleted | as for ordinary expiry |
+
+**Erased ids.** After a deletion or the end-of-beta step, a person's id in `user_id`, `subject_id` and inside `props` is an `erased-<uuid>` token, the same token for all of that person's events, so distinct-people counts, funnels and the tester count are unchanged. Nothing records which person a token was. The dashboard counts these as real testers (they are not `demo-` or `sample-`).

@@ -48,9 +48,11 @@ const CHECKS: { check: string; sql: string }[] = [
   {
     // A refund exists only for an expired interest.
     check: "refund_for_interest_that_is_not_expired",
+    // The interest row may be gone (a demo reset or an erased account removes rows, never events):
+    // only a row that still exists in another state is a problem.
     sql: `select e.props->>'interest_id' as id from events e
           where e.name = 'tokens_refunded'
-            and not exists (select 1 from interests i where i.id = e.props->>'interest_id' and i.status = 'expired')`,
+            and exists (select 1 from interests i where i.id = e.props->>'interest_id' and i.status <> 'expired')`,
   },
   {
     // The half-finished reply: both people have a pending interest to the other and there is no match.
@@ -71,11 +73,13 @@ const CHECKS: { check: string; sql: string }[] = [
   {
     // A match comes from an interest each way.
     check: "match_without_interest_each_way",
+    // An erased account's interests are deleted and its match keeps only an `erased-…` token.
     sql: `select m.id from matches m
-          where not exists (select 1 from interests i where i.sender_id = m.user_a_id and i.recipient_id = m.user_b_id
-                              and i.status in ('matched', 'unmatched'))
-             or not exists (select 1 from interests i where i.sender_id = m.user_b_id and i.recipient_id = m.user_a_id
-                              and i.status in ('matched', 'unmatched'))`,
+          where m.user_a_id not like 'erased-%' and m.user_b_id not like 'erased-%'
+            and (not exists (select 1 from interests i where i.sender_id = m.user_a_id and i.recipient_id = m.user_b_id
+                               and i.status in ('matched', 'unmatched'))
+              or not exists (select 1 from interests i where i.sender_id = m.user_b_id and i.recipient_id = m.user_a_id
+                               and i.status in ('matched', 'unmatched')))`,
   },
   {
     // A match was recorded as created, once.

@@ -4,6 +4,7 @@
  */
 import type { Sql } from "@/lib/db";
 import { integrityProblems } from "@/lib/intents-integrity";
+import { NOTICE_VERSION } from "@/lib/intents-notice";
 import { buildDashboard, type DashboardFilters, type MetricEvent, type ProfileInfo, type Seed, type TesterInfo } from "@/lib/intents-metrics";
 
 /** More events than this and the window is too big to compute on request: the most recent are kept. */
@@ -47,15 +48,27 @@ export async function loadNewFieldsSince(sql: Sql): Promise<string | null> {
   }
 }
 
+/** The retention state shown in data quality: the last daily clean-up, and testers without the current notice. */
+export async function loadRetention(sql: Sql) {
+  const last = await sql.query<{ at: string | null }>(`select max(created_at) as at from events where name = 'retention_purge'`);
+  const missing = await sql.query<{ n: number }>(
+    `select count(*)::int as n from profiles p
+     where p.is_sample = false and not exists (select 1 from consents c where c.user_id = p.user_id and c.version = $1)`,
+    [NOTICE_VERSION],
+  );
+  return { lastPurgeAt: last[0]?.at ? new Date(last[0].at).toISOString() : null, withoutAgreement: Number(missing[0]?.n ?? 0) };
+}
+
 export async function loadDashboard(sql: Sql, filters: DashboardFilters, now = new Date()) {
-  const [{ events, truncated }, seeds, resets, newFieldsSince, testers, profiles, integrity] = await Promise.all([
+  const [{ events, truncated }, seeds, resets, newFieldsSince, retention, testers, profiles, integrity] = await Promise.all([
     loadEvents(sql, filters),
     loadSeeds(sql),
     loadResets(sql),
     loadNewFieldsSince(sql),
+    loadRetention(sql),
     sql.query<TesterInfo>(`select user_id as id, display_name as name from profiles where is_sample = false order by created_at, user_id`),
     sql.query<ProfileInfo>(`select user_id as id, display_name as name, updated_at from profiles`),
     integrityProblems(sql.query.bind(sql)),
   ]);
-  return buildDashboard({ events, seeds, resets, newFieldsSince, testers, profiles, integrity, filters, now, truncated });
+  return buildDashboard({ events, seeds, resets, newFieldsSince, retention, testers, profiles, integrity, filters, now, truncated });
 }

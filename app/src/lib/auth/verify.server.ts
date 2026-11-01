@@ -59,6 +59,23 @@ export class ForbiddenError extends Error {
 export type VerifiedUser = { id: string; email: string | null };
 
 /**
+ * Whether the account row still exists. The login library trusts its session cookie for a few minutes
+ * without asking the database (session.cookieCache), so a person who has just been deleted could carry
+ * on, or re-create their profile under the old id, until it expires. Checking the row on every call
+ * ends that at once. If the database cannot answer, the request fails on its own queries anyway.
+ */
+export async function authAccountExists(userId: string): Promise<boolean> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const rows = await (await getSql()).query(`select 1 from "user" where id = $1`, [userId]);
+    return rows.length > 0;
+  } catch (error) {
+    console.error("[auth] could not check the account row:", error instanceof Error ? error.message : error);
+    return true;
+  }
+}
+
+/**
  * Resolve the signed-in user from the current request, or `null` when auth isn't
  * configured / nobody is signed in. Safe to call from server functions and SSR
  * loaders.
@@ -112,6 +129,7 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
   if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
     throw new ForbiddenError();
   }
+  if (!(await authAccountExists(user.id))) throw new UnauthorizedError();
   return user.id;
 }
 
@@ -159,5 +177,6 @@ export async function requireOwner(bearerToken?: string): Promise<string> {
   ) {
     throw new ForbiddenError();
   }
+  if (!(await authAccountExists(user.id))) throw new UnauthorizedError();
   return user.id;
 }

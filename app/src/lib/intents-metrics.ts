@@ -14,6 +14,7 @@
 import { accountTypeOf, splitSynthetic, subjectOfRow } from "./intents-events.ts";
 import type { IntegrityProblem } from "./intents-integrity.ts";
 import { profileVersion } from "./intents-context.ts";
+import { aliasLabel } from "./intents-alias.ts";
 import { INTENTS } from "./intents-profile.ts";
 
 const MIN = 60_000;
@@ -340,6 +341,8 @@ export type BuildInput = {
   resets?: string[];
   /** When migration 0020 (session, account type, context) was applied. Earlier events lack those fields. */
   newFieldsSince?: string | null;
+  /** Retention state (docs/demo/RETENTION.md): when the daily clean-up last ran, and who has not agreed to the current notice. */
+  retention?: { lastPurgeAt: string | null; withoutAgreement: number | null };
   testers: TesterInfo[];
   profiles: ProfileInfo[];
   integrity: IntegrityProblem[] | null;
@@ -913,6 +916,15 @@ export function buildDashboard(input: BuildInput): Dashboard {
 
   // The quality section reports what the filters could not use, now that every section has run.
   const warnings: Metric[] = [];
+  const retentionMetrics: Metric[] = [];
+  if (input.retention) {
+    const { lastPurgeAt, withoutAgreement } = input.retention;
+    retentionMetrics.push(m("last_purge", "dashMLastPurge", { ...observed("", "", 0, 0, "text"), value: lastPurgeAt }));
+    if (withoutAgreement !== null) retentionMetrics.push(m("without_agreement", "dashMWithoutAgreement", observed("", "", withoutAgreement)));
+    const stale = !lastPurgeAt || now.getTime() - new Date(lastPurgeAt).getTime() > 2 * DAY;
+    if (stale) warnings.push(m("warn_no_purge", "dashWarnNoPurge", observed("", "", 0)));
+    if (withoutAgreement) warnings.push(m("warn_no_agreement", "dashWarnNoAgreement", observed("", "", withoutAgreement)));
+  }
   if (windowDays < 7) warnings.push(m("warn_short", "dashWarnShortWindow", observed("", "", windowDays)));
   if (realTesterSet.size < MIN_TESTERS) warnings.push(m("warn_few_testers", "dashWarnFewTesters", observed("", "", realTesterSet.size)));
   if (noContext > 0) warnings.push(m("warn_no_context", "dashWarnNoContext", observed("", "", noContext)));
@@ -924,6 +936,7 @@ export function buildDashboard(input: BuildInput): Dashboard {
     m("testers", "dashMTesters", observed("", "", realTesterSet.size)),
     m("no_context", "dashMNoContext", observed("", "", noContext)),
     m("window_days", "dashMWindowDays", observed("", "", windowDays)),
+    ...retentionMetrics,
     ...warnings,
   ];
 
@@ -979,11 +992,12 @@ const cell = (value: unknown) => {
 };
 
 /** The metrics CSV: the numbers in the file are the numbers on screen. */
-export function metricsCsv(d: Dashboard): string {
+export function metricsCsv(d: Dashboard, options: { alias?: boolean } = {}): string {
   const head = "section,metric,kind,numerator,denominator,n,value,unit,testers,sample_status,anecdotal,filters,window_from,window_to,generated_at";
-  const filters = JSON.stringify(d.filters);
+  const hide = (text: string) => (options.alias ? aliasLabel(text, d.testers) : text);
+  const filters = hide(JSON.stringify(d.filters));
   const lines = flattenMetrics(d).map(({ section, metric, m: x }) =>
-    [section, metric, x.kind, x.numerator, x.denominator, x.n, x.value, x.unit, x.testers, x.status, x.anecdotal, filters, d.filters.from, d.filters.to, d.generatedAt].map(cell).join(","),
+    [section, hide(metric), x.kind, x.numerator, x.denominator, x.n, x.value, x.unit, x.testers, x.status, x.anecdotal, filters, d.filters.from, d.filters.to, d.generatedAt].map(cell).join(","),
   );
   return `${[head, ...lines].join("\n")}\n`;
 }

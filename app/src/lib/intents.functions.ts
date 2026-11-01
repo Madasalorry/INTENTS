@@ -10,6 +10,7 @@ import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos
 import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
 import { compatibility, inboxKey } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
+import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
 import { reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
 import { contextRows, discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
@@ -136,7 +137,8 @@ export const getMe = createServerFn({ method: "GET" })
     `;
     const sid = await sessionId();
     await emitOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
-    if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode() };
+    const accepted = await noticeAccepted(sql.query.bind(sql), context.userId);
+    if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
     await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
@@ -156,7 +158,18 @@ export const getMe = createServerFn({ method: "GET" })
       },
       balance: Number(accounts[0]?.balance ?? 10),
       demoMode: demoMode(),
+      noticeAccepted: accepted,
     };
+  });
+
+// The privacy notice (docs/demo/RETENTION.md). The acceptance is recorded per version, once.
+export const acceptPrivacyNotice = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    const first = await acceptNotice(sql.query.bind(sql), context.userId);
+    if (first) await emit(sql.query.bind(sql), "notice_accepted", { user_id: context.userId, version: NOTICE_VERSION });
+    return { ok: true as const };
   });
 
 export const saveProfile = createServerFn({ method: "POST" })
@@ -164,10 +177,12 @@ export const saveProfile = createServerFn({ method: "POST" })
   .validator(asProfile)
   .handler(async ({ context, data }) => {
     const sql = await getSql();
-    const refuse = async (error: "incomplete" | "age" | "intent" | "preferences" | "gender") => {
+    const refuse = async (error: "incomplete" | "age" | "intent" | "preferences" | "gender" | "notice") => {
       await emit(sql.query.bind(sql), "onboarding_failed", { user_id: context.userId, error });
       return { ok: false as const, error };
     };
+    // No profile (the first personal data stored) without the recorded agreement to the current notice.
+    if (!(await noticeAccepted(sql.query.bind(sql), context.userId))) return refuse("notice");
     if (!data.displayName || !data.city) return refuse("incomplete");
     if (!Number.isFinite(data.age) || data.age < 18) return refuse("age");
     if (!INTENTS.includes(data.intent)) return refuse("intent");

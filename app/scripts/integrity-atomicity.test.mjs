@@ -281,7 +281,9 @@ test("the integrity checks stay quiet on a clean history and name each kind of b
   await query(`update interests set status = 'expired' where id = 'x-nospend'`);
   await query(`insert into interests (id, sender_id, recipient_id, level, cost, status, expires_at) values ('x-1', 'd', 'c', 'standard', 1, 'pending', now()), ('x-2', 'c', 'd', 'standard', 1, 'pending', now())`);
   await query(`insert into matches (id, user_a_id, user_b_id, level_a, level_b) values ('m-orphan', 'c', 'a', 'standard', 'standard')`);
-  await query(`insert into events (id, name, props) values ('ev-refund', 'tokens_refunded', '{"interest_id":"nope"}')`);
+  // A refund for an interest that still exists but is not expired is wrong. A refund whose interest row
+  // is gone (a demo reset or an erased account removes rows, never events) is not.
+  await query(`insert into events (id, name, props) values ('ev-refund', 'tokens_refunded', '{"interest_id":"x-1"}'), ('ev-refund-gone', 'tokens_refunded', '{"interest_id":"deleted-long-ago"}')`);
   const found = Object.fromEntries((await integrityProblems(query)).map((p) => [p.check, p.ids]));
   assert.deepEqual(Object.keys(found).sort(), [
     "expired_without_exactly_one_refund",

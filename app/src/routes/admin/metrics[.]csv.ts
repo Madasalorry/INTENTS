@@ -16,9 +16,11 @@ export const Route = createFileRoute("/admin/metrics.csv")({
         const { getSql } = await import("@/lib/db");
         const { loadDashboard } = await import("@/lib/dashboard.server");
         const { metricsCsv, parseFilters } = await import("@/lib/intents-metrics");
-        const filters = parseFilters(new URL(request.url).searchParams);
+        const url = new URL(request.url);
+        const filters = parseFilters(url.searchParams);
         const dashboard = await loadDashboard(await getSql(), filters);
-        return new Response(metricsCsv(dashboard), {
+        // alias=1 leaves out tester ids and names (labels and the filters column).
+        return new Response(metricsCsv(dashboard, { alias: url.searchParams.get("alias") === "1" }), {
           headers: {
             "content-type": "text/csv; charset=utf-8",
             "content-disposition": `attachment; filename="intents-metrics-${filters.from}-to-${filters.to}.csv"`,

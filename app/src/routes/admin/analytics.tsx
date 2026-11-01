@@ -22,6 +22,7 @@ const label = (key: string) => (key in COPY.standard ? t(key as CopyKey) : key);
 
 function formatValue(m: Metric) {
   if (m.value === null) return "—";
+  if (m.unit === "text") return String(m.value).replace("T", " ").slice(0, 16);
   if (m.unit === "percent") return `${m.value}%`;
   if (m.unit === "minutes") return `${m.value} min`;
   if (m.unit === "seconds") return `${m.value} s`;
@@ -75,6 +76,9 @@ function Analytics() {
   const active = activeCount(f);
   const params = new URLSearchParams(search);
   const csvQuery = params.toString() ? `?${params.toString()}` : "";
+  const withAlias = new URLSearchParams(params);
+  withAlias.set("alias", "1");
+  const aliasQuery = `?${withAlias.toString()}`;
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">
@@ -103,7 +107,14 @@ function Analytics() {
           <a href={`/admin/metrics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
             {t("dashCsvMetrics")}
           </a>
+          <a href={`/admin/analytics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+            {t("dashCsvAlias")}
+          </a>
+          <a href={`/admin/metrics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+            {t("dashCsvMetricsAlias")}
+          </a>
         </div>
+        <p className="mt-2 text-xs text-muted">{t("dashExportNote")}</p>
       </div>
 
       <details className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm">
