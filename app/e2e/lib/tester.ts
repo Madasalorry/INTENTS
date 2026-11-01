@@ -178,7 +178,7 @@ export class Tester {
     await page.getByLabel(t("fieldAge"), { exact: true }).fill(String(opts.age ?? 30));
     await page.getByLabel(t("fieldCity"), { exact: true }).fill(opts.city ?? "London");
     if (opts.gender) await page.getByLabel(/^Gender/).selectOption({ label: opts.gender });
-    if (opts.intentLabel) await page.getByLabel(t("fieldIntent"), { exact: true }).selectOption({ label: opts.intentLabel });
+    if (opts.intentLabel) await page.getByLabel(new RegExp(`^${t("fieldIntent")}`)).selectOption({ label: opts.intentLabel });
     const submit = page.getByRole("button", { name: t("onboardingSubmit") });
     await this.hydrated(submit);
     await submit.click();
@@ -211,7 +211,7 @@ export class Tester {
       await this.tab(name === "you" ? "chat" : "you");
     }
     this.active = name;
-    const loads = { discover: "listDiscover", inbox: "listInbox", chat: "listMatches", you: "" }[name];
+    const loads = { discover: "listDiscover", inbox: "listInbox", chat: "listMatches", you: "getMe" }[name];
     const before = this.calls.length;
     await this.nav(name).click();
     if (loads) {
@@ -248,7 +248,8 @@ export class Tester {
     for (let guard = 0; guard < 200; guard += 1) {
       names.push((await this.currentCard()).name);
       const next = this.page.getByRole("button", { name: t("discoverNext") });
-      if (await next.isDisabled()) break;
+      // With one profile there is no Previous/Next bar at all.
+      if ((await next.count()) === 0 || (await next.isDisabled())) break;
       await next.click();
       await this.page.waitForLoadState("networkidle").catch(() => undefined);
     }
@@ -267,7 +268,7 @@ export class Tester {
       await expect(this.page.locator("article h2").first()).toBeVisible();
       if ((await this.currentCard()).name === name) return true;
       const next = this.page.getByRole("button", { name: t("discoverNext") });
-      if (await next.isDisabled()) return false;
+      if ((await next.count()) === 0 || (await next.isDisabled())) return false;
       await next.click();
       await this.page.waitForLoadState("networkidle").catch(() => undefined);
     }
@@ -279,7 +280,29 @@ export class Tester {
     const before = this.calls.length;
     await this.page.getByRole("button", { name: new RegExp(`^${LEVEL_LABEL[level]}`) }).first().click();
     await expect.poll(async () => (await this.settle(), this.calls.slice(before).some((c) => /sendInterest|reciprocate/.test(c.fn)))).toBe(true);
-    return this.calls.slice(before).find((c) => /sendInterest|reciprocate/.test(c.fn))!;
+    const call = this.calls.slice(before).find((c) => /sendInterest|reciprocate/.test(c.fn))!;
+    // A reply that matches sends the person to Chat.
+    if (call.fn === "reciprocate" && call.result?.ok) this.active = "chat";
+    return call;
+  }
+
+  /** Opens the Inbox fresh and returns the names shown on its cards, in order. */
+  async inboxNames() {
+    await this.tab("inbox", { fresh: true });
+    const names = await this.page.locator("article h2").allInnerTexts();
+    return names.map((n) => n.split(",")[0]!.trim());
+  }
+
+  /** Opens a sender's profile from their Inbox card ("Open profile"). */
+  async openFromInbox(senderName: string) {
+    await this.tab("inbox", { fresh: true });
+    const card = this.inboxCard(senderName);
+    await expect(card).toBeVisible();
+    const open = card.getByRole("button", { name: t("openProfile") });
+    await this.hydrated(open);
+    await open.click();
+    await expect(this.page.locator("article h2").first()).toBeVisible();
+    await this.settle();
   }
 
   /** The sender's card in the Inbox: heading "Name, age". */

@@ -54,7 +54,9 @@ export async function eventsSince(after: number, ids: string[]) {
     `select * from events
      where seq > $1
        and (user_id = any($2) or subject_id = any($2)
-            or props->>'sender_id' = any($2) or props->>'recipient_id' = any($2))
+            or props->>'sender_id' = any($2) or props->>'recipient_id' = any($2)
+            or props->>'user_a_id' = any($2) or props->>'user_b_id' = any($2)
+            or props->>'reporter_id' = any($2) or props->>'blocker_id' = any($2) or props->>'blocked_id' = any($2))
      order by seq`,
     [after, ids],
   );
