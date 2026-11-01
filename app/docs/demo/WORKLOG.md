@@ -243,3 +243,8 @@ Owner asked for a check of E and F. Found and fixed:
 - **To switch it on (owner):** create a fine-grained GitHub token limited to this repository with Contents and Pull requests set to read and write; in Vercel add `GITHUB_DESIGN_TOKEN` and `GITHUB_DESIGN_REPO` (`owner/repo`), optionally `GITHUB_DESIGN_BASE` (default `main`); redeploy. Never paste the token into chat. Without them the button says it is not set up.
 - **Tests:** `scripts/playground-github-save.test.mjs` (names, config, the five GitHub calls in order, no overwrite, refusals, cleanup, token never in a message). Checked by hand against a dev server: 503 not set up, 400 name/JSON/design, 413 too large, 403 other origin, 401 signed out, 403 not on the allowlist, and a signed-in owner reaching GitHub (a fake token was refused as expected). No real GitHub write was made.
 - **Not built:** the GitHub write itself has not been exercised with a real token; do one save after adding the token and check the PR.
+
+## 2026-11-01 — Dismissed and expired people in Discover: options written up
+
+- **What:** `docs/demo/DISMISSED_EXPIRED_OPTIONS.md`: how dismissed and expired interests affect Discover today, the two issues (the sender can infer a dismissal from B reappearing at once; a send, dismiss, send loop limited only by tokens), and four options with a recommendation (hide the pair both ways after a dismissal).
+- **Status:** open product question. No rule, query, test or live data changed.
