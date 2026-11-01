@@ -29,6 +29,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 Early beta analytics are a small, noisy sample. Collect and report them, but never change scoring, costs, Discover or Inbox order, copy or any other rule because of them. Revisit after 2–4 weeks of beta data (see DISC-01, D4 and D5 below). Any change to a locked rule needs an explicit product decision.
 
 ## Pinned (ask before the next significant PR)
+- **TODO-01, owner variable before tester access (pinned 2026-11-01).** Before any tester is added to `DEMO_ALLOWED_EMAIL`, the owner must set `DEMO_OWNER_EMAIL` in Vercel and redeploy (to-do list in the root `README.md`). Remind the owner whenever tester access, invites or the allowlist come up. Optional only while there is one allowed email.
 - **"DTF" in casual copy (decided 2026-10-30, F-07).** The owner keeps "DTF – For one night only" as casual choice 6 (Google Doc v1.1_SandC, section 1). It conflicts with the casual draft's banned-words list. Before a **public** launch, review it with the rest of the casual wording (F-08).
 
 - **DISC-01, discoverability mechanics (was "DMech", pinned 2026-10-30).** Raise this at the **start of Epic 3, Sprint 2**: after the signed-in click-through tests, and before any closed-beta invites, because Discover order shapes testers' first impressions. Revisit with real event and OODA data after 2–4 weeks of beta. Scope:
