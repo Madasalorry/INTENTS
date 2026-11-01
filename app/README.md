@@ -47,6 +47,8 @@ Prefer this `app/` tree for any new work or AI handover.
 
 ---
 
+> **Do not optimise the product from the first set of analytics.** Early beta data is a small, noisy sample. Collect and report it, but don't change scoring, costs, ordering, copy or rules because of it. Revisit after 2-4 weeks of beta data (DISC-01, D4 and D5 in `../CLAUDE.md`); any change to a locked rule needs an explicit product decision.
+
 ## Locked rules (do not change without explicit product decision)
 
 | Rule | Value |

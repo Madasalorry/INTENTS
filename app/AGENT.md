@@ -2,6 +2,14 @@
 
 Read the locked docs before changing code. Do not invent product rules.
 
+## Do not optimise on the first analytics
+
+**Do not tune or optimise the product from the first set of analytics.** Early event data comes from a small, closed-beta pool and is noisy, so it is not evidence for changing scoring, costs, Discover or Inbox order, copy or any other product rule.
+
+- Collect it, report it, and flag what looks odd. Do not "fix" the product because of it, and do not change weights, thresholds or sort order to move a number.
+- Revisit with real event and OODA data after 2-4 weeks of beta (see DISC-01, D4 and D5 in `../CLAUDE.md`).
+- Any change to a locked rule still needs an explicit product decision.
+
 ## Read order
 
 1. `README.md`
