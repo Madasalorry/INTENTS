@@ -233,7 +233,8 @@ function OtherProfile({
   const prompts = person.prompts as { question: string; answer: string }[];
 
   async function choose(level: "standard" | "high" | "strong") {
-    if (!interestId) noteChoiceOpened({ data: { profileId: userId } });
+    // Wait for it (its failure is ignored) so the balance it records is read before the spend.
+    if (!interestId) await noteChoiceOpened({ data: { profileId: userId } }).catch(() => undefined);
     const result = interestId
       ? await reciprocate({ data: { interestId, level } })
       : await sendInterest({ data: { recipientId: userId, level, position, list } });

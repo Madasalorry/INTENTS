@@ -33,3 +33,8 @@ New events added for the owner-only demo (approved in `STAGE_B_PLAN.md` on branc
 - **`/admin/analytics.csv`**: every event row (`id, created_at, name, user_id, subject_id, props`; `subject_id` is filled in for older rows too). Cells that start with `= + - @` are prefixed with `'` so spreadsheets don't run them as formulas.
 - **Access:** `requireOwner()` (`verify.server.ts`), checked on the server. The caller must be the owner (`DEMO_OWNER_EMAIL`, or the single email on `DEMO_ALLOWED_EMAIL` when it is unset; `ownerAllowed` in `allowlist.ts`) and on the allowlist, even outside demo mode; otherwise 403 (401 when signed out). Allowed testers are not owners. Dev-user mode (`npm run dev`, no database) is allowed.
 - **"Profiles available"** = other profiles with a photo (Discover's minimum), before age, distance, intent and gender filters.
+
+## Daily grant and balance reads
+
+- **`tokens_granted`** is written by `rollDay` (`intents-allocate.ts`), the hard UTC daily reset: on a new UTC day the balance becomes 10 (refund surplus above 10 is kept) and `daily_spend` returns to 0. It now runs whenever the app reads the balance (`getMe`) or records the choice (`noteChoiceOpened`), as well as before a spend, so the balance shown is the balance that can be spent. One conditional `UPDATE`: concurrent calls grant once, and only the call that changed the day writes the event. Before this, it was written only when someone sent an interest on a new day, so days with no spend had no grant and the screen could show yesterday's balance until the first send. Events before this change have that gap.
+- **`interest_choice_opened`** records `balance` and `daily_spend_remaining` for today (after the reset) and is read before the spend: the app waits for it before sending.

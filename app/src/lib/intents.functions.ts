@@ -19,6 +19,7 @@ import {
   dayKey,
   expireDue,
   isLevel,
+  rollDay,
   type InterestLevel,
 } from "@/lib/intents-allocate";
 
@@ -111,6 +112,8 @@ export const getMe = createServerFn({ method: "GET" })
     await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
     await expireDue(sql.query.bind(sql));
+    // Apply the UTC daily reset now, so the balance shown is the balance that can be spent.
+    await rollDay(sql.query.bind(sql), context.userId);
     const accounts = await sql<{ balance: number }>`
       select balance from token_accounts where user_id = ${context.userId}
     `;
@@ -917,7 +920,10 @@ export const noteChoiceOpened = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { profileId: string }) => input)
   .handler(async ({ context, data }) => {
+    if (!profileId.safeParse(data.profileId).success) return { ok: false as const };
     const sql = await getSql();
+    // Same daily reset as a spend, so the balance recorded here is the real one for today.
+    await rollDay(sql.query.bind(sql), context.userId);
     const account = await sql<{ balance: number; daily_spend: number }>`
       select balance, daily_spend from token_accounts where user_id = ${context.userId}
     `;

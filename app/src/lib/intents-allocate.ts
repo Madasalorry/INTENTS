@@ -49,6 +49,33 @@ export function dayKey(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/**
+ * The hard UTC daily reset for one account: on a new UTC day the balance becomes 10 (any refund
+ * surplus above 10 is kept) and daily_spend returns to 0. One conditional UPDATE, so it is safe to
+ * call from anywhere, any number of times and concurrently: only the call that actually changes
+ * the day writes the `tokens_granted` event. Committed on its own, so a later reject keeps the
+ * grant. Called before every spend and when the app reads the balance, so the balance shown is
+ * the balance that can be spent. Returns true when it rolled the day.
+ */
+export async function rollDay(query: Query, userId: string, now = new Date()): Promise<boolean> {
+  const granted = await query(
+    `update token_accounts
+     set balance = 10 + greatest(0, balance - 10),
+         daily_spend = 0,
+         day_key = $2
+     where user_id = $1 and day_key is distinct from $2
+     returning balance`,
+    [userId, dayKey(now)],
+  );
+  if (granted.length === 0) return false;
+  await record(query, "tokens_granted", {
+    user_id: userId,
+    amount: 10,
+    balance_after: Number(granted[0]?.balance ?? 0),
+  });
+  return true;
+}
+
 /** Pending past expires_at becomes expired. Refunds cost once. daily_spend stays put. */
 export async function expireDue(query: Query, now = new Date()) {
   const due = await query(
@@ -161,23 +188,7 @@ export async function allocateInterest(
   const today = dayKey(now);
   const cost = LEVEL_COST[levelRaw];
 
-  // UTC day roll. One statement, committed on its own so a later reject still keeps the grant.
-  const granted = await sql.query(
-    `update token_accounts
-     set balance = 10 + greatest(0, balance - 10),
-         daily_spend = 0,
-         day_key = $2
-     where user_id = $1 and day_key is distinct from $2
-     returning balance`,
-    [senderId, today],
-  );
-  if (granted.length > 0) {
-    await record(sql.query.bind(sql), "tokens_granted", {
-      user_id: senderId,
-      amount: 10,
-      balance_after: Number(granted[0]?.balance ?? 0),
-    });
-  }
+  await rollDay(sql.query.bind(sql), senderId, now);
 
   const id = `int-${crypto.randomUUID()}`;
   const reply = options.replyTo ? { reciprocal: true, original_interest_id: options.replyTo } : {};
