@@ -10,6 +10,7 @@ import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos
 import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
 import { compatibility, inboxKey } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
+import { reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
 import { contextRows, discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
 import { exposureContext, listItems } from "@/lib/intents-context";
@@ -139,7 +140,7 @@ export const getMe = createServerFn({ method: "GET" })
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
     await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     // Apply the UTC daily reset now, so the balance shown is the balance that can be spent.
     await rollDay(sql.query.bind(sql), context.userId);
     const accounts = await sql<{ balance: number }>`
@@ -462,7 +463,7 @@ export const listRefundNotes = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     const rows = await sql<{ id: string; props: { profile_id?: string; amount_refunded?: number } }>`
       select e.id, e.props
       from events e
@@ -505,7 +506,7 @@ export const listDiscover = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     const mine = await sql<{ photos: unknown }>`select photos from profiles where user_id = ${context.userId}`;
     const minePhotos = Array.isArray(mine[0]?.photos) ? mine[0].photos : [];
     if (minePhotos.length === 0) {
@@ -774,7 +775,7 @@ export const listInbox = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    await expireDue(sql.query.bind(sql));
+    await expireDue(sql);
     const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     await ensureCoordinates(sql.query.bind(sql));
     const rows = (await inboxRows(sql, context.userId)) as (Awaited<ReturnType<typeof inboxRows>>[number] & { level: InterestLevel })[];
@@ -864,62 +865,16 @@ export const reciprocate = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     if (!isLevel(data.level)) return { ok: false as const, code: 400, error: "unknown_level" };
     const sql = await getSql();
-    const incoming = await sql<{ id: string; sender_id: string; level: InterestLevel }>`
-      select id, sender_id, level from interests
-      where id = ${data.interestId} and recipient_id = ${context.userId} and status = 'pending'
-    `;
-    const row = incoming[0];
-    if (!row) return { ok: false as const, code: 404, error: "interest_not_found" };
-
     const sid = await sessionId();
-    const back = await allocateInterest(sql, context.userId, row.sender_id, data.level, new Date(), {
-      allowIncoming: true,
-      replyTo: row.id,
-      ...listPosition({ position: data.position, list: "inbox" }),
+    // The spend, the match and their events are one transaction (intents-reciprocate.ts).
+    const incoming = await sql<{ sender_id: string }>`
+      select sender_id from interests where id = ${data.interestId} and recipient_id = ${context.userId} and status = 'pending'
+    `;
+    return reciprocateInterest(sql, context.userId, data.interestId, data.level, new Date(), {
+      position: listPosition({ position: data.position }).position,
       ...(sid !== "none" ? { sessionId: sid } : {}),
-      context: await contextFor(sql, context.userId, row.sender_id),
+      ...(incoming[0] ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) } : {}),
     });
-    if (!back.ok) return back;
-
-    await sql`
-      update interests set status = 'matched', updated_at = now()
-      where id = ${row.id} or id = ${back.interest_id}
-    `;
-    // matches_one_per_pair (migration 0013) allows one match per pair. A
-    // concurrent reciprocate (double tap) can still get here second: keep the
-    // existing match rather than failing after the tokens are spent.
-    const created = await sql<{ id: string }>`
-      insert into matches (id, user_a_id, user_b_id, level_a, level_b)
-      values (${`match-${crypto.randomUUID()}`}, ${row.sender_id}, ${context.userId}, ${row.level}, ${data.level})
-      on conflict do nothing
-      returning id
-    `;
-    if (!created[0]) {
-      const existing = await sql<{ id: string }>`
-        select id from matches
-        where (user_a_id = ${row.sender_id} and user_b_id = ${context.userId})
-           or (user_a_id = ${context.userId} and user_b_id = ${row.sender_id})
-      `;
-      return { ok: true as const, match_id: existing[0].id, refunded: false };
-    }
-    const matchId = created[0].id;
-    const query = sql.query.bind(sql);
-    await emit(query, "interest_reciprocated", {
-      recipient_id: context.userId,
-      sender_id: row.sender_id,
-      original_interest_id: row.id,
-      reciprocal_level: data.level,
-      reciprocal_cost: back.cost,
-    });
-    await emit(query, "match_created", {
-      match_id: matchId,
-      user_a_id: row.sender_id,
-      user_b_id: context.userId,
-      level_a: row.level,
-      level_b: data.level,
-      ...(isSyntheticInterestId(row.id) ? { synthetic: true } : {}),
-    });
-    return { ok: true as const, match_id: matchId, refunded: false };
   });
 
 export const unmatch = createServerFn({ method: "POST" })

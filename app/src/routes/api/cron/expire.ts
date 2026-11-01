@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/cron/expire")({
         const { runExpiryJob } = await import("@/lib/intents-cron");
         const sql = await db;
         const result = await runExpiryJob(
-          sql.query.bind(sql),
+          sql,
           request.headers.get("authorization"),
           process.env.CRON_SECRET,
         );

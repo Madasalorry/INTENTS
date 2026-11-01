@@ -127,7 +127,7 @@ test("expiring the seeded interest still refunds as before and tags its events; 
   const sent = await allocateInterest(sql, "u1", "u2", "standard", new Date("2026-10-18T10:00:00Z"));
   assert.equal(sent.ok, true);
   await query(`update interests set expires_at = '2026-10-18T00:00:00Z' where id = $1`, [sent.interest_id]);
-  await expireDue(query, new Date("2026-10-19T00:00:00Z"));
+  await expireDue(sql, new Date("2026-10-19T00:00:00Z"));
 
   const refunds = await query(`select props from events where name = 'tokens_refunded' order by created_at`);
   const bySender = Object.fromEntries(refunds.map((r) => [r.props.user_id, r.props]));

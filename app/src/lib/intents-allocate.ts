@@ -76,52 +76,88 @@ export async function rollDay(query: Query, userId: string, now = new Date()): P
   return true;
 }
 
-/** Pending past expires_at becomes expired. Refunds cost once. daily_spend stays put. */
-export async function expireDue(query: Query, now = new Date()) {
-  const due = await query(
-    `update interests
-     set status = 'expired', updated_at = now()
-     where status = 'pending' and expires_at < $1
-     returning id, sender_id, recipient_id, level, cost, created_at`,
-    [now.toISOString()],
-  );
-  const results: { id: string; senderId: string; refunded: number }[] = [];
-  for (const row of due) {
-    const cost = Number(row.cost);
-    const before = await query(`select balance from token_accounts where user_id = $1`, [String(row.sender_id)]);
-    const balanceBefore = Number(before[0]?.balance ?? 0);
-    await query(`update token_accounts set balance = balance + $2 where user_id = $1`, [
-      String(row.sender_id),
-      cost,
-    ]);
-    const daysAlive = Math.max(
-      0,
-      Math.round((now.getTime() - new Date(String(row.created_at)).getTime()) / 86_400_000),
+/**
+ * Pending past expires_at becomes expired. Refunds cost once. daily_spend stays put.
+ *
+ * Each batch is one transaction: the status change, every refund and the two events per interest
+ * commit together or not at all. A failure part-way (a dropped connection, a timeout) rolls the
+ * lot back, the interests stay pending, and the next call tries again, so a refund can no longer
+ * be lost behind an interest that already reads "expired". Concurrent calls are safe: the claim is
+ * an UPDATE … RETURNING, so a row is claimed by one caller; the others wait for its lock and then
+ * find it expired. The refund is added to the balance in the database (`balance + cost`), and the
+ * "before" value is the balance that statement returns minus the refund, not a separate read.
+ *
+ * Needs a database handle that can open a transaction (not a bare query function), so the
+ * non-atomic version cannot be used by accident.
+ */
+export async function expireDue(db: Db, now = new Date()) {
+  const stamp = now.toISOString();
+  // Runs on most requests and almost always finds nothing: look before opening a transaction.
+  const waiting = await db.query(`select 1 from interests where status = 'pending' and expires_at < $1 limit 1`, [stamp]);
+  if (waiting.length === 0) return [];
+
+  return db.transaction(async (tx) => {
+    // Only interests whose sender has a token account are claimed, so a refund can never be skipped.
+    const due = await tx.query(
+      `update interests i
+       set status = 'expired', updated_at = now()
+       where i.status = 'pending' and i.expires_at < $1
+         and exists (select 1 from token_accounts t where t.user_id = i.sender_id)
+       returning i.id, i.sender_id, i.recipient_id, i.level, i.cost, i.created_at`,
+      [stamp],
     );
-    // The seeded sample-sam interest (saveProfile) is test data: tagged, still refunded as before.
-    const synthetic = isSyntheticInterestId(row.id) ? { synthetic: true } : {};
-    await record(query, "interest_expired", {
-      interest_id: row.id,
-      user_id: row.sender_id,
-      profile_id: row.recipient_id,
-      level: row.level,
-      days_alive: daysAlive,
-      ...synthetic,
-    });
-    await record(query, "tokens_refunded", {
-      user_id: row.sender_id,
-      interest_id: row.id,
-      profile_id: row.recipient_id,
-      level: row.level,
-      amount_refunded: cost,
-      balance_before: balanceBefore,
-      balance_after: balanceBefore + cost,
-      reason: "expired",
-      ...synthetic,
-    });
-    results.push({ id: String(row.id), senderId: String(row.sender_id), refunded: cost });
+    const results: { id: string; senderId: string; refunded: number }[] = [];
+    for (const row of due) {
+      const cost = Number(row.cost);
+      const refunded = await tx.query(
+        `update token_accounts set balance = balance + $2 where user_id = $1 returning balance`,
+        [String(row.sender_id), cost],
+      );
+      const balanceAfter = Number(refunded[0]?.balance ?? 0);
+      const daysAlive = Math.max(
+        0,
+        Math.round((now.getTime() - new Date(String(row.created_at)).getTime()) / 86_400_000),
+      );
+      // The seeded sample-sam interest (saveProfile) is test data: tagged, still refunded as before.
+      const synthetic = isSyntheticInterestId(row.id) ? { synthetic: true } : {};
+      await record(tx.query, "interest_expired", {
+        interest_id: row.id,
+        user_id: row.sender_id,
+        profile_id: row.recipient_id,
+        level: row.level,
+        days_alive: daysAlive,
+        ...synthetic,
+      });
+      await record(tx.query, "tokens_refunded", {
+        user_id: row.sender_id,
+        interest_id: row.id,
+        profile_id: row.recipient_id,
+        level: row.level,
+        amount_refunded: cost,
+        balance_before: balanceAfter - cost,
+        balance_after: balanceAfter,
+        reason: "expired",
+        ...synthetic,
+      });
+      results.push({ id: String(row.id), senderId: String(row.sender_id), refunded: cost });
+    }
+    return results;
+  });
+}
+
+/**
+ * Thrown from a `settle` step to undo the whole allocation (the spend, the new interest and its
+ * events) and answer with `code` and `error`, instead of leaving a half-finished change.
+ */
+export class AllocationAborted extends Error {
+  code: number;
+  reason: string;
+  constructor(code: number, reason: string) {
+    super(reason);
+    this.name = "AllocationAborted";
+    this.code = code;
+    this.reason = reason;
   }
-  return results;
 }
 
 export async function allocateInterest(
@@ -142,12 +178,19 @@ export async function allocateInterest(
     sessionId?: string;
     /** Measurement context for the candidate (intents-context.ts). Recorded on interest_sent only. */
     context?: Record<string, unknown>;
+    /**
+     * Extra work that must succeed or fail together with the spend (reciprocate: close the
+     * incoming interest and create the match). It runs inside the same transaction, after the
+     * interest and its events are written. If it throws, nothing from this allocation is kept;
+     * throw `AllocationAborted` to choose the answer.
+     */
+    settle?: (tx: Tx, spent: { interest_id: string; cost: number; level: InterestLevel }) => Promise<void>;
   } = {},
 ): Promise<AllocateResult> {
   if (!isLevel(levelRaw)) return { ok: false, code: 400, error: "unknown_level" };
   if (senderId === recipientId) return { ok: false, code: 400, error: "cannot_interest_self" };
 
-  await expireDue(sql.query.bind(sql), now);
+  await expireDue(sql, now);
 
   const people = await sql.query(
     `select user_id from profiles where user_id = $1 or user_id = $2`,
@@ -301,6 +344,7 @@ export async function allocateInterest(
         ...reply,
         ...session,
       });
+      if (options.settle) await options.settle(tx, { interest_id: id, cost, level: levelRaw });
       return {
         ok: true as const,
         balance_after: balanceAfter,
@@ -320,6 +364,8 @@ export async function allocateInterest(
       expires_at: expires,
     };
   } catch (error) {
+    // The transaction has been rolled back: no spend, no interest, no events from this attempt.
+    if (error instanceof AllocationAborted) return refuse(error.code, error.reason);
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("interests_one_pending") || message.includes("unique")) {
       return refuse(409, "active_interest_exists");
