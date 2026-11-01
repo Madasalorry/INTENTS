@@ -161,5 +161,7 @@ test("database constraints back the rules: one match per pair, ever; cost must e
     await q(`update token_accounts set balance = 10 where user_id = $1`, [a]);
     observe("database", "token_accounts has no CHECK constraint on balance >= 0 or daily_spend <= 10: only the allocation code's UPDATE condition enforces them, so a stray write (a script or manual fix) could store a negative balance.");
   }
+  // leave nothing behind that the whole-database audit would read as a real match
+  await q(`delete from matches where id = $1`, [`m-${a}`]);
   void today;
 });

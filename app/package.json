@@ -25,7 +25,8 @@
     "format": "prettier --write .",
     "test:e2e": "node e2e/run.mjs",
     "test:e2e:pg": "bash e2e/tools/local-pg.sh",
-    "test:all": "npm test && npm run test:e2e"
+    "test:all": "npm test && npm run test:e2e",
+    "typecheck:e2e": "tsc -p e2e/tsconfig.json"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

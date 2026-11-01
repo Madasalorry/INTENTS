@@ -205,6 +205,8 @@ node --experimental-strip-types scripts/verify-intent-overlap.mjs
 # ... other scripts/verify-*.mjs check individual rules
 ```
 
+**End-to-end suite (browser, backend, API and analytics audit):** `npm run test:e2e` runs real two-person journeys against a throwaway local database and writes `e2e/.out/REPORT.md`. It never touches `DATABASE_URL`. How to run it, read it and investigate failures: `docs/testing/E2E_TESTING.md`.
+
 The token, match and migration tests (`scripts/epic2-behaviour.test.mjs`, T1–T9) need a throwaway Postgres whose database name contains `test`. Without it they fail with "TEST_DATABASE_URL is unset":
 
 ```bash

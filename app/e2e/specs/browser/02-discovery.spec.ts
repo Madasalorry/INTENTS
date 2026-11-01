@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { t } from "../../../src/lib/copy.ts";
 import { maxSeq, q } from "../../lib/db.ts";
 import { Events } from "../../lib/events.ts";
-import { expectedDiscover } from "../../lib/oracle.ts";
+import { describeOrder, expectedDiscover, orderMatches } from "../../lib/oracle.ts";
 import { Tester } from "../../lib/tester.ts";
 
 /** Opens Discover fresh and returns the displayed names. Compares with the independent oracle. */
@@ -11,7 +11,7 @@ async function shows(v: Tester, label: string) {
   await v.tab("discover", { fresh: true });
   const empty = await v.page.getByText(t("discoverEmpty")).isVisible();
   const names = empty ? [] : await v.discoverNames();
-  expect(names, `${label}: Discover shows exactly the profiles the rules allow, in compatibility order`).toEqual(exp.list.map((x) => x.name));
+  expect(orderMatches(names, exp.list), `${label}: Discover shows exactly the profiles the rules allow, in compatibility order\n${describeOrder(names, exp.list)}`).toBe(true);
   return { names, exp };
 }
 
@@ -44,7 +44,8 @@ test("profile discovery and viewing: the list, its order, view events and the fi
     const ev = await Events.since(seq, [v.userId]);
     const shown = ev.one("profiles_displayed", (e) => e.user_id === v.userId);
     expect(shown.props.count).toBe(names.length);
-    expect(shown.props.items.map((i: any) => i.id), "profiles_displayed lists profiles in display order").toEqual(exp.list.map((x) => x.id));
+    const idOf = new Map((await q(`select user_id, display_name from profiles where display_name = any($1)`, [names])).map((r) => [r.display_name as string, r.user_id as string]));
+    expect(shown.props.items.map((i: any) => i.id), "profiles_displayed lists profiles in display order").toEqual(names.map((n) => idOf.get(n)));
     expect(shown.props.items.map((i: any) => i.position)).toEqual(names.map((_, i) => i + 1));
     expect(shown.session_id).toBe(v.sessionId);
     const out = ev.one("profiles_filtered_out", (e) => e.user_id === v.userId);
@@ -54,7 +55,7 @@ test("profile discovery and viewing: the list, its order, view events and the fi
 
     // each profile opened once, in position order, once per session even after a reload and a second walk
     const viewed = ev.named("profile_viewed").filter((e) => e.user_id === v.userId);
-    expect(viewed.map((e) => e.props.profile_id), "one profile_viewed per profile").toEqual(exp.list.map((x) => x.id));
+    expect(viewed.map((e) => e.props.profile_id), "one profile_viewed per profile, in display order").toEqual(names.map((n) => idOf.get(n)));
     expect(viewed.map((e) => [e.props.position, e.props.list])).toEqual(names.map((_, i) => [i + 1, "discover"]));
     expect(new Set(viewed.map((e) => e.props.dedupe_key)).size).toBe(viewed.length);
     await v.page.reload({ waitUntil: "networkidle" });

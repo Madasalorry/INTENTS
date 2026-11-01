@@ -10,7 +10,7 @@ import { t } from "../../../src/lib/copy.ts";
 import { BASE_URL } from "../../lib/config.mjs";
 import { maxSeq, q } from "../../lib/db.ts";
 import { account, Events } from "../../lib/events.ts";
-import { expectedDiscover, score } from "../../lib/oracle.ts";
+import { describeOrder, expectedDiscover, orderMatches, score } from "../../lib/oracle.ts";
 import { BADGE, BOOST } from "../../lib/rules.ts";
 import { Tester, type Level } from "../../lib/tester.ts";
 
@@ -34,8 +34,8 @@ test("Discover order is compatibility only: spending more never changes who is s
       await who.tab("discover", { fresh: true });
       const empty = await who.page.getByText(t("discoverEmpty")).isVisible();
       lists[label] = empty ? [] : await who.discoverNames();
-      const exp = (await expectedDiscover(who.userId)).list.map((x) => x.name);
-      expect(lists[label], `${label}: matches the compatibility-only oracle, which does not look at tokens`).toEqual(exp);
+      const exp = (await expectedDiscover(who.userId)).list;
+      expect(orderMatches(lists[label]!, exp), `${label}: matches the compatibility-only oracle, which does not look at tokens\n${describeOrder(lists[label]!, exp)}`).toBe(true);
     }
     // same profile, same filters: the same people in the same order, apart from whoever they each spent on and each other
     const common = (names: string[]) => names.filter((n) => !people.some((p) => p.name === n));

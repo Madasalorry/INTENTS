@@ -10,12 +10,13 @@
  *   6. stops the app and writes the report (e2e/.out/REPORT.md and results.json)
  *
  * Options: --grep <text>  --project <name>  --headed  --keep-server  --no-report
+ *          --reuse-db  keep the database from the last run (skip wipe, migrate and seed); for developing the audit
  *          --dev   run the Vite dev server instead of a production build (default is the production build,
  *                  because the dev server's hydration differs from what testers get)
  * Exit code 0 only when nothing failed.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, openSync, existsSync } from "node:fs";
+import { mkdirSync, rmSync, openSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { APP_ROOT, BASE_URL, LOCAL_PG_URL, PORT, databaseUrl, serverEnv } from "./lib/config.mjs";
@@ -25,7 +26,7 @@ const flag = (name) => args.includes(name);
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 
 const OUT = join(APP_ROOT, "e2e", ".out");
-rmSync(OUT, { recursive: true, force: true });
+if (!flag("--reuse-db")) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
 const url = databaseUrl(); // throws unless the database is local and named *e2e_test*
@@ -40,7 +41,8 @@ if (!process.env.E2E_DATABASE_URL && !process.env.TEST_DATABASE_URL && url === L
 }
 
 // Wipe and rebuild only the test database's schema.
-{
+const reuse = flag("--reuse-db");
+if (!reuse) {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
@@ -52,20 +54,27 @@ if (!process.env.E2E_DATABASE_URL && !process.env.TEST_DATABASE_URL && url === L
 }
 const dev = flag("--dev");
 const env = serverEnv(dev ? "development" : "production");
-const sh = (cmd, cmdArgs) => {
-  const r = spawnSync(cmd, cmdArgs, { cwd: APP_ROOT, env, stdio: "inherit" });
+// Quiet: the output goes to e2e/.out/<name>.log and is printed only if the step fails.
+const sh = (cmd, cmdArgs, name = cmdArgs.at(-1).replace(/\W+/g, "-")) => {
+  const r = spawnSync(cmd, cmdArgs, { cwd: APP_ROOT, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const text = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+  writeFileSync(join(OUT, `${name}.log`), text);
   if (r.status !== 0) {
+    console.error(text);
     console.error(`[e2e] ${cmd} ${cmdArgs.join(" ")} failed`);
     process.exit(2);
   }
 };
-sh("node", ["scripts/migrate.mjs"]);
-sh("node", ["scripts/seed-demo.mjs"]);
+if (!reuse) {
+  sh("node", ["scripts/migrate.mjs"], "migrate");
+  console.log("[e2e] database migrated");
+  sh("node", ["scripts/seed-demo.mjs"], "seed");
+}
 
 // Start the app: a production build by default, the dev server with --dev.
 if (!dev) {
   console.log("[e2e] building the app (production)...");
-  sh("node", ["scripts/with-app-env.mjs", "vite", "build"]);
+  sh("node", ["scripts/with-app-env.mjs", "vite", "build"], "build");
 }
 const log = openSync(join(OUT, "server.log"), "w");
 const server = spawn("node", ["scripts/with-app-env.mjs", "vite", dev ? "dev" : "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], {

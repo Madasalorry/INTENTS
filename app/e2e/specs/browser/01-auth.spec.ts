@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { t } from "../../../src/lib/copy.ts";
 import { BASE_URL, OUTSIDER_EMAIL, TESTER_PASSWORD } from "../../lib/config.mjs";
+import { observe } from "../../lib/checks.ts";
 import { eventsSince, maxSeq, q } from "../../lib/db.ts";
 import { Tester } from "../../lib/tester.ts";
 
@@ -27,6 +28,9 @@ test("sign-up, notice, onboarding, sign-out and sign-in are recorded once and at
     expect(named("notice_accepted")).toHaveLength(1);
     expect(named("session_start")).toHaveLength(1);
     expect(named("session_start")[0]!.session_id).toBe(a.sessionId);
+    if (named("sign_in")[0]!.session_id == null) {
+      observe("analytics", "sign_in events carry no session_id, so a sign-in cannot be joined to the session it opened (session_start follows with the id). Sign-ins are still attributed to the right person.");
+    }
     // No event carries an email or password.
     expect(JSON.stringify(first.map((e) => e.props))).not.toContain(a.email);
     expect(JSON.stringify(first.map((e) => e.props))).not.toContain(TESTER_PASSWORD);

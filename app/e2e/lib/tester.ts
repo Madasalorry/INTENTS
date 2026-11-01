@@ -53,6 +53,8 @@ export class Tester {
   sessionId = "";
   /** The tab the person is on. The app opens on Discover. */
   active: "discover" | "inbox" | "chat" | "you" = "discover";
+  /** Every screen opened since the last sign-in or reload, in order: what `screen_viewed` should have recorded. */
+  visits: string[] = [];
 
   private constructor(
     readonly ctx: BrowserContext,
@@ -112,6 +114,11 @@ export class Tester {
     const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `10.77.${(n >> 8) & 255}.${n & 255}` } });
     const page = await ctx.newPage();
     const tester = new Tester(ctx, page, email, name);
+    // An account that already exists (the owner, on a re-used database) signs in instead.
+    if (opts.email && (await q(`select 1 from "user" where lower(email) = lower($1)`, [email])).length > 0) {
+      await tester.signIn({ expectApp: false });
+      return tester;
+    }
     await tester.signUp();
     if (opts.onboard !== false) {
       await tester.acceptNotice();
@@ -137,11 +144,12 @@ export class Tester {
     await this.hydrated(create);
     await create.click();
     await page.waitForURL(`${BASE_URL}/`);
+    await this.settle();
     await this.recordSession();
   }
 
   /** Sign-in form, for an account that already exists. */
-  async signIn() {
+  async signIn(opts: { expectApp?: boolean } = {}) {
     const { page } = this;
     await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
     await page.getByLabel(t("loginEmail")).fill(this.email);
@@ -149,10 +157,33 @@ export class Tester {
     const signIn = page.getByRole("button", { name: t("loginSignIn") });
     await this.hydrated(signIn);
     await signIn.click();
+    const callsBefore = this.calls.length;
     await page.waitForURL(`${BASE_URL}/`);
-    await expect(this.nav("discover")).toBeVisible();
+    // An account with no profile yet (the owner's) lands on the privacy notice, not the app.
+    if (opts.expectApp !== false) {
+      await expect(this.nav("discover")).toBeVisible();
+      await this.screenReported("discover", callsBefore);
+    }
     await this.settle();
+    this.active = "discover";
+    this.visits = ["discover"];
     await this.recordSession();
+  }
+
+  /** The same person on another device: a new browser context, signed in with the same account. */
+  async secondDevice(browser: Browser, ip: string) {
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": ip } });
+    const device = new Tester(ctx, await ctx.newPage(), this.email, this.name);
+    await device.signIn();
+    return device;
+  }
+
+  /** Reloads the page; the app starts again on Discover. */
+  async reload() {
+    await this.page.reload({ waitUntil: "networkidle" });
+    this.active = "discover";
+    this.visits.push("discover");
+    await this.settle();
   }
 
   /** Remembers which Better Auth session belongs to which person, for the audit's attribution check. */
@@ -219,13 +250,26 @@ export class Tester {
       await this.tab(name === "you" ? "chat" : "you");
     }
     this.active = name;
+    this.visits.push(name);
     const loads = { discover: "listDiscover", inbox: "listInbox", chat: "listMatches", you: "getMe" }[name];
     const before = this.calls.length;
     await this.nav(name).click();
     if (loads) {
       await expect.poll(async () => (await this.settle(), this.calls.slice(before).some((c) => c.fn === loads)), { message: `${loads} answered`, timeout: 15_000 }).toBe(true);
     }
+    // The app reports each screen with a fire-and-forget request. Wait for it, so the next action cannot overtake it.
+    await this.screenReported(name, before);
     await this.page.waitForLoadState("networkidle").catch(() => undefined);
+  }
+
+  /** Waits until the app's `screen_viewed` report for `screen` has been sent and answered. */
+  async screenReported(screen: string, since = 0) {
+    await expect
+      .poll(async () => (await this.settle(), this.calls.slice(since).some((c) => c.fn === "trackClient" && c.request?.name === "screen_viewed" && c.request?.props?.screen === screen)), {
+        message: `screen_viewed ${screen} reported`,
+        timeout: 15_000,
+      })
+      .toBe(true);
   }
 
   /** The balance shown in the page header, e.g. "7 tokens today" -> 7. */

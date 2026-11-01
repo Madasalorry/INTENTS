@@ -84,3 +84,25 @@ export async function expectedDiscover(viewerId: string): Promise<Expected> {
   list.sort((a, b) => b.score - a.score || (sortKeys.get(b.id)! - sortKeys.get(a.id)!));
   return { list, filtered: f, totalOthers: others.length };
 }
+
+/**
+ * Does `names` list the expected people in compatibility order? People with exactly equal scores may
+ * appear in any order here: how ties break is checked on its own, in mechanics/tie-breaks.spec.ts,
+ * so a tie-break problem does not make every other Discover check fail.
+ */
+export function orderMatches(names: string[], expected: { name: string; score: number }[]) {
+  if (names.length !== expected.length) return false;
+  let at = 0;
+  while (at < expected.length) {
+    let end = at;
+    while (end < expected.length && expected[end]!.score === expected[at]!.score) end += 1;
+    const want = expected.slice(at, end).map((x) => x.name).sort();
+    const got = names.slice(at, end).sort();
+    if (want.join("|") !== got.join("|")) return false;
+    at = end;
+  }
+  return true;
+}
+
+export const describeOrder = (names: string[], expected: { name: string; score: number }[]) =>
+  `displayed: ${names.join(", ")}\nexpected (score): ${expected.map((x) => `${x.name} (${x.score})`).join(", ")}`;
