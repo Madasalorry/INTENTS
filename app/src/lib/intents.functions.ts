@@ -13,7 +13,7 @@ import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
 import { reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
-import { contextRows, discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
+import { contextRows, discoverRows, dismissedRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
 import { exposureContext, listItems } from "@/lib/intents-context";
 import type { Sql } from "@/lib/db";
 import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
@@ -834,6 +834,26 @@ export const listInbox = createServerFn({ method: "GET" })
       .map(({ sort: _sort, created_at: _created, ...item }) => item);
     await noteInboxShown(sql, context.userId, items);
     return { items };
+  });
+
+// The recipient's own record of who they dismissed, shown struck through at the foot of the Inbox.
+// No events and no effect on the other person: they are never told.
+export const listDismissed = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    const rows = await dismissedRows(sql, context.userId);
+    return {
+      items: rows.map((row) => ({
+        interest_id: row.interest_id,
+        sender: {
+          profile_id: row.sender_id,
+          display_name: row.display_name,
+          age: Number(row.age),
+          city: row.city,
+        },
+      })),
+    };
   });
 
 // Measurement: the Inbox as the recipient saw it (interest ids, the badge word shown, position and

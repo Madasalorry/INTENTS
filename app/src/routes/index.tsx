@@ -10,6 +10,7 @@ import {
   dismissRefundNote,
   listDiscover,
   listInbox,
+  listDismissed,
   listMatches,
   listMessages,
   flagMessage,
@@ -37,6 +38,7 @@ import {
   BrowseNav,
   IconProvider,
   ChatCard,
+  DismissedList,
   InboxCard,
   LandingView,
   NoticeView,
@@ -564,12 +566,20 @@ function Inbox({
   const [reporting, setReporting] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<Awaited<ReturnType<typeof listDismissed>>["items"]>([]);
 
   useEffect(() => {
     listInbox().then((result) => setItems(result.items));
+    listDismissed().then((result) => setDismissed(result.items));
   }, []);
 
-  if (!items.length) return <p className="text-muted">{t("inboxEmpty")}</p>;
+  if (!items.length)
+    return (
+      <div className="space-y-6">
+        <p className="text-muted">{t("inboxEmpty")}</p>
+        <DismissedList items={dismissed} />
+      </div>
+    );
   const open = items.find((item) => item.sender.profile_id === openId);
   if (open) {
     return (
@@ -602,6 +612,8 @@ function Inbox({
   }
 
   const drop = (interestId: string) => setItems((current) => current.filter((row) => row.interest_id !== interestId));
+  const dismissNow = (item: (typeof items)[number]) =>
+    setDismissed((current) => [{ interest_id: item.interest_id, sender: item.sender }, ...current]);
 
   return (
     <div className="space-y-4">
@@ -619,7 +631,10 @@ function Inbox({
           onReply={(level) => reply(item.interest_id, level, index + 1)}
           onDismiss={async () => {
             const result = await dismissInterest({ data: { interestId: item.interest_id, position: index + 1, list: "inbox" } });
-            if (result.ok) drop(item.interest_id);
+            if (result.ok) {
+              dismissNow(item);
+              drop(item.interest_id);
+            }
           }}
           onBlock={async () => {
             const result = await blockPerson({ data: { otherId: item.sender.profile_id } });
@@ -640,6 +655,7 @@ function Inbox({
           }}
         />
       ))}
+      <DismissedList items={dismissed} />
     </div>
   );
 }
