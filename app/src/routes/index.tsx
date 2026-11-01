@@ -282,8 +282,11 @@ function OtherProfile({
       return;
     }
     setExit(interestId ? "reciprocate" : "interest");
-    if (interestId) onMatched();
-    else {
+    if (interestId) {
+      // A reply spends tokens: refresh the balance before moving on, so the header is right.
+      await onSpent().catch(() => undefined);
+      onMatched();
+    } else {
       setNote(t("interestSentNote"));
       await onSpent();
     }
@@ -560,6 +563,8 @@ function Inbox({
       setNote(result.error === "daily_spend_cap" || result.error === "insufficient_balance" ? t("notEnoughToday") : t("didNotSend"));
       return;
     }
+    // A reply spends tokens: refresh the balance before moving on, so the header is right.
+    await onSpent().catch(() => undefined);
     onMatched();
   }
 
