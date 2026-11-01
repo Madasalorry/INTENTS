@@ -44,6 +44,7 @@ function nextFreeEmail(): Promise<string> {
 }
 
 let counter = 0;
+let ipCounter = Math.floor(Math.random() * 30000);
 
 export class Tester {
   readonly calls: BackendCall[] = [];
@@ -105,7 +106,10 @@ export class Tester {
   ) {
     const email = opts.email ?? (await nextFreeEmail());
     const name = `${opts.label}${++counter}${Math.random().toString(36).slice(2, 5)}`.replace(/[^A-Za-z0-9]/g, "");
-    const ctx = await browser.newContext();
+    // Production builds rate-limit sign-up and sign-in per client address (a few per 10 s). Each tester is a
+    // different person on a different connection, so give each its own address.
+    const n = ++ipCounter;
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `10.77.${(n >> 8) & 255}.${n & 255}` } });
     const page = await ctx.newPage();
     const tester = new Tester(ctx, page, email, name);
     await tester.signUp();
@@ -129,7 +133,9 @@ export class Tester {
     await nameField.fill(this.name);
     await page.getByLabel(t("loginEmail")).fill(this.email);
     await page.getByLabel(/Password/).fill(TESTER_PASSWORD);
-    await page.getByRole("button", { name: t("loginCreate") }).click();
+    const create = page.getByRole("button", { name: t("loginCreate") });
+    await this.hydrated(create);
+    await create.click();
     await page.waitForURL(`${BASE_URL}/`);
     await this.recordSession();
   }
@@ -140,7 +146,9 @@ export class Tester {
     await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
     await page.getByLabel(t("loginEmail")).fill(this.email);
     await page.getByLabel(/Password/).fill(TESTER_PASSWORD);
-    await page.getByRole("button", { name: t("loginSignIn") }).click();
+    const signIn = page.getByRole("button", { name: t("loginSignIn") });
+    await this.hydrated(signIn);
+    await signIn.click();
     await page.waitForURL(`${BASE_URL}/`);
     await expect(this.nav("discover")).toBeVisible();
     await this.settle();

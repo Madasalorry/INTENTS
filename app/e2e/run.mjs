@@ -10,6 +10,8 @@
  *   6. stops the app and writes the report (e2e/.out/REPORT.md and results.json)
  *
  * Options: --grep <text>  --project <name>  --headed  --keep-server  --no-report
+ *          --dev   run the Vite dev server instead of a production build (default is the production build,
+ *                  because the dev server's hydration differs from what testers get)
  * Exit code 0 only when nothing failed.
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -48,7 +50,8 @@ if (!process.env.E2E_DATABASE_URL && !process.env.TEST_DATABASE_URL && url === L
     await client.end();
   }
 }
-const env = serverEnv();
+const dev = flag("--dev");
+const env = serverEnv(dev ? "development" : "production");
 const sh = (cmd, cmdArgs) => {
   const r = spawnSync(cmd, cmdArgs, { cwd: APP_ROOT, env, stdio: "inherit" });
   if (r.status !== 0) {
@@ -59,9 +62,13 @@ const sh = (cmd, cmdArgs) => {
 sh("node", ["scripts/migrate.mjs"]);
 sh("node", ["scripts/seed-demo.mjs"]);
 
-// Start the app.
+// Start the app: a production build by default, the dev server with --dev.
+if (!dev) {
+  console.log("[e2e] building the app (production)...");
+  sh("node", ["scripts/with-app-env.mjs", "vite", "build"]);
+}
 const log = openSync(join(OUT, "server.log"), "w");
-const server = spawn("node", ["scripts/with-app-env.mjs", "vite", "dev", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], {
+const server = spawn("node", ["scripts/with-app-env.mjs", "vite", dev ? "dev" : "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], {
   cwd: APP_ROOT,
   env,
   stdio: ["ignore", log, log],

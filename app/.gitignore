@@ -8,3 +8,4 @@ handover_extract/
 
 # end-to-end suite output
 e2e/.out/
+.vercel/

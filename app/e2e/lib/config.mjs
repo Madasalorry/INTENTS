@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const APP_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const PORT = Number(process.env.E2E_PORT || 8081);
+export const PORT = Number(process.env.E2E_PORT || 8091);
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 /** Fixed pool of tester accounts. The app's allowlist matches exact emails, so they are listed up front. */
@@ -47,12 +47,12 @@ export function databaseUrl() {
 }
 
 /** Environment given to the app under test. Built from scratch: nothing inherited can point it at real data. */
-export function serverEnv() {
+export function serverEnv(mode = "production") {
   const path = `${join(APP_ROOT, "node_modules", ".bin")}:${process.env.PATH ?? ""}`;
   return {
     PATH: path,
     HOME: process.env.HOME ?? "/tmp",
-    NODE_ENV: "development",
+    NODE_ENV: mode,
     DATABASE_URL: databaseUrl(),
     DEMO_MODE: "true",
     DEMO_ALLOWED_EMAIL: ALLOWED_EMAILS.join(","),
