@@ -1,6 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { gateIdentityEnabled } from "./gate-identity.server";
-import { emailAllowed, parseAllowlist } from "./allowlist";
+import { emailAllowed, ownerAllowed } from "./allowlist";
 import { auth, authConfigured } from "./server";
 
 /**
@@ -135,16 +135,20 @@ export async function currentSessionId(bearerToken?: string): Promise<string | n
 
 /**
  * Demo Stage D2: owner-only pages (analytics dashboard and CSV). Stricter than
- * `requireUserId`: the caller must be on a non-empty `DEMO_ALLOWED_EMAIL` list,
- * even outside demo mode. Dev-user mode (auth off, no database) is allowed, as
- * there is only the one local user.
+ * `requireUserId`: the caller must be the owner, not just an allowed tester. The owner is
+ * `DEMO_OWNER_EMAIL`; if that is unset, the single email on `DEMO_ALLOWED_EMAIL` (see
+ * `ownerAllowed`). Several testers and no owner set means no one gets in. The caller must also
+ * pass the allowlist. Dev-user mode (auth off, no database) is allowed, as there is only the
+ * one local user.
  */
 export async function requireOwner(bearerToken?: string): Promise<string> {
   if (!authConfigured && !gateIdentityEnabled()) return requireUserId(bearerToken);
   const user = await getSessionUser(bearerToken);
   if (!user) throw new UnauthorizedError();
-  const list = parseAllowlist(process.env.DEMO_ALLOWED_EMAIL);
-  if (list.length === 0 || !emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, "true")) {
+  if (
+    !emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, "true") ||
+    !ownerAllowed(user.email, process.env.DEMO_OWNER_EMAIL, process.env.DEMO_ALLOWED_EMAIL)
+  ) {
     throw new ForbiddenError();
   }
   return user.id;

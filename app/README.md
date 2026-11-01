@@ -155,6 +155,7 @@ Open `http://localhost:8080/`.
   ```
 
   Then create your account at `/login`. Any other email is refused at sign-up and sign-in (403), and the server refuses any other session on every call. With `DEMO_MODE=true` and no `DEMO_ALLOWED_EMAIL`, no one can sign in. The Grok buttons show only when `GROK_AUTH_CLIENT_ID` and `GROK_AUTH_CLIENT_SECRET` are set. Keep the values in your shell or the host's settings, never in the repository.
+  The dashboard and CSV are for the owner only: `DEMO_OWNER_EMAIL` (several allowed testers need it; with one allowed email it defaults to that email).
 - **Deployed builds are unaffected:** `npm run build` doesn't use the dev script, and Vercel sets the sign-in flag itself.
 
 ### Device preview
