@@ -120,17 +120,25 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
  * de-duplication keys). Better Auth's session id when signed in; "dev" in
  * dev-user mode; null when signed out. Never the session token.
  */
+const sessionIdByRequest = new WeakMap<object, Promise<string | null>>();
+
 export async function currentSessionId(bearerToken?: string): Promise<string | null> {
   if (!authConfigured && !gateIdentityEnabled()) return "dev";
   const request = getRequest();
   if (!request) return null;
+  // Looked up once per request: a handler records several events, and each used to cost a
+  // session read. A request carries one session, so the answer cannot differ within it.
+  const key = request as object;
+  const cached = sessionIdByRequest.get(key);
+  if (cached && !bearerToken) return cached;
   let headers = request.headers;
   if (bearerToken) {
     headers = new Headers(request.headers);
     headers.set("Authorization", `Bearer ${bearerToken}`);
   }
-  const session = await auth.api.getSession({ headers });
-  return session?.session?.id ?? null;
+  const lookup = Promise.resolve(auth.api.getSession({ headers })).then((session) => session?.session?.id ?? null);
+  if (!bearerToken) sessionIdByRequest.set(key, lookup);
+  return lookup;
 }
 
 /**

@@ -13,7 +13,7 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   assertSameSiteRequest();
   const ownerId = await requireOwner();
   const sql = await getSql();
-  const events = await sql<DashboardEvent>`select name, user_id, created_at, props from events order by created_at`;
+  const events = await sql<DashboardEvent>`select name, user_id, created_at, props from events order by seq`;
   const total = await sql<{ n: number }>`
     select count(*)::int as n from profiles
     where user_id <> ${ownerId} and jsonb_array_length(coalesce(photos, '[]'::jsonb)) >= 1

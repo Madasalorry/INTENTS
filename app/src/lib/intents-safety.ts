@@ -17,12 +17,14 @@ export async function blockPair(query: Query, blockerId: string, blockedId: stri
      returning id, sender_id, recipient_id, level`,
     [blockerId, blockedId],
   );
-  await query(
+  // Only matches that were still open are ended now; `ended` lets the caller record that.
+  const ended = await query(
     `update matches set active = false
-     where (user_a_id = $1 and user_b_id = $2) or (user_a_id = $2 and user_b_id = $1)`,
+     where active and ((user_a_id = $1 and user_b_id = $2) or (user_a_id = $2 and user_b_id = $1))
+     returning id`,
     [blockerId, blockedId],
   );
-  return { ok: true as const, blocked: true, notified: false, refunded: false, closed };
+  return { ok: true as const, blocked: true, notified: false, refunded: false, closed, ended };
 }
 
 export const REPORT_REASONS = ["Spam", "Harassment", "Fake profile", "Other"] as const;
@@ -57,9 +59,10 @@ export async function fileReport(
 
 /** Removes them for the reporter only. No refund. No notice. Their account is not blocked. */
 export async function hideReported(query: Query, reporterId: string, reportedId: string) {
-  await query(
+  const dismissed = await query(
     `update interests set status = 'dismissed', updated_at = now()
-     where status = 'pending' and recipient_id = $1 and sender_id = $2`,
+     where status = 'pending' and recipient_id = $1 and sender_id = $2
+     returning id, sender_id, recipient_id, level`,
     [reporterId, reportedId],
   );
   await query(
@@ -72,5 +75,10 @@ export async function hideReported(query: Query, reporterId: string, reportedId:
     [reporterId, reportedId],
   );
   for (const match of openMatches) await unmatchPair(query, reporterId, String(match.id));
-  return { refunded: false as const, notified: false as const };
+  return {
+    refunded: false as const,
+    notified: false as const,
+    dismissed,
+    unmatched: openMatches.map((match) => String(match.id)),
+  };
 }

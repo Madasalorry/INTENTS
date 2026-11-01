@@ -90,8 +90,8 @@ test("OODA rates are not moved by test data", () => {
 test("CSV keeps every row and flags test data in a last column", () => {
   const lines = eventsCsv(mixed()).trim().split("\n");
   assert.equal(lines.length, 12);
-  assert.equal(lines[0], "id,created_at,name,user_id,subject_id,props,synthetic");
-  const flags = Object.fromEntries(lines.slice(1).map((line) => [line.split(",")[0], line.split(",").at(-1)]));
+  assert.equal(lines[0], "id,created_at,name,user_id,subject_id,props,synthetic,seq,session_id,account_type");
+  const flags = Object.fromEntries(lines.slice(1).map((line) => [line.split(",")[0], line.split(",").at(-4)]));
   assert.equal(flags["e-interest_sent-1"], "false");
   assert.equal(flags["e-interest_dismissed-2"], "false");
   assert.equal(flags["e-interest_opened-3"], "true");

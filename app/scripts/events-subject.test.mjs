@@ -77,7 +77,7 @@ test("the CSV has a subject_id column, filled for older rows too", () => {
     { id: "old", name: "interest_opened", user_id: "snd", subject_id: null, created_at: "2026-10-31T00:00:00Z", props: RECIPIENT_PROPS },
     { id: "new", name: "interest_sent", user_id: "snd", subject_id: "snd", created_at: "2026-10-31T00:00:01Z", props: {} },
   ]).split("\n");
-  assert.equal(csv[0], "id,created_at,name,user_id,subject_id,props,synthetic");
+  assert.equal(csv[0], "id,created_at,name,user_id,subject_id,props,synthetic,seq,session_id,account_type");
   assert.ok(csv[1].startsWith("old,2026-10-31T00:00:00Z,interest_opened,snd,rec,"));
   assert.ok(csv[2].startsWith("new,2026-10-31T00:00:01Z,interest_sent,snd,snd,"));
 });

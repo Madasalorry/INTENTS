@@ -36,29 +36,83 @@ export function subjectOfRow(row: {
   return row.subject_id ?? subjectOf(row.name, row.user_id, row.props ?? {});
 }
 
-export async function record(query: Query, name: string, props: Record<string, unknown>) {
+/**
+ * real | demo | sample, from a user id. Events use the person the event is about (`subject_id`):
+ * the acting user, or the recipient for recipient-side events. Null when the event has no user.
+ */
+export function accountTypeOf(userId: unknown): "real" | "demo" | "sample" | null {
+  if (typeof userId !== "string" || !userId) return null;
+  if (userId.startsWith("demo-")) return "demo";
+  if (userId.startsWith("sample-")) return "sample";
+  return "real";
+}
+
+/** Short build id, so an event can be tied to the release that wrote it. */
+const RELEASE = typeof process !== "undefined" ? process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) : undefined;
+
+async function insertEvent(query: Query, name: string, props: Record<string, unknown>, dedupeKey: string | null) {
   const userId = props.user_id ?? props.sender_id ?? props.recipient_id ?? props.blocker_id ?? props.reporter_id ?? null;
   const variant = props.variant == null ? null : String(props.variant);
-  await query(`insert into events (id, name, user_id, subject_id, props, variant) values ($1, $2, $3, $4, $5::jsonb, $6)`, [
-    `evt-${crypto.randomUUID()}`,
-    name,
-    userId,
-    subjectOf(name, userId, props),
-    JSON.stringify({ ...props, timestamp: new Date().toISOString() }),
-    variant,
-  ]);
+  const sessionId = typeof props.session_id === "string" && props.session_id ? props.session_id : null;
+  const stored = { ...props, ...(RELEASE ? { release: RELEASE } : {}), timestamp: new Date().toISOString() };
+  return query(
+    `insert into events (id, name, user_id, subject_id, props, variant, session_id, account_type, dedupe_key)
+     values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9)
+     on conflict (name, dedupe_key) where dedupe_key is not null do nothing
+     returning id`,
+    [
+      `evt-${crypto.randomUUID()}`,
+      name,
+      userId,
+      subjectOf(name, userId, props),
+      JSON.stringify(stored),
+      variant,
+      sessionId,
+      accountTypeOf(subjectOf(name, userId, props)),
+      dedupeKey,
+    ],
+  );
+}
+
+export async function record(query: Query, name: string, props: Record<string, unknown>) {
+  await insertEvent(query, name, props, null);
 }
 
 /**
  * Demo Stage D: record an event once per `dedupeKey` (e.g. session + profile),
  * so a page refresh doesn't double-count views and displays. The key is kept in
- * props. Events stay append-only: a duplicate is simply not inserted.
+ * the `dedupe_key` column (unique per event name), so two requests at the same
+ * moment cannot both insert it. Events stay append-only: a duplicate is simply
+ * not inserted. Returns true when this call wrote the event.
  */
 export async function recordOnce(query: Query, name: string, dedupeKey: string, props: Record<string, unknown>) {
-  const seen = await query(`select 1 from events where name = $1 and props->>'dedupe_key' = $2 limit 1`, [name, dedupeKey]);
-  if (seen.length > 0) return false;
-  await record(query, name, { ...props, dedupe_key: dedupeKey });
-  return true;
+  const rows = await insertEvent(query, name, { ...props, dedupe_key: dedupeKey }, dedupeKey);
+  return rows.length > 0;
+}
+
+/**
+ * Best-effort recording for events outside a transaction: analytics must never break the action
+ * the person took. A failure is logged and returns false. Events that must agree with a token
+ * change (spend, grant, refund) are recorded inside that transaction with `record` instead.
+ */
+export async function track(query: Query, name: string, props: Record<string, unknown>): Promise<boolean> {
+  try {
+    await record(query, name, props);
+    return true;
+  } catch (error) {
+    console.error(`[events] could not record ${name}:`, error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
+/** Best-effort `recordOnce`. Returns true only when this call wrote the event. */
+export async function trackOnce(query: Query, name: string, dedupeKey: string, props: Record<string, unknown>): Promise<boolean> {
+  try {
+    return await recordOnce(query, name, dedupeKey, props);
+  } catch (error) {
+    console.error(`[events] could not record ${name}:`, error instanceof Error ? error.message : error);
+    return false;
+  }
 }
 
 export const MAX_LIST_POSITION = 1000;

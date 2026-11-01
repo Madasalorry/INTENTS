@@ -15,8 +15,8 @@ export const Route = createFileRoute("/admin/analytics.csv")({
         const { getSql } = await import("@/lib/db");
         const { eventsCsv } = await import("@/lib/intents-dashboard");
         const sql = await getSql();
-        const rows = await sql<{ id: string; name: string; user_id: string | null; subject_id: string | null; created_at: string; props: Record<string, unknown> }>`
-          select id, name, user_id, subject_id, created_at, props from events order by created_at
+        const rows = await sql<{ id: string; name: string; user_id: string | null; subject_id: string | null; seq: number | null; session_id: string | null; account_type: string | null; created_at: string; props: Record<string, unknown> }>`
+          select id, name, user_id, subject_id, seq, session_id, account_type, created_at, props from events order by seq
         `;
         return new Response(eventsCsv(rows), {
           headers: {

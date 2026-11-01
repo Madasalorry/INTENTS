@@ -40,6 +40,22 @@ Migrations have no down scripts, and `scripts/migrate.mjs` only applies new file
 Demo profiles (C2) are data, not a migration: remove them with `npm run seed:demo -- --reset`.
 
 ```sql
+-- undo 0020 (event measurement columns and indexes). Drop the code that writes them first
+-- (record/recordOnce insert session_id, account_type, dedupe_key); the columns hold only
+-- measurement data, so nothing else depends on them.
+begin;
+drop index if exists events_session;
+drop index if exists events_user;
+drop index if exists events_name_created;
+drop index if exists events_name_dedupe_key;
+drop index if exists events_seq_key;
+alter table events drop column if exists dedupe_key;
+alter table events drop column if exists account_type;
+alter table events drop column if exists session_id;
+alter table events drop column if exists seq;
+delete from _migrations where name = '0020_events_measurement.sql';
+commit;
+
 -- undo 0019 (coordinates and last_active_at; distance and activity go back to distance_km and updated_at)
 begin;
 alter table profiles drop constraint if exists profiles_coordinates_check;

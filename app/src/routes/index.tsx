@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ChangeEvent } from "react";
+import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
@@ -106,6 +107,14 @@ function App() {
     });
   }, []);
 
+  // Measurement: the device class once per session, and each screen the person opens.
+  useEffect(() => {
+    if (ready !== null && !forbidden) trackEvent("session_context", currentDeviceClass());
+  }, [ready, forbidden]);
+  useEffect(() => {
+    if (ready) trackEvent("screen_viewed", { screen: tab });
+  }, [tab, ready]);
+
   if (forbidden) {
     return (
       <main className="mx-auto max-w-md px-6 py-16">
@@ -133,7 +142,10 @@ function App() {
         setNotes((current) => current.filter((note) => note.id !== id));
       }}
       tab={tab}
-      onTab={setTab}
+      onTab={(next) => {
+        setExit("tab");
+        setTab(next);
+      }}
       userSlot={<UserButton />}
     >
       {tab === "discover" && <Discover balance={balance} onSpent={refreshMe} onMatched={() => setTab("chat")} />}
@@ -145,6 +157,9 @@ function App() {
 }
 
 function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
+  useEffect(() => {
+    trackEvent("screen_viewed", { screen: "onboarding" });
+  }, []);
   const [form, setForm] = useState<OnboardingForm>({
     displayName: "",
     age: 29,
@@ -227,6 +242,24 @@ function OtherProfile({
     getPerson({ data: { userId, position, list } }).then(setView);
   }, [userId, position, list]);
 
+  // Measurement: how long the profile was on screen and what ended the view. Closing or
+  // refreshing the tab cannot be timed; only leaving inside the app is.
+  const shown = Boolean(view && view.ok);
+  useEffect(() => {
+    if (!shown) return;
+    const dwell = startDwell();
+    return () => {
+      trackEvent("profile_exit", {
+        profile_id: userId,
+        dwell_ms: dwell.stop(),
+        exit: takeExit(),
+        ...(position ? { position } : {}),
+        ...(list ? { list } : {}),
+        ...(interestId ? { interest_id: interestId } : {}),
+      });
+    };
+  }, [shown, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!view) return <p className="text-muted">{t("loadingProfile")}</p>;
   if (!view.ok) return <p className="text-muted">{t("profileUnavailable")}</p>;
   const person = view.person;
@@ -234,9 +267,9 @@ function OtherProfile({
 
   async function choose(level: "standard" | "high" | "strong") {
     // Wait for it (its failure is ignored) so the balance it records is read before the spend.
-    if (!interestId) await noteChoiceOpened({ data: { profileId: userId } }).catch(() => undefined);
+    if (!interestId) await noteChoiceOpened({ data: { profileId: userId, position, list } }).catch(() => undefined);
     const result = interestId
-      ? await reciprocate({ data: { interestId, level } })
+      ? await reciprocate({ data: { interestId, level, position } })
       : await sendInterest({ data: { recipientId: userId, level, position, list } });
     if (!result.ok) {
       setNote(
@@ -248,6 +281,7 @@ function OtherProfile({
       );
       return;
     }
+    setExit(interestId ? "reciprocate" : "interest");
     if (interestId) onMatched();
     else {
       setNote(t("interestSentNote"));
@@ -277,12 +311,20 @@ function OtherProfile({
       interestSent={Boolean(view.interest_sent)}
       balance={balance}
       note={note}
-      onBack={onBack}
+      onBack={
+        onBack
+          ? () => {
+              setExit("back");
+              onBack();
+            }
+          : undefined
+      }
       onChoose={choose}
       onOpenChat={onMatched}
       onPass={async () => {
-        if (interestId) await dismissInterest({ data: { interestId } });
-        else await passPerson({ data: { userId } });
+        if (interestId) await dismissInterest({ data: { interestId, position, list } });
+        else await passPerson({ data: { userId, position, list } });
+        setExit(interestId ? "dismiss" : "pass");
         onLeft();
       }}
     />
@@ -459,8 +501,14 @@ function Discover({
         <BrowseNav
           index={index}
           total={items.length}
-          onPrevious={() => setPosition(index - 1)}
-          onNext={() => setPosition(index + 1)}
+          onPrevious={() => {
+            setExit("previous");
+            setPosition(index - 1);
+          }}
+          onNext={() => {
+            setExit("next");
+            setPosition(index + 1);
+          }}
         />
       )}
     </div>
@@ -480,19 +528,10 @@ function Inbox({
   const [reporting, setReporting] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const opened = useState(() => new Set<string>())[0];
 
   useEffect(() => {
     listInbox().then((result) => setItems(result.items));
   }, []);
-
-  useEffect(() => {
-    for (const item of items) {
-      if (opened.has(item.interest_id)) continue;
-      opened.add(item.interest_id);
-      noteInterestOpened({ data: { interestId: item.interest_id } });
-    }
-  }, [items, opened]);
 
   if (!items.length) return <p className="text-muted">{t("inboxEmpty")}</p>;
   const open = items.find((item) => item.sender.profile_id === openId);
@@ -515,8 +554,8 @@ function Inbox({
     );
   }
 
-  async function reply(interestId: string, level: "standard" | "high" | "strong") {
-    const result = await reciprocate({ data: { interestId, level } });
+  async function reply(interestId: string, level: "standard" | "high" | "strong", position: number) {
+    const result = await reciprocate({ data: { interestId, level, position } });
     if (!result.ok) {
       setNote(result.error === "daily_spend_cap" || result.error === "insufficient_balance" ? t("notEnoughToday") : t("didNotSend"));
       return;
@@ -528,16 +567,20 @@ function Inbox({
 
   return (
     <div className="space-y-4">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <InboxCard
           key={item.interest_id}
           item={item}
           note={note}
           reporting={reporting === item.interest_id}
-          onOpenProfile={() => setOpenId(item.sender.profile_id)}
-          onReply={(level) => reply(item.interest_id, level)}
+          onOpenProfile={() => {
+            // The recipient opened the sender's profile (the card lists it; opening is a choice).
+            noteInterestOpened({ data: { interestId: item.interest_id } });
+            setOpenId(item.sender.profile_id);
+          }}
+          onReply={(level) => reply(item.interest_id, level, index + 1)}
           onDismiss={async () => {
-            const result = await dismissInterest({ data: { interestId: item.interest_id } });
+            const result = await dismissInterest({ data: { interestId: item.interest_id, position: index + 1, list: "inbox" } });
             if (result.ok) drop(item.interest_id);
           }}
           onBlock={async () => {

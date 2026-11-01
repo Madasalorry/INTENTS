@@ -1,6 +1,6 @@
 /** Locked token rules. No product numbers live anywhere else. */
 
-import { isSyntheticInterestId, record } from "./intents-events.ts";
+import { isSyntheticInterestId, record, track } from "./intents-events.ts";
 
 export const LEVEL_COST = { standard: 1, high: 3, strong: 5 } as const;
 export const LEVEL_BADGE = {
@@ -138,6 +138,10 @@ export async function allocateInterest(
     /** D6: where in the list the profile was, and which list. Recorded on interest_sent. */
     position?: number;
     list?: "discover" | "inbox";
+    /** The caller's session id, recorded on the events. */
+    sessionId?: string;
+    /** Measurement context for the candidate (intents-context.ts). Recorded on interest_sent only. */
+    context?: Record<string, unknown>;
   } = {},
 ): Promise<AllocateResult> {
   if (!isLevel(levelRaw)) return { ok: false, code: 400, error: "unknown_level" };
@@ -153,12 +157,40 @@ export async function allocateInterest(
   if (!ids.has(senderId)) return { ok: false, code: 404, error: "sender_not_found" };
   if (!ids.has(recipientId)) return { ok: false, code: 400, error: "invalid_recipient" };
 
+  // The UTC daily reset first, so every figure below (and on a refused attempt) is today's.
+  await rollDay(sql.query.bind(sql), senderId, now);
+
+  const reply = options.replyTo ? { reciprocal: true, original_interest_id: options.replyTo } : {};
+  const session = options.sessionId ? { session_id: options.sessionId } : {};
+  const where = {
+    ...(options.position ? { position: options.position } : {}),
+    ...(options.list ? { list: options.list } : {}),
+  };
+
+  // A refused attempt leaves a record of why (measurement spec, 2.3). Best effort: it never
+  // changes the answer. Inside the spend transaction the same record is written with `record`.
+  const refusal = (error: string, account?: Row) => ({
+    user_id: senderId,
+    profile_id: recipientId,
+    level: levelRaw,
+    reason: error,
+    ...(account ? { balance: Number(account.balance), daily_spend: Number(account.daily_spend) } : {}),
+    ...where,
+    ...reply,
+    ...session,
+  });
+  const refuse = async (code: number, error: string) => {
+    const account = (await sql.query(`select balance, daily_spend from token_accounts where user_id = $1`, [senderId]))[0];
+    await track(sql.query.bind(sql), "interest_rejected", refusal(error, account));
+    return { ok: false as const, code, error };
+  };
+
   const pending = await sql.query(
     `select id from interests
      where sender_id = $1 and recipient_id = $2 and status = 'pending'`,
     [senderId, recipientId],
   );
-  if (pending.length > 0) return { ok: false, code: 409, error: "active_interest_exists" };
+  if (pending.length > 0) return refuse(409, "active_interest_exists");
 
   // DISC-01, D1: someone who already sent you an interest is answered with "express interest back"
   // (docs/13, state Incoming), not with a second interest the other way. That would leave two
@@ -169,7 +201,7 @@ export async function allocateInterest(
        where sender_id = $2 and recipient_id = $1 and status = 'pending'`,
       [senderId, recipientId],
     );
-    if (incoming.length > 0) return { ok: false, code: 409, error: "incoming_interest_exists" };
+    if (incoming.length > 0) return refuse(409, "incoming_interest_exists");
   }
 
   // One match per pair, ever (migration 0013). A matched pair has no pending
@@ -181,17 +213,14 @@ export async function allocateInterest(
     [senderId, recipientId],
   );
   if (matched.some((row) => row.active === false)) {
-    return { ok: false, code: 409, error: "unmatched_pair" };
+    return refuse(409, "unmatched_pair");
   }
-  if (matched.length > 0) return { ok: false, code: 409, error: "already_matched" };
+  if (matched.length > 0) return refuse(409, "already_matched");
 
   const today = dayKey(now);
   const cost = LEVEL_COST[levelRaw];
 
-  await rollDay(sql.query.bind(sql), senderId, now);
-
   const id = `int-${crypto.randomUUID()}`;
-  const reply = options.replyTo ? { reciprocal: true, original_interest_id: options.replyTo } : {};
   const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
   try {
@@ -223,9 +252,12 @@ export async function allocateInterest(
             user_id: senderId,
             balance,
             daily_spend: dailySpend,
+            ...session,
           });
+          await record(tx.query.bind(tx), "interest_rejected", refusal("daily_spend_cap", account));
           return { ok: false as const, code: 429, error: "daily_spend_cap" };
         }
+        await record(tx.query.bind(tx), "interest_rejected", refusal("insufficient_balance", account));
         return { ok: false as const, code: 402, error: "insufficient_balance" };
       }
 
@@ -247,6 +279,7 @@ export async function allocateInterest(
         daily_spend_before: dailySpendAfter - cost,
         daily_spend_after: dailySpendAfter,
         ...reply,
+        ...session,
       });
       await record(tx.query.bind(tx), "interest_sent", {
         user_id: senderId,
@@ -254,9 +287,10 @@ export async function allocateInterest(
         profile_id: recipientId,
         level: levelRaw,
         cost,
-        ...(options.position ? { position: options.position } : {}),
-        ...(options.list ? { list: options.list } : {}),
+        ...where,
+        ...(options.context ?? {}),
         ...reply,
+        ...session,
       });
       await record(tx.query.bind(tx), "interest_received", {
         recipient_id: recipientId,
@@ -265,6 +299,7 @@ export async function allocateInterest(
         level: levelRaw,
         badge_shown: LEVEL_BADGE[levelRaw],
         ...reply,
+        ...session,
       });
       return {
         ok: true as const,
@@ -287,7 +322,7 @@ export async function allocateInterest(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("interests_one_pending") || message.includes("unique")) {
-      return { ok: false, code: 409, error: "active_interest_exists" };
+      return refuse(409, "active_interest_exists");
     }
     throw error;
   }

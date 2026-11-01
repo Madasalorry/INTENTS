@@ -55,7 +55,7 @@ test("CSV has one line per event, quotes JSON, and blocks spreadsheet formulas",
   ];
   const lines = eventsCsv(rows).trim().split("\n");
   assert.equal(lines.length, 3);
-  assert.equal(lines[0], "id,created_at,name,user_id,subject_id,props,synthetic");
-  assert.equal(lines[1], `e1,${at(0)},sign_in,u1,u1,"{""method"":""sign_in""}",false`);
+  assert.equal(lines[0], "id,created_at,name,user_id,subject_id,props,synthetic,seq,session_id,account_type");
+  assert.equal(lines[1], `e1,${at(0)},sign_in,u1,u1,"{""method"":""sign_in""}",false,,,real`);
   assert.ok(lines[2].includes(",'=cmd,"));
 });

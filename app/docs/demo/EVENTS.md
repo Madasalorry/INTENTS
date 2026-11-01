@@ -38,3 +38,40 @@ New events added for the owner-only demo (approved in `STAGE_B_PLAN.md` on branc
 
 - **`tokens_granted`** is written by `rollDay` (`intents-allocate.ts`), the hard UTC daily reset: on a new UTC day the balance becomes 10 (refund surplus above 10 is kept) and `daily_spend` returns to 0. It now runs whenever the app reads the balance (`getMe`) or records the choice (`noteChoiceOpened`), as well as before a spend, so the balance shown is the balance that can be spent. One conditional `UPDATE`: concurrent calls grant once, and only the call that changed the day writes the event. Before this, it was written only when someone sent an interest on a new day, so days with no spend had no grant and the screen could show yesterday's balance until the first send. Events before this change have that gap.
 - **`interest_choice_opened`** records `balance` and `daily_spend_remaining` for today (after the reset) and is read before the spend: the app waits for it before sending.
+
+## Measurement events (testing phase, migration 0020)
+
+Built from the approved `MEASUREMENT_SPEC.md`. No product rule, score, order or cost changed.
+
+**Columns on every event (migration 0020):** `seq` (exact order: events written in one transaction share a `created_at`, so order by `seq`), `session_id`, `account_type` (`real` / `demo` / `sample`, of the person the event is about: `subject_id`, so the recipient for recipient-side events), `dedupe_key` (unique per event name: "once" events are now one atomic insert). `seq` has gaps (a skipped duplicate still uses a number), but never goes backwards. Old rows have `seq` only; derive the rest (`account_type` from the user id, `session_id` from `props`). Props also carry `release` (short build id) when deployed.
+
+**Displayed, selected, completed.** The levels are always on the profile card and one tap sends. *Displayed* = `profiles_displayed` (list) and `profile_viewed`; *selected* = `interest_choice_opened` (the tap, awaited before the send so its balance is the pre-spend one); *completed* = `tokens_spent` + `interest_sent` (accepted) or `interest_rejected` (refused).
+
+**Context (bands only, owner analytics, never shown to users).** Added to `interest_choice_opened`, `interest_sent`, `profile_passed`, `interest_dismissed`, `interest_opened`, and to each item of the two list events: `viewer_intent`, `candidate_intent`, `intent_relation` (`same` / `one_step` / `two_steps` / `not_sure` / `far`), `candidate_age_band` (18-24, 25-29, 30-34, 35-44, 45+), `distance_band` (<5, 5-15, 15-30, 30-60, 60+ km), `activity_band` (1d, 3d, 7d, older), `compat_band` (**high ≥65, mid 45–64, low <45**; the score itself is never stored), `candidate_gender`, `has_bio`, `prompt_count`, `interest_count`, `photo_count`, `casual_style`, `profile_version` (when the candidate last edited the profile; demo ids such as `demo-3` are re-used). Code: `src/lib/intents-context.ts`.
+
+| Event | When | Props (besides the context above) |
+|---|---|---|
+| `profiles_displayed` (extended) | A Discover list is shown (once per session per list) | `count`, `viewer_intent`, `items` = `[{ id, position, ...context }]` in list order, capped at 100 |
+| `inbox_displayed` | The Inbox list is shown (once per session per list) | `count`, `items` = `[{ interest_id, position, badge, sender_id, synthetic?, ...context }]` |
+| `profile_passed` | "Not for me" on a Discover profile | `user_id`, `profile_id`, `position`, `list` |
+| `profile_exit` (client) | A profile view ends inside the app | `profile_id`, `dwell_ms` (visible time, max 30 min), `exit` (`interest` / `reciprocate` / `pass` / `dismiss` / `next` / `previous` / `back` / `tab` / `other`), `position`, `list`, `interest_id`. **`next` / `previous` is a skip.** Closing or refreshing the tab is not captured |
+| `interest_rejected` | A send was refused | `user_id`, `profile_id`, `level`, `reason` (`active_interest_exists`, `incoming_interest_exists`, `already_matched`, `unmatched_pair`, `insufficient_balance`, `daily_spend_cap`), `balance`, `daily_spend`, `position`, `list`, `reciprocal?`. `daily_spend_limit_reached` is still written for the cap |
+| `interest_closed` | A pending interest was closed with no other event | `interest_id`, `sender_id`, `recipient_id`, `level`, `reason` (`block` when the blocker had sent it, `report`) |
+| `unmatch` (extended) | An unmatch, or a match ended by block / report | now also `reason` (`unmatch` / `block` / `report`) |
+| `discover_empty` / `inbox_empty` | An empty list is shown (once per session) | `reason` (`no_photo` / `filtered`) for Discover |
+| `onboarding_failed` | The profile form was refused | `error` |
+| `profile_photos_saved` / `profile_photos_failed` | Photos saved / refused | `count` / `error` |
+| `screen_viewed` (client) | A screen opens | `screen` (`onboarding` / `discover` / `inbox` / `chat` / `you`) |
+| `session_context` (client) | App loads (once per session) | `device` (mobile / tablet / desktop), `viewport` (narrow / medium / wide) |
+| `client_error` (client) | The error screen is shown | `category` only (`network` / `unauthorized` / `forbidden` / `render` / `other`), never the message |
+| `sign_out` (client) | Sign out pressed | none |
+
+**Changed meaning: `interest_opened`.** Before 0020 it was written for every interest when the Inbox loaded, so it meant "listed". It now means what `09_EVENT_ANALYTICS_SCHEMA` says: the recipient **opened the sender's profile** from the Inbox (once per interest). "Seen in the Inbox" is `inbox_displayed`. Rates from older `interest_opened` rows are therefore not comparable.
+
+**Changed: `search_criteria_changed`** now also has `changes`: `{ field: [old, new] }` for age range, distance, intent, deal-breaker and show-me (numbers and fixed choices only).
+
+**Client events** (`profile_exit`, `screen_viewed`, `session_context`, `client_error`, `sign_out`) go through one signed-in server function, `trackClient`, which accepts only these names with exactly these fields (`src/lib/intents-track.ts`; free text and unknown fields are refused), at most 600 per session per hour. First party only: no third-party tracker.
+
+**Best effort.** Events written outside a transaction go through `track()`: a failure is logged and never undoes or blocks what the person did, so such an event can be lost. Events that must agree with a token change (`tokens_spent`, `interest_sent`, `interest_received`, the rejections at the cap, `tokens_granted`, refunds) are written inside that change.
+
+**Known limits.** Dwell is only captured when the person leaves inside the app. In development, React's double-mount can add a very short extra exit. Events before 0020 do not have the new fields and are not rewritten. `profile_viewed` is unchanged (once per session per profile); its context is on the list event, and repeat views show up as repeat `profile_exit` events.
