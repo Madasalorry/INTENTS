@@ -25,6 +25,9 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 - Block, report and flag never notify the other person.
 - Never show compatibility scores. No paid packs, revoke-to-upgrade, or stake-gated photos or bios.
 
+## Don't optimise on the first analytics
+Early beta analytics are a small, noisy sample. Collect and report them, but never change scoring, costs, Discover or Inbox order, copy or any other rule because of them. Revisit after 2–4 weeks of beta data (see DISC-01, D4 and D5 below). Any change to a locked rule needs an explicit product decision.
+
 ## Pinned (ask before the next significant PR)
 - **"DTF" in casual copy (decided 2026-10-30, F-07).** The owner keeps "DTF – For one night only" as casual choice 6 (Google Doc v1.1_SandC, section 1). It conflicts with the casual draft's banned-words list. Before a **public** launch, review it with the rest of the casual wording (F-08).
 
