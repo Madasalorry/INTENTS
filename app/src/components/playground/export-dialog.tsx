@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useRef, useState, type ChangeEvent } from "react";
 import { exportAll, parseImport } from "@/lib/playground/export";
-import { defaultDesignName, slugifyName } from "@/lib/playground/github-save";
+import { slugifyName } from "@/lib/playground/github-save";
 import { snapshot, usePlayground } from "@/lib/playground/store";
 
 const button =
@@ -50,9 +50,9 @@ function download(filename: string, mime: string, text: string) {
 
 type SaveNote = { ok: boolean; text: string; url?: string };
 
-/** Owner-only: opens a pull request that adds this design as a JSON file. Never touches main. */
+/** Owner-only: opens a pull request that adds this design as JSON and CSS files. Never touches main. */
 function GithubSave() {
-  const [name, setName] = useState(() => defaultDesignName(new Date()));
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SaveNote | null>(null);
   const slug = slugifyName(name);
@@ -86,7 +86,7 @@ function GithubSave() {
   return (
     <div className="grid gap-2">
       <p className="text-sm text-muted">
-        Owner only. This opens a pull request that adds the design as a JSON file in{" "}
+        Owner only. This opens a pull request that adds the design as a JSON file and a CSS file in{" "}
         <code>app/docs/playground/designs/</code>. It does not change the live app, and nothing goes
         to <code>main</code> until you merge it.
       </p>
@@ -99,6 +99,7 @@ function GithubSave() {
             setResult(null);
           }}
           maxLength={60}
+          placeholder="For example: midnight-2026-11-01"
           spellCheck={false}
           className="min-h-11 w-full rounded-xl border border-line bg-bg px-3 text-sm"
         />
@@ -106,10 +107,10 @@ function GithubSave() {
       <p className="text-xs text-muted">
         {slug ? (
           <>
-            File: <code>{slug}.json</code>
+            Files: <code>{slug}.json</code> and <code>{slug}.css</code>
           </>
         ) : (
-          "Use at least two letters or numbers."
+          "Name this design (at least two letters or numbers) to save it."
         )}
       </p>
       <div className="flex flex-wrap items-center gap-2">

@@ -83,16 +83,29 @@ export const Route = createFileRoute("/api/playground/save")({
         }
 
         // The same check the Import tab uses: schema, unknown or unsafe tokens dropped.
-        const { parseImport } = await import("@/lib/playground/export");
+        const { parseImport, exportRootCss, exportThemeCss } =
+          await import("@/lib/playground/export");
         const parsed = parseImport(JSON.stringify(design ?? null));
         if (!parsed.ok) return json({ error: "invalid_design", message: parsed.message }, 400);
 
-        const result = await saveDesignPr(fetch, config, slug, parsed.state);
+        const result = await saveDesignPr(
+          fetch,
+          config,
+          slug,
+          parsed.state,
+          `/* Playground design "${slug}". Same values as the JSON file. */\n\n${exportThemeCss(parsed.state)}\n${exportRootCss(parsed.state)}`,
+        );
         if (!result.ok) {
           return json({ error: result.error, message: result.message }, result.status);
         }
         return json(
-          { ok: true, pr_url: result.prUrl, branch: result.branch, path: result.path },
+          {
+            ok: true,
+            pr_url: result.prUrl,
+            branch: result.branch,
+            path: result.path,
+            css_path: result.cssPath,
+          },
           201,
         );
       },

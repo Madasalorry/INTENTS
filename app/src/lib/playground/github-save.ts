@@ -58,6 +58,10 @@ export function designPath(slug: string): string {
   return `${DESIGN_DIR}/${slug}.json`;
 }
 
+export function cssPath(slug: string): string {
+  return `${DESIGN_DIR}/${slug}.css`;
+}
+
 /** The file text: pretty JSON with a trailing newline, like the saved designs already in the repo. */
 export function designFileText(design: unknown): string {
   return `${JSON.stringify(design, null, 2)}\n`;
@@ -75,17 +79,17 @@ export function prTitle(slug: string): string {
 
 export function prBody(slug: string): string {
   return [
-    `Adds the saved playground design \`${slug}\` as \`${designPath(slug)}\`.`,
+    `Adds the saved playground design \`${slug}\`: \`${designPath(slug)}\` (the full design, importable in the playground) and \`${cssPath(slug)}\` (the \`@theme\` and \`:root\` CSS).`,
     "",
     'Sent from the playground\'s "Save to GitHub" button (owner only).',
     "",
-    "- This only adds a JSON file. It does **not** change the live app.",
+    "- This only adds a JSON file and a CSS file. It does **not** change the live app.",
     "- To use it in the live app, the owner decides separately: import the file in the playground, or apply it to `styles.css`, `tokens.ts`, `live-design.ts` and `modules.ts` (see `docs/playground/CONTRACT.md`).",
   ].join("\n");
 }
 
 export type SaveResult =
-  | { ok: true; prUrl: string; branch: string; path: string }
+  | { ok: true; prUrl: string; branch: string; path: string; cssPath: string }
   | { ok: false; status: number; error: string; message: string };
 
 type FetchLike = (
@@ -101,7 +105,7 @@ const fail = (status: number, error: string, message: string): SaveResult => ({
 });
 
 /**
- * Create the branch, commit the file, open the PR. `fetchFn` is `fetch` in the route and a
+ * Create the branch, commit the JSON and CSS files, open the PR. `fetchFn` is `fetch` in the route and a
  * fake in tests. Every GitHub failure becomes a plain message; the token never appears in one.
  */
 export async function saveDesignPr(
@@ -109,6 +113,7 @@ export async function saveDesignPr(
   config: GithubConfig,
   slug: string,
   design: unknown,
+  css: string,
   now: Date = new Date(),
 ): Promise<SaveResult> {
   const api = (path: string) => `https://api.github.com/repos/${config.repo}${path}`;
@@ -142,19 +147,25 @@ export async function saveDesignPr(
         )
       : fail(502, "github_error", `GitHub returned an error (${status}). Try again in a minute.`);
 
-  const path = designPath(slug);
+  const files = [
+    { path: designPath(slug), text: designFileText(design) },
+    { path: cssPath(slug), text: css.endsWith("\n") ? css : `${css}\n` },
+  ];
+  const path = files[0].path;
   const baseRef = encodeURIComponent(config.base);
 
   try {
-    // 1. Never overwrite a design that is already on the base branch.
-    const existing = await call("GET", `/contents/${path}?ref=${baseRef}`);
-    if (existing.status === 200)
-      return fail(
-        409,
-        "name_taken",
-        `A design called "${slug}" is already saved. Choose another name.`,
-      );
-    if (existing.status !== 404) return denied(existing.status);
+    // 1. Never overwrite a file that is already on the base branch.
+    for (const file of files) {
+      const existing = await call("GET", `/contents/${file.path}?ref=${baseRef}`);
+      if (existing.status === 200)
+        return fail(
+          409,
+          "name_taken",
+          `A design called "${slug}" is already saved. Choose another name.`,
+        );
+      if (existing.status !== 404) return denied(existing.status);
+    }
 
     // 2. The base branch tip.
     const ref = await call("GET", `/git/ref/heads/${baseRef}`);
@@ -166,16 +177,17 @@ export async function saveDesignPr(
     const created = await call("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha });
     if (!created.ok) return denied(created.status);
 
-    // 4. The file, committed to that branch only.
-    const text = designFileText(design);
-    const put = await call("PUT", `/contents/${path}`, {
-      message: `Playground design: ${slug}`,
-      content: Buffer.from(text, "utf8").toString("base64"),
-      branch,
-    });
-    if (!put.ok) {
-      await call("DELETE", `/git/refs/heads/${branch}`).catch(() => undefined);
-      return denied(put.status);
+    // 4. The files, committed to that branch only (one commit each).
+    for (const file of files) {
+      const put = await call("PUT", `/contents/${file.path}`, {
+        message: `Playground design: ${slug} (${file.path.split(".").pop()})`,
+        content: Buffer.from(file.text, "utf8").toString("base64"),
+        branch,
+      });
+      if (!put.ok) {
+        await call("DELETE", `/git/refs/heads/${branch}`).catch(() => undefined);
+        return denied(put.status);
+      }
     }
 
     // 5. The pull request.
@@ -193,7 +205,7 @@ export async function saveDesignPr(
         `The design was saved on branch ${branch} but the pull request could not be opened. Open one from that branch on GitHub.`,
       );
     }
-    return { ok: true, prUrl: url, branch, path };
+    return { ok: true, prUrl: url, branch, path, cssPath: cssPath(slug) };
   } catch {
     return fail(502, "network", "Could not reach GitHub. Try again in a minute.");
   }

@@ -5,7 +5,7 @@ Run by the dev server already on http://127.0.0.1:8080 (HMR). Do not start anoth
 
 ## Decisions (final)
 - Changes apply to the playground only, saved in localStorage, with export (`:root` CSS, `@theme`, JSON). Nothing touches the live app until the owner adopts a design on purpose: the owner's 2026-10-31 "midnight" design is now the live design (see `src/lib/live-design.ts`), and the playground's defaults are that design.
-- `/playground` is open to anyone with the link (mock data only, no sign-in, no DB, no server functions). The one exception is the owner-only "Save to GitHub" tab: it calls `/api/playground/save`, which is checked on the server (`requireOwner`) and only opens a pull request that adds a JSON file. It never commits to `main` and never changes the live app.
+- `/playground` is open to anyone with the link (mock data only, no sign-in, no DB, no server functions). The one exception is the owner-only "Save to GitHub" tab: it calls `/api/playground/save`, which is checked on the server (`requireOwner`) and only opens a pull request that adds a JSON file and a CSS file. It never commits to `main` and never changes the live app.
 - "INTENT badge" = the "Looking for" label (module `intent`). "Interest badge" = the received interest level pill (module `interestBadge`, shown on Inbox, Open profile).
 - Icon sets: Lucide (`lucide-react`, already installed), Emoji, Text glyphs. No new dependencies.
 - UX policy: **warn only**. Never block or silently change anything. Each finding may offer a one-click fix.

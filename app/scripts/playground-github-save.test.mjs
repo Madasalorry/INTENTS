@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   branchName,
+  cssPath,
   defaultDesignName,
   designFileText,
   designPath,
@@ -13,6 +14,7 @@ import {
 } from "../src/lib/playground/github-save.ts";
 
 const CONFIG = { token: "ghp_SECRET_TOKEN_VALUE", repo: "me/intents", base: "main" };
+const CSS = "@theme {\n}\n";
 const NOW = new Date("2026-11-01T14:25:30Z");
 
 test("slugifyName makes safe file names or null", () => {
@@ -30,6 +32,7 @@ test("slugifyName makes safe file names or null", () => {
 test("default name, path and branch", () => {
   assert.equal(defaultDesignName(NOW), "design-2026-11-01");
   assert.equal(designPath("midnight"), "app/docs/playground/designs/midnight.json");
+  assert.equal(cssPath("midnight"), "app/docs/playground/designs/midnight.css");
   assert.equal(branchName("midnight", NOW), "playground/midnight-20261101-142530");
   assert.ok(designFileText({ a: 1 }).endsWith("}\n"));
 });
@@ -74,49 +77,60 @@ function fakeGithub(overrides = {}) {
 test("saves on a new branch, then opens a PR; never writes to the base branch", async () => {
   const { fetchFn, calls } = fakeGithub();
   const design = { version: 1, hello: "wörld" };
-  const result = await saveDesignPr(fetchFn, CONFIG, "midnight", design, NOW);
+  const result = await saveDesignPr(fetchFn, CONFIG, "midnight", design, CSS, NOW);
   assert.deepEqual(result, {
     ok: true,
     prUrl: "https://github.com/me/intents/pull/99",
     branch: "playground/midnight-20261101-142530",
     path: "app/docs/playground/designs/midnight.json",
+    cssPath: "app/docs/playground/designs/midnight.css",
   });
   assert.deepEqual(
     calls.map((c) => `${c.method} ${c.path}`),
     [
       "GET /contents/app/docs/playground/designs/midnight.json?ref=main",
+      "GET /contents/app/docs/playground/designs/midnight.css?ref=main",
       "GET /git/ref/heads/main",
       "POST /git/refs",
       "PUT /contents/app/docs/playground/designs/midnight.json",
+      "PUT /contents/app/docs/playground/designs/midnight.css",
       "POST /pulls",
     ],
   );
-  const ref = JSON.parse(calls[2].body);
+  const ref = JSON.parse(calls[3].body);
   assert.equal(ref.ref, "refs/heads/playground/midnight-20261101-142530");
   assert.equal(ref.sha, "abc123");
-  const put = JSON.parse(calls[3].body);
+  const put = JSON.parse(calls[4].body);
+  const putCss = JSON.parse(calls[5].body);
+  assert.equal(putCss.branch, put.branch);
+  assert.equal(Buffer.from(putCss.content, "base64").toString("utf8"), CSS);
   assert.equal(put.branch, "playground/midnight-20261101-142530");
   assert.notEqual(put.branch, "main");
   assert.equal(Buffer.from(put.content, "base64").toString("utf8"), designFileText(design));
-  const pr = JSON.parse(calls[4].body);
+  const pr = JSON.parse(calls[6].body);
   assert.equal(pr.base, "main");
   assert.equal(pr.head, "playground/midnight-20261101-142530");
   assert.ok(calls.every((c) => c.headers.authorization === `Bearer ${CONFIG.token}`));
 });
 
-test("an existing design is never overwritten", async () => {
-  const { fetchFn, calls } = fakeGithub({ "GET /contents/": [200, { sha: "x" }] });
-  const result = await saveDesignPr(fetchFn, CONFIG, "midnight", {}, NOW);
+test("an existing design (JSON or CSS) is never overwritten", async () => {
+  const a = fakeGithub({ "GET /contents/": [200, { sha: "x" }] });
+  const result = await saveDesignPr(a.fetchFn, CONFIG, "midnight", {}, CSS, NOW);
   assert.equal(result.ok, false);
   assert.equal(result.status, 409);
   assert.equal(result.error, "name_taken");
-  assert.equal(calls.length, 1);
+  assert.equal(a.calls.length, 1);
+
+  const b = fakeGithub({ "GET /contents/app/docs/playground/designs/midnight.css": [200, {}] });
+  const cssOnly = await saveDesignPr(b.fetchFn, CONFIG, "midnight", {}, CSS, NOW);
+  assert.equal(cssOnly.error, "name_taken");
+  assert.ok(!b.calls.some((c) => c.method !== "GET"));
 });
 
 test("GitHub refusals become plain messages and never contain the token", async () => {
   for (const status of [401, 403, 404]) {
     const { fetchFn } = fakeGithub({ "GET /git/ref/": [status, {}] });
-    const result = await saveDesignPr(fetchFn, CONFIG, "midnight", {}, NOW);
+    const result = await saveDesignPr(fetchFn, CONFIG, "midnight", {}, CSS, NOW);
     assert.equal(result.ok, false);
     assert.equal(result.error, "github_denied");
     assert.ok(!JSON.stringify(result).includes("SECRET"));
@@ -126,6 +140,7 @@ test("GitHub refusals become plain messages and never contain the token", async 
     CONFIG,
     "midnight",
     {},
+    CSS,
     NOW,
   );
   assert.equal(server.error, "github_error");
@@ -133,14 +148,14 @@ test("GitHub refusals become plain messages and never contain the token", async 
 
 test("a failed commit deletes the new branch; a failed PR keeps it and says where it is", async () => {
   const a = fakeGithub({ "PUT ": [422, {}] });
-  const failedPut = await saveDesignPr(a.fetchFn, CONFIG, "midnight", {}, NOW);
+  const failedPut = await saveDesignPr(a.fetchFn, CONFIG, "midnight", {}, CSS, NOW);
   assert.equal(failedPut.ok, false);
   assert.ok(
     a.calls.some((c) => c.method === "DELETE" && c.path.endsWith("midnight-20261101-142530")),
   );
 
   const b = fakeGithub({ "POST /pulls": [422, {}] });
-  const failedPr = await saveDesignPr(b.fetchFn, CONFIG, "midnight", {}, NOW);
+  const failedPr = await saveDesignPr(b.fetchFn, CONFIG, "midnight", {}, CSS, NOW);
   assert.equal(failedPr.error, "pr_failed");
   assert.match(failedPr.message, /playground\/midnight-20261101-142530/);
   assert.ok(!b.calls.some((c) => c.method === "DELETE"));
@@ -154,6 +169,7 @@ test("a network error is reported without details", async () => {
     CONFIG,
     "midnight",
     {},
+    CSS,
     NOW,
   );
   assert.equal(result.ok, false);
