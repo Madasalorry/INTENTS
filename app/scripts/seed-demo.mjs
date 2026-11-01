@@ -6,7 +6,7 @@
  *   npm run seed:demo -- --reset delete demo-* rows (real users' own profiles are never touched)
  *   DEMO_MODE=true npm run seed:demo -- --reset --force-real-users
  *                                reset even though real testers have rows pointing at demo profiles
- *                                (testing builds only; their tokens spent today on them are given back)
+ *                                (testing builds only; those testers get a fresh 10 tokens, 0 spent)
  *
  * Settings and profiles: seed/demo.config.json. Run `npm run db:migrate` first.
  * Dev-user mode (`npm run dev`) uses an in-memory database and is not seeded.
@@ -34,12 +34,11 @@ const query = async (text, params) => (await client.query(text, params)).rows;
 try {
   await client.query("begin");
   if (reset) {
-    const { removed, impact, restored } = await resetDemo(query, { force, demoMode });
+    const { removed, impact, reset: refreshed } = await resetDemo(query, { force, demoMode });
     console.log(`[seed-demo] removed ${removed} demo-* profiles and their rows (events kept).`);
     if (Object.keys(impact).length > 0) {
       console.log(`[seed-demo] also removed real testers' rows: ${JSON.stringify(impact)}`);
-      const total = restored.reduce((sum, row) => sum + row.amount, 0);
-      console.log(`[seed-demo] gave back ${total} token(s) spent today to ${restored.length} tester(s).`);
+      console.log(`[seed-demo] gave ${refreshed.length} tester(s) a fresh token account (10 tokens, 0 spent).`);
     }
   } else {
     const config = JSON.parse(await readFile(configPath, "utf8"));

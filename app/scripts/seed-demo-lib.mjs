@@ -8,7 +8,7 @@
 //
 // Reset is guarded: it refuses while a real tester has rows that point at a demo profile
 // (interests, matches, messages, passes, blocks, reports). Testing builds (DEMO_MODE=true) may
-// force it; the tokens those testers spent today on the deleted interests are then given back.
+// force it; those testers then get a fresh token account (balance 10, spent today 0).
 // Seed and reset each leave an event (demo_seeded / demo_reset) so history can be tied to a
 // version of the demo population: ids such as demo-3 are re-used.
 
@@ -166,18 +166,22 @@ export async function realUserImpact(query) {
 }
 
 /**
- * Today's tokens that real testers spent on interests to demo profiles (not expired ones, which
- * were already refunded): [{ user_id, amount }]. Only interests made on the account's current
- * UTC day count, because earlier days' spending no longer affects the balance.
+ * The real testers a reset affects: everyone who has a row (interest, match, pass, block or
+ * report) pointing at a demo profile. Returns their current account, for the event record.
  */
-export async function tokensToRestore(query) {
+export async function affectedTesters(query) {
+  const other = (a, b) => `case when ${DEMO(a)} then ${b} else ${a} end`;
+  const sources = [
+    ["interests", "sender_id", "recipient_id"],
+    ["matches", "user_a_id", "user_b_id"],
+    ["passes", "user_id", "passed_id"],
+    ["blocks", "blocker_id", "blocked_id"],
+    ["reports", "reporter_id", "reported_id"],
+  ];
+  const ids = sources.map(([table, a, b]) => `select ${other(a, b)} as user_id from ${table} where ${TOUCHING(a, b)}`).join(" union ");
   return query(
-    `select i.sender_id as user_id, sum(i.cost)::int as amount
-     from interests i join token_accounts t on t.user_id = i.sender_id
-     where ${DEMO("i.recipient_id")} and ${REAL("i.sender_id")}
-       and i.status <> 'expired'
-       and to_char(i.created_at at time zone 'utc', 'YYYY-MM-DD') = t.day_key
-     group by i.sender_id order by i.sender_id`,
+    `select t.user_id, t.balance, t.daily_spend, t.day_key
+     from token_accounts t where t.user_id in (${ids}) order by t.user_id`,
   );
 }
 
@@ -194,9 +198,10 @@ export class ResetRefused extends Error {
  *
  * If real testers have rows that point at demo profiles, it refuses (ResetRefused, nothing
  * deleted) unless `force` is set. `force` is for testing builds only, so it also needs
- * `demoMode` (DEMO_MODE=true). A forced reset gives back the tokens those testers spent today on
- * the interests it deletes, and writes a `demo_reset` event with the counts and amounts.
- * Without any real rows it behaves as before. Returns { removed, impact, restored }.
+ * `demoMode` (DEMO_MODE=true). A forced reset gives each affected tester a fresh token account
+ * (balance 10, daily spend 0, today's UTC day), and writes a `demo_reset` event with the counts
+ * and what each account held before. Without any real rows it behaves as before.
+ * Returns { removed, impact, reset }.
  */
 export async function resetDemo(query, { force = false, demoMode = false } = {}) {
   const impact = await realUserImpact(query);
@@ -216,11 +221,13 @@ export async function resetDemo(query, { force = false, demoMode = false } = {})
     );
   }
 
-  const restored = touched ? await tokensToRestore(query) : [];
-  for (const { user_id, amount } of restored) {
+  const reset = touched ? await affectedTesters(query) : [];
+  for (const { user_id } of reset) {
     await query(
-      `update token_accounts set balance = balance + $2, daily_spend = greatest(0, daily_spend - $2) where user_id = $1`,
-      [user_id, amount],
+      `update token_accounts
+       set balance = 10, daily_spend = 0, day_key = to_char(now() at time zone 'utc', 'YYYY-MM-DD')
+       where user_id = $1`,
+      [user_id],
     );
   }
 
@@ -245,7 +252,11 @@ export async function resetDemo(query, { force = false, demoMode = false } = {})
     profiles_removed: removed,
     forced: touched,
     real_user_rows_removed: impact,
-    tokens_restored: restored,
+    tokens_reset: reset.map((row) => ({
+      user_id: row.user_id,
+      balance_before: Number(row.balance),
+      daily_spend_before: Number(row.daily_spend),
+    })),
   });
-  return { removed, impact, restored };
+  return { removed, impact, reset };
 }

@@ -219,7 +219,7 @@ TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
 ```bash
 DATABASE_URL=postgres://… npm run seed:demo             # insert or update; safe to re-run
 DATABASE_URL=postgres://… npm run seed:demo -- --reset  # delete demo-* rows only; refuses if real testers have rows pointing at them
-DATABASE_URL=postgres://… DEMO_MODE=true npm run seed:demo -- --reset --force-real-users  # testing builds only: also removes those rows and gives back the tokens testers spent today on them
+DATABASE_URL=postgres://… DEMO_MODE=true npm run seed:demo -- --reset --force-real-users  # testing builds only: also removes those rows and gives those testers a fresh 10 tokens, 0 spent
 ```
 
 Reset also removes interests, matches, messages, passes, blocks and reports that involve a demo profile, including a real user's interest in one. `events` are append-only and are kept. `npm run dev` uses an in-memory database and is not seeded.
