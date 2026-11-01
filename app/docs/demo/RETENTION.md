@@ -64,13 +64,26 @@ and records one `retention_purge` event with the counts. Safe to repeat.
 
 Both commands use the real operation: a dry run does it and rolls it back, so the counts are exactly what `--yes` will do. Never point them at a database you have not meant to.
 
-## Still to do (owner)
+## Interim acceptance, and the review before going public
 
-1. **Sign off the notice wording** (`notice*` keys in `src/lib/copy.ts`, version `2026-11-01-draft`). It follows `12_COPY_RULES` (short, calm sentences) and states the real 30 and 90 day periods (a test ties the wording to the code). After sign-off, change `NOTICE_VERSION` (drop "draft") so everyone is asked again.
-2. **Name a privacy contact** and put it in the notice.
-3. **Confirm the Neon history window** for your plan.
-4. **Make sure `CRON_SECRET` is set in Vercel**, or nothing is purged.
-5. Decide whether the owner's own downloaded CSVs have a deletion date.
+**2026-11-01: the owner accepted the current notice wording as an interim, for the closed beta only** (people the owner knows). It stays marked `-draft` on purpose. The contact line remains "ask the person who invited you"; contact options were drafted separately.
+
+**Before any public deployment, or inviting testers beyond the owner's circle, a full review is required** (pinned as `REVIEW-PUBLIC-01` in `CLAUDE.md`):
+
+1. The notice wording as a whole, with someone qualified.
+2. A named privacy contact and who is responsible (build it as a `PRIVACY_CONTACT_EMAIL` setting, never a hardcoded address).
+3. The retention periods (30 and 90 days) and the Neon history window for your plan.
+4. Whether a registration or fee applies to the owner.
+5. The "DTF" and other casual wording (F-08).
+6. Photos moved to object storage with signed-in access.
+
+Then drop `-draft` from `NOTICE_VERSION`, so everyone agrees to the reviewed notice.
+
+## Still to do (owner), even for the closed beta
+
+1. **Make sure `CRON_SECRET` is set in Vercel**, or nothing is purged.
+2. **Confirm the Neon history window** for your plan.
+3. Decide whether the owner's own downloaded CSVs have a deletion date.
 
 ## In the code
 
