@@ -106,6 +106,8 @@ Defaults when assigning work:
 | Security and authentication review | Ultracode | Extra High |
 | Major architecture or release review | Ultracode | Extra High |
 
+**Ultracode** is an option at the bottom of the effort selector in the session. Where the table says Ultracode, the task needs that option rather than a plain Sonnet setting.
+
 These are defaults, not mandatory settings. Use the lowest effort level that suits the task.
 
 ### 3. Delegation rules
