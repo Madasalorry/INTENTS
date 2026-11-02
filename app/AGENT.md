@@ -104,7 +104,7 @@ Ultracode is a **session** setting only. Agent-start accepts effort: low, medium
 
 **Ultra discipline** (Ultracode session): test first, small diff, invariant comment + assertion, re-run behavioural tests, 5-line checklist. Stop if >200 lines or two failed attempts.
 
-**Mismatch prompt** (emit and stop if model/effort/Ultracode wrong):
+**Mismatch prompt** (applies only to the Ultracode rows above: emit and stop if the task needs Ultracode and the session does not have it; for all other rows, just proceed or pick the model and effort yourself):
 
 > **Model/mode mismatch**  
 > Current: [model] / [effort] / Ultracode [yes/no]  
