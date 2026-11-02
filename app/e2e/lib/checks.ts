@@ -29,6 +29,8 @@ export type SendSpec = {
   list?: "discover" | "inbox";
   position?: number;
   reciprocal?: { originalInterestId: string };
+  /** What the recipient is: a real tester (default) or a fictional demo profile. Decides the account type of recipient-side events. */
+  recipientType?: "real" | "demo";
 };
 
 export async function verifySend(s: SendSpec) {
@@ -109,7 +111,7 @@ export async function verifySend(s: SendSpec) {
   // attribution: the sender's events carry the sender's session
   for (const e of [spent, sent, received, ...(opened ? [opened] : [])]) {
     expect.soft(e.session_id, `${who}: ${e.name} session is the sender's session`).toBe(s.sender.sessionId);
-    expect.soft(e.account_type, `${who}: ${e.name} account type`).toBe("real");
+    expect.soft(e.account_type, `${who}: ${e.name} account type`).toBe(e.name === "interest_received" ? (s.recipientType ?? "real") : "real");
   }
   expect.soft(spent.subject_id, `${who}: tokens_spent subject`).toBe(s.sender.userId);
 

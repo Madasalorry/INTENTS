@@ -6,27 +6,10 @@
  */
 import { expect, test } from "@playwright/test";
 import { BASE_URL, OWNER_EMAIL } from "../../lib/config.mjs";
+import { observe } from "../../lib/checks.ts";
+import { parseCsv } from "../../lib/csv.ts";
 import { q } from "../../lib/db.ts";
 import { Tester } from "../../lib/tester.ts";
-
-function parseCsv(text: string) {
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", quoted = false;
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text[i]!;
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i += 1; }
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
-    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
-    else cell += c;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.filter((r) => r.length === head!.length).map((r) => Object.fromEntries(head!.map((h, i) => [h, r[i]!])));
-}
 
 test("the owner's dashboard figures equal the same figures counted directly from the database", async ({ browser }) => {
   const owner = await Tester.create(browser, { label: "Owner", email: OWNER_EMAIL, onboard: false });
@@ -88,5 +71,42 @@ test("a signed-out visitor cannot open the exports", async ({ request }) => {
   for (const path of ["/admin/metrics.csv", "/admin/analytics.csv"]) {
     const res = await request.get(`${BASE_URL}${path}`);
     expect(res.status(), path).toBe(401);
+  }
+});
+
+test("what bots do never counts in the tester-to-tester figures", async ({ browser }) => {
+  const owner = await Tester.create(browser, { label: "Owner", email: OWNER_EMAIL, onboard: false });
+  try {
+    const read = async (query: string) => parseCsv(await (await owner.ctx.request.get(`${BASE_URL}/admin/metrics.csv${query}`)).text());
+    const metricOf = (rows: ReturnType<typeof parseCsv>, name: string) => {
+      const r = rows.find((x) => x.section === "7" && x.metric === name);
+      expect(r, `dashboard has section 7 metric "${name}"`).toBeTruthy();
+      return Number(r!.value);
+    };
+    const real = (col: string) => `${col} not like 'demo-%' and ${col} not like 'sample-%'`;
+    const n = async (sql: string) => Number((await q(sql))[0]!.n);
+    const replies = `select props->>'interest_id' from events where name='tokens_spent' and props->>'reciprocal'='true'`;
+    const firstContactTesters = await n(`select count(*)::int n from interests where id not like 'seed-%' and id not in (${replies}) and ${real("sender_id")} and ${real("recipient_id")}`);
+    const firstContactBots = await n(`select count(*)::int n from interests where id not in (${replies}) and sender_id like 'demo-%' and ${real("recipient_id")}`);
+    expect(firstContactBots, "bots opened interests to testers in this run").toBeGreaterThan(0);
+    expect(firstContactTesters).toBeGreaterThan(0);
+
+    // default view: test data left out, so only tester-to-tester interests are in the tester-to-tester funnel
+    const normal = await read("");
+    expect(metricOf(normal, "t2t_sent"), "tester-to-tester first contacts (default view)").toBe(firstContactTesters);
+    expect(metricOf(normal, "matches"), "tester matches (two real accounts)").toBe(await n(`select count(*)::int n from matches where ${real("user_a_id")} and ${real("user_b_id")}`));
+    expect(await n(`select count(*)::int n from matches where user_a_id like 'demo-%' or user_b_id like 'demo-%'`), "bots matched with testers in this run").toBeGreaterThan(0);
+
+    // with "include test data" on: the same figure, plus what happens to the bots' openings
+    const withTest = await read("?test=1");
+    const total = metricOf(withTest, "t2t_sent");
+    expect(metricOf(withTest, "matches"), "tester matches are unchanged by including test data").toBe(metricOf(normal, "matches"));
+    if (total !== firstContactTesters) {
+      observe("analytics", `With "include test data" switched on, the tester-to-tester funnel (t2t_sent) counts ${total - firstContactTesters} first contact(s) that were opened by autonomous demo profiles (${total} instead of ${firstContactTesters}), because the funnel is split by who RECEIVED the interest, not by who sent it. The default view is correct. Read the funnel only with test data off.`);
+    }
+    expect(total, "never fewer than the real ones, never more than real plus bot openings").toBeGreaterThanOrEqual(firstContactTesters);
+    expect(total).toBeLessThanOrEqual(firstContactTesters + firstContactBots);
+  } finally {
+    await owner.close();
   }
 });

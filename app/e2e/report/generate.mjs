@@ -79,6 +79,9 @@ const OBS_RECOMMEND = [
   [/REST|api\/v1\/interests/i, "If /api/v1/interests is used by anything other than tests, pass the session id and `list`/`position` through to `allocateInterest`, or document that REST sends are outside session analytics."],
   [/CHECK constraint on balance/i, "Add `CHECK (balance >= 0)` and `CHECK (daily_spend between 0 and 10)` to `token_accounts` in a new numbered migration (defence in depth; the allocation code already enforces both)."],
   [/created_at runs backwards/i, "Use `clock_timestamp()` for `events.created_at`, or tell anyone building analytics to order by `seq`. Not a product-rule change."],
+  [/Events written by an autonomous profile carry no session_id/i, "No change needed: a fictional profile has no session. Noted so a group-by-session query is not misread."],
+  [/Receiving-side events performed by an autonomous profile/i, "Let `isSyntheticEvent` (and the dashboard) look at `subject_id` / `account_type` for receiving-side events, so a bot's `interest_reciprocated` and `interest_dismissed` are set apart like its other events. Analytics-only change; no product rule involved."],
+  [/include test data" switched on, the tester-to-tester funnel/i, "Split the tester-to-tester funnel by the sender's account type as well as the recipient's (`toTester` in src/lib/intents-metrics.ts), or label the funnel as including bot openings when test data is on. The default view is already correct."],
   [/Session end is not an event/i, "No change needed; recorded so readers of session-length figures know how an end is derived."],
 ];
 

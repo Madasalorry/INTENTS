@@ -10,6 +10,7 @@ import { q, type Row } from "../../lib/db.ts";
 import { SESSIONS_FILE } from "../../lib/tester.ts";
 import { BADGE, COST } from "../../lib/rules.ts";
 import { observe } from "../../lib/checks.ts";
+import { exportedEvents, expectedSynthetic } from "../../lib/autopilot.ts";
 
 const isSeed = (id: unknown) => typeof id === "string" && id.startsWith("seed-");
 const isTestRow = (id: unknown) => typeof id === "string" && !id.startsWith("demo-") && !id.startsWith("sample-");
@@ -270,5 +271,63 @@ test.describe("analytics: attribution, order and time", () => {
   test("what a recipient could learn from their own events: no cost or balance of the sender", async () => {
     const leaks = events.filter((e) => ["interest_received", "interest_opened", "interest_dismissed"].includes(e.name) && /balance|"cost"|daily_spend/.test(JSON.stringify(e.props)));
     expect(leaks.map((e) => [e.name, e.seq])).toEqual([]);
+  });
+});
+
+test.describe("autonomous demo profiles", () => {
+  const isBot = (id: unknown) => typeof id === "string" && id.startsWith("demo-");
+  const isReal = (id: unknown) => isTestRow(id) && !isSeed(id);
+
+  test("every interest a bot sent is recorded once like anyone's, at the locked cost, with a spend that adds up", async () => {
+    const spent = byInterest("tokens_spent"), sent = byInterest("interest_sent"), got = byInterest("interest_received");
+    const problems: string[] = [];
+    const fromBots = interests.filter((i) => isBot(i.sender_id) && isReal(i.recipient_id));
+    for (const i of fromBots) {
+      for (const [label, m] of [["tokens_spent", spent], ["interest_sent", sent], ["interest_received", got]] as const) {
+        const n = m.get(String(i.id))?.length ?? 0;
+        if (n !== 1) problems.push(`bot interest ${i.id}: ${n} ${label} events (expected 1)`);
+      }
+      const s1 = spent.get(String(i.id))?.[0];
+      if (s1) {
+        if (Number(s1.props.cost) !== COST[i.level as keyof typeof COST]) problems.push(`bot interest ${i.id}: spent ${s1.props.cost} for ${i.level}`);
+        if (Number(s1.props.balance_before) - Number(s1.props.cost) !== Number(s1.props.balance_after)) problems.push(`bot interest ${i.id}: balance arithmetic`);
+        if (Number(s1.props.daily_spend_after) > 10) problems.push(`bot interest ${i.id}: daily spend ${s1.props.daily_spend_after} is over the cap`);
+      }
+    }
+    expect(fromBots.length, "the journeys made bots send interests").toBeGreaterThan(2);
+    expect(problems, problems.slice(0, 12).join("\n")).toEqual([]);
+  });
+
+  test("bots stay inside their limits: real testers only, one opening per pair, at most three pending openings per tester", async () => {
+    const toFictional = interests.filter((i) => isBot(i.sender_id) && !isReal(i.recipient_id));
+    expect(toFictional.map((i) => [i.sender_id, i.recipient_id]), "a bot never acts on a demo or sample profile").toEqual([]);
+    const opens = new Map<string, number>();
+    for (const e of events.filter((x) => x.name === "interest_sent" && isBot(x.user_id) && x.props.reciprocal !== true)) {
+      const k = `${e.user_id}>${e.props.profile_id}`;
+      opens.set(k, (opens.get(k) ?? 0) + 1);
+    }
+    expect([...opens].filter(([, n]) => n > 1).map(([k, n]) => `${k} x${n}`), "one opening per pair, ever").toEqual([]);
+    const replyIds = new Set(events.filter((e) => e.name === "tokens_spent" && e.props.reciprocal === true).map((e) => String(e.props.interest_id)));
+    const pending = new Map<string, number>();
+    for (const i of interests.filter((x) => isBot(x.sender_id) && isReal(x.recipient_id) && x.status === "pending" && !replyIds.has(String(x.id)))) pending.set(String(i.recipient_id), (pending.get(String(i.recipient_id)) ?? 0) + 1);
+    expect([...pending].filter(([, n]) => n > 3).map(([k, n]) => `${k} x${n}`), "at most 3 pending openings from bots per tester").toEqual([]);
+  });
+
+  test("bots never write: no message in any match is from a fictional profile", async () => {
+    const bad = await q(`select id, match_id from messages where sender_id like 'demo-%' or sender_id like 'sample-%'`);
+    expect(bad).toEqual([]);
+  });
+
+  test("the owner's export sets apart what bots do, across the whole run", async ({ browser }) => {
+    const botMatches = new Set((await q(`select id from matches where user_a_id like 'demo-%' or user_b_id like 'demo-%'`)).map((r) => String(r.id)));
+    const exported = new Map((await exportedEvents(browser, 0)).map((r) => [r.id, r]));
+    const wrong: string[] = [];
+    for (const e of events.filter((x) => x.name !== "demo_seeded" && x.name !== "demo_reset")) {
+      const row = exported.get(e.id);
+      if (!row) continue; // outside the export's default window or limit
+      if ((row.synthetic === "true") !== expectedSynthetic(e, botMatches)) wrong.push(`${e.name} seq ${e.seq}: synthetic=${row.synthetic}`);
+    }
+    expect(exported.size, "the export includes the run's events").toBeGreaterThan(100);
+    expect(wrong, wrong.slice(0, 10).join("\n")).toEqual([]);
   });
 });
