@@ -573,6 +573,10 @@ function Inbox({
     listDismissed().then((result) => setDismissed(result.items));
   }, []);
 
+  // "Not for me" from the card or from the opened profile: the person moves to the Dismissed list.
+  const dismissNow = (item: (typeof items)[number]) =>
+    setDismissed((current) => [{ interest_id: item.interest_id, sender: item.sender }, ...current]);
+
   if (!items.length)
     return (
       <div className="space-y-6">
@@ -592,6 +596,7 @@ function Inbox({
         onBack={() => setOpenId(null)}
         onSpent={onSpent}
         onLeft={() => {
+          dismissNow(open);
           setItems((current) => current.filter((row) => row.interest_id !== open.interest_id));
           setOpenId(null);
         }}
@@ -612,8 +617,6 @@ function Inbox({
   }
 
   const drop = (interestId: string) => setItems((current) => current.filter((row) => row.interest_id !== interestId));
-  const dismissNow = (item: (typeof items)[number]) =>
-    setDismissed((current) => [{ interest_id: item.interest_id, sender: item.sender }, ...current]);
 
   return (
     <div className="space-y-4">
