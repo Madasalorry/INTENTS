@@ -697,8 +697,12 @@ export function buildDashboard(input: BuildInput): Dashboard {
   const poolEffect = { up: 0, down: 0, same: 0 };
   for (const e of changes) {
     const mine = (evs.filter((x) => x.actor === e.actor && x.name === "profiles_displayed"));
-    const before = [...mine].reverse().find((x) => x.ts < e.ts);
-    const after = mine.find((x) => x.ts > e.ts);
+    // By seq, not ts: events recorded in the same millisecond tie on ts. A row with no stored
+    // seq has only an array-index stand-in, which is not comparable to a real one, so use ts then.
+    const real = (x: Ev) => x.raw.seq !== null && x.raw.seq !== undefined && Number.isFinite(Number(x.raw.seq));
+    const precedes = (a: Ev, b: Ev) => (real(a) && real(b) ? a.seq < b.seq : a.ts < b.ts);
+    const before = [...mine].reverse().find((x) => precedes(x, e));
+    const after = mine.find((x) => precedes(e, x));
     if (!before || !after) continue;
     const [a, b] = [num(before.props.count) ?? 0, num(after.props.count) ?? 0];
     poolEffect[b > a ? "up" : b < a ? "down" : "same"] += 1;
