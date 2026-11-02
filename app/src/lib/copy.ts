@@ -144,16 +144,12 @@ export const COPY = {
     interestsLine: "Interests: {list}",
     interestsInvalid: "Up to 8 interests, 30 characters each.",
 
-    // Privacy notice (docs/demo/RETENTION.md, D11). DRAFT: the owner signs this off before any tester is
-    // invited. When the wording changes, change NOTICE_VERSION in intents-notice.ts so everyone is asked again.
-    noticeTitle: "Before you start",
-    noticeIntro: "This is a private test. Here is what happens to what you add.",
-    noticeWhatYouAdd: "We keep what you add: your name, age, city, photos, bio, messages and who you show interest in.",
-    noticeWhoSees: "Other testers can see your photos, name, age, city and bio. The person running this test can see everything you add and how you use the app.",
-    noticePreferences: "Your gender and who you want to see are used to choose who you are shown. Together they can say something about who you are attracted to.",
-    noticeUsage: "We record how you use the app, such as what you open and who you show interest in, to learn how it works. These records do not include your messages.",
-    noticeKeeping: "Messages are deleted 30 days after a match ends. Text copied into a report is deleted after 90 days.",
-    noticeDelete: "To delete your account and your details, ask the person who invited you. A copy may stay in backups for a short time.",
+    // Privacy notice and terms: PLACEHOLDER. The final privacy notice and T&C are supplied by the owner
+    // (with qualified advice) and replace noticeBody; nothing here is policy. See REVIEW-PUBLIC-01 and
+    // FINAL-LEGAL-01 in CLAUDE.md. When the wording changes, change NOTICE_VERSION in intents-notice.ts.
+    noticeTitle: "Privacy notice and terms",
+    noticeBody: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis. Nemo enim ipsam voluptatem quia voluptas sit aspernatur.",
+    noticePlaceholderNote: "Placeholder text. The final privacy notice and terms will replace it.",
     noticeAgree: "I understand and agree",
     noticeWorking: "Saving…",
     noticeError: "That did not save. Try again.",

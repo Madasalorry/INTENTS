@@ -1,15 +1,16 @@
 /**
- * The privacy notice and the recorded agreement (docs/demo/RETENTION.md, D11).
+ * The privacy notice and terms, and the recorded agreement (docs/demo/RETENTION.md, D11).
  *
  * A person must accept the current notice before a profile is created (`saveProfile` refuses
  * otherwise) and before the app is used. The acceptance is recorded per version: change
  * NOTICE_VERSION when the wording changes and everyone is asked again.
  *
- * The wording is a DRAFT until the owner signs it off (see `docs/demo/RETENTION.md`). The word
- * "draft" in the version marks every record made against it.
+ * The wording is a PLACEHOLDER (Lorem ipsum, 100 words). The final privacy notice and T&C are
+ * supplied by the owner, not written here (pin FINAL-LEGAL-01 in CLAUDE.md). "placeholder" in the
+ * version marks every record made against it; replace it with the final version name.
  */
 
-export const NOTICE_VERSION = "2026-11-01-draft";
+export const NOTICE_VERSION = "2026-11-02-placeholder";
 
 type Row = Record<string, unknown>;
 type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
