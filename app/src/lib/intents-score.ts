@@ -38,3 +38,12 @@ export function compatibility(viewer: ScorePerson, other: ScorePerson, now = new
 export function inboxKey(score: number, level: InterestLevel) {
   return score + LEVEL_BOOST[level];
 }
+
+/**
+ * Tie-break for equal scores (docs/14): the most recent time first. Compares moments, not text.
+ * The database returns timestamps as Date objects, and `String(date)` begins with the weekday name,
+ * so comparing that text sorts alphabetically ("Wed" before "Sun"), not by time.
+ */
+export function newestFirst(a: string | Date, b: string | Date) {
+  return new Date(b).getTime() - new Date(a).getTime();
+}
