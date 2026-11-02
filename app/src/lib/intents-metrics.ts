@@ -697,8 +697,9 @@ export function buildDashboard(input: BuildInput): Dashboard {
   const poolEffect = { up: 0, down: 0, same: 0 };
   for (const e of changes) {
     const mine = (evs.filter((x) => x.actor === e.actor && x.name === "profiles_displayed"));
-    const before = [...mine].reverse().find((x) => x.ts < e.ts);
-    const after = mine.find((x) => x.ts > e.ts);
+    // By seq, not ts: events recorded in the same millisecond tie on ts.
+    const before = [...mine].reverse().find((x) => x.seq < e.seq);
+    const after = mine.find((x) => x.seq > e.seq);
     if (!before || !after) continue;
     const [a, b] = [num(before.props.count) ?? 0, num(after.props.count) ?? 0];
     poolEffect[b > a ? "up" : b < a ? "down" : "same"] += 1;
