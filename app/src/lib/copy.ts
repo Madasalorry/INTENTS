@@ -456,6 +456,8 @@ export const COPY = {
 
     // Inbox
     inboxEmpty: "Your inbox is quiet.",
+    inboxDismissedTitle: "Dismissed",
+    inboxDismissedNote: "People you chose \"Not for me\". They are not told.",
     openProfile: "Open profile",
     expressInterestBack: "Express interest back",
     block: "Block",

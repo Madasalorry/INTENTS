@@ -58,7 +58,7 @@
    - **Express interest back** (uses their own tokens, same 1/3/5 choice) → Mutual Match
    - **Not for me** (quiet dismiss, no notification to sender)
    - **Block / Report**
-5. Dismissed or blocked profiles disappear from inbox.
+5. Dismissed or blocked profiles leave the inbox's list of interests. Dismissed ones then appear in a small "Dismissed" list at the foot of the recipient's own Inbox (name, age and city, struck through, no actions; owner decision 2026-11-01, see `13_MATCH_LOGIC.md`). Blocked or reported people are not shown there. The sender is never told.
 
 **Key rules:**
 - Recipient never feels pressure or obligation.

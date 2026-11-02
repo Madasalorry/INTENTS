@@ -104,6 +104,11 @@ Optional one-time helper, dismissible, not repeated per profile:
 **Title:** No interests yet  
 **Body:** When someone expresses interest, they’ll show up here.
 
+**Inbox, Dismissed list (recipient only)**  
+**Title:** Dismissed  
+**Note:** People you chose "Not for me". They are not told.  
+No count, no badge, no date. The sender never sees this list.
+
 **No matches**  
 **Title:** No matches yet  
 **Body:** A match happens when interest goes both ways.
