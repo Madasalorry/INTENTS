@@ -40,6 +40,15 @@ Migrations have no down scripts, and `scripts/migrate.mjs` only applies new file
 Demo profiles (C2) are data, not a migration: remove them with `npm run seed:demo -- --reset`.
 
 ```sql
+-- undo 0022 (autonomous demo profiles). Set DEMO_AUTOPILOT=off or revert the code first: it reads profiles.autopilot.
+-- Only removes the behaviour column; no interest, match or event is touched.
+begin;
+drop index if exists profiles_autopilot;
+alter table profiles drop constraint if exists profiles_autopilot_sample_check;
+alter table profiles drop column if exists autopilot;
+delete from _migrations where name = '0022_autopilot.sql';
+commit;
+
 -- undo 0021 (retention). Revert the code first: it writes matches.ended_at, reports.hold and consents.
 -- Erased accounts cannot be restored; this only removes the new columns and table.
 begin;

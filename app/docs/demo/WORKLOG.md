@@ -264,3 +264,22 @@ Owner asked for a check of E and F. Found and fixed:
 - **Not blocked:** reciprocate (`allowIncoming`), so an interest that is open in the Inbox can still be answered even if an older dismissal exists; and a resend after an expiry (unchanged, per docs/13).
 - **Tests:** `scripts/dismissed-send.test.mjs` (neutral answer, nothing spent, owner record, both directions, other pairs and expiry unaffected, reciprocate allowed); the dashboard copy test lists the new reason.
 - **No migration;** nothing changes for existing data beyond the new refusal.
+
+## 2026-11-01 — Autonomous demo profiles (AUTOPILOT)
+
+- **Decision (owner):** a fixed pool of autonomous profiles, not one per tester session; tick on the tester's own requests plus the daily cron; bot chat messages are a later stage; the public-deployment review is pinned.
+- **Why not per session:** it would add rows for every session, bloat the pool, add retention and deletion work, clash with the demo reset guard and with re-used ids such as `demo-3`, and give nothing a fixed pool does not.
+- **What:** 16 new demo profiles (40 in all: 19 men, 19 women, 2 non-binary; 28 nsa = 70%, 14 casual; every intent; towns 11–83 km from London). 14 are autonomous (7 personas). `src/lib/intents-autopilot.ts` makes the decisions; every action calls `allocateInterest`, `reciprocateInterest` or the normal dismissal, so the allowance, cap, costs, 409s, expiry and refund, blocks and Discover/Inbox filters apply unchanged. Deterministic, bounded (3 pending opens per tester, 6 actions per tick), allowance-checked before acting. Migration `0022_autopilot.sql` (additive). Wired into `getMe`, `listInbox` and `/api/cron/expire`; `DEMO_MODE=true` only, `DEMO_AUTOPILOT=off` to stop.
+- **Tests:** `scripts/autopilot.test.mjs` (21): config and migration, determinism, delay, cap, every Discover filter, the 10-a-day cap and UTC reset, level drop-down, expiry refund once, 409, match / dismiss / silence, blocked sender, events set apart as test data. Population tests now read the config instead of a hard-coded 24.
+- **Pinned:** `AUTOPILOT-01` and `REVIEW-PUBLIC-01` item 7 in `CLAUDE.md` (review before any public deployment). Bot chat messages: later stage.
+- **Noted, not mine:** `dashboard-metrics.test.mjs` "the figures from a history made by the real code" is flaky on a clean tree too (fails about 1 run in 3; it compares event times that can share a millisecond).
+- **After deploy:** run `npm run db:migrate` (the build does) then `npm run seed:demo` to load the new profiles and behaviour. Existing testers can get up to 3 opening interests at their next load.
+
+## 2026-11-02 — Demo profile pictures (AVATARS)
+
+- **What:** an illustrated, gender-matched, passport-style portrait for each of the 40 demo profiles, drawn in code (`scripts/generate-avatars.mjs`, `npm run avatars:demo`) into `public/uploads/demo-<n>.svg`, linked by `photoPattern` in the seed config. Hair colour, length and style, eye colour, face shape and skin tone are randomised per profile (seeded by profile number, so stable); only men get beards; grey hair is likely from 52.
+- **Not photographs:** no image model was available. They are deliberately avatar-like. Real photos can replace them per profile (`photo` in the config).
+- **Preview:** Playground sidebar section "6. Sample profile photos" (grid, gender filter, tap for details).
+- **Display:** `/uploads/*.svg` already passes `cleanPhotos`; no schema change. Checked in the Playground at desktop and phone width, all images loaded. Not checked in a signed-in Discover card (dev mode is not seeded); run `npm run seed:demo` on the demo database to attach them.
+- **Tests:** `scripts/avatars.test.mjs` (4): every profile has its own accepted picture, files are safe SVG and match the generator, gender match, variety.
+- **After deploy:** run `npm run seed:demo` so the demo profiles point at their pictures.
