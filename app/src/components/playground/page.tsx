@@ -5,6 +5,7 @@ import { snapshot, usePlayground } from "@/lib/playground/store";
 import { ExportDialog, ResetButton } from "./export-dialog";
 import { IconPanel } from "./panels/icon-panel";
 import { LayoutPanel } from "./panels/layout-panel";
+import { PhotosPanel } from "./panels/photos-panel";
 import { SizingPanel } from "./panels/sizing-panel";
 import { ThemePanel } from "./panels/theme-panel";
 import { TypePanel } from "./panels/type-panel";
@@ -17,13 +18,14 @@ import {
   useSaveStatus,
 } from "./preview/safe-storage";
 
-/** Sidebar sections, in priority order: modules, colours and images, copy and fonts, icons, RGB and size. */
+/** Sidebar sections, in priority order: modules, colours and images, copy and fonts, icons, RGB and size, sample profile photos. */
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   { id: "modules", title: "1. Modules", body: <LayoutPanel /> },
   { id: "colours", title: "2. Colours and images", body: <ThemePanel /> },
   { id: "copy", title: "3. Copy and fonts", body: <TypePanel /> },
   { id: "icons", title: "4. Icons", body: <IconPanel /> },
   { id: "sizing", title: "5. RGB and size", body: <SizingPanel /> },
+  { id: "photos", title: "6. Sample profile photos", body: <PhotosPanel /> },
 ];
 
 /**

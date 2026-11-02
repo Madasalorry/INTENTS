@@ -62,7 +62,7 @@ test("place lookup: names, punctuation, parts of an address, unknown and country
 test("every demo town has coordinates, and its distance from London is close to its km", () => {
   const london = lookupPlace("London");
   const rows = buildDemoRows(config);
-  assert.equal(rows.length, 24);
+  assert.equal(rows.length, config.profiles.length);
   for (const row of rows) {
     assert.ok(row.latitude != null && row.longitude != null, `${row.city} has coordinates`);
     const km = haversineKm(london, { latitude: row.latitude, longitude: row.longitude });

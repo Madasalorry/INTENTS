@@ -38,3 +38,23 @@ export function compatibility(viewer: ScorePerson, other: ScorePerson, now = new
 export function inboxKey(score: number, level: InterestLevel) {
   return score + LEVEL_BOOST[level];
 }
+
+/**
+ * Tie-break for equal scores (docs/14): the most recent time first. Compares moments, not text.
+ * The database returns timestamps as Date objects, and `String(date)` begins with the weekday name,
+ * so comparing that text sorts alphabetically ("Wed" before "Sun"), not by time.
+ * Equal, missing or invalid times compare as equal, so the (stable) sort keeps the query's order.
+ */
+export function newestFirst(a: unknown, b: unknown): number {
+  const ta = timeValue(a);
+  const tb = timeValue(b);
+  if (ta === tb) return 0;
+  return tb > ta ? 1 : -1;
+}
+
+/** Milliseconds since the epoch. A missing or invalid value counts as the oldest possible. */
+export function timeValue(value: unknown): number {
+  if (value === null || value === undefined || value === "") return Number.NEGATIVE_INFINITY;
+  const ms = value instanceof Date ? value.getTime() : new Date(String(value)).getTime();
+  return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
+}

@@ -124,8 +124,8 @@ export function inboxRows(sql: Sql, userId: string) {
      join profiles me on me.user_id = $1
      where i.recipient_id = me.user_id
        and i.status = 'pending'
-       and coalesce(p.photo, '') <> ''
-       and coalesce(me.photo, '') <> ''
+       and jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) >= 1
+       and jsonb_array_length(coalesce(me.photos, '[]'::jsonb)) >= 1
        and length(trim(p.city)) > 0
        and p.age between me.age_min and me.age_max
        and me.age between p.age_min and p.age_max

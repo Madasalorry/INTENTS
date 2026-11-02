@@ -22,9 +22,9 @@ async function freshDb() {
   return { db, query: async (text, params) => (await db.query(text, params)).rows };
 }
 
-test("population: 24 profiles, at least 10 men and 10 women, London, all within the radius", () => {
+test("population: 40 profiles, at least 10 men and 10 women, London, all within the radius", () => {
   assert.equal(config.centre, "London");
-  assert.equal(rows.length, 24);
+  assert.equal(rows.length, 40);
   assert.ok(rows.filter((r) => r.gender === "man").length >= 10);
   assert.ok(rows.filter((r) => r.gender === "woman").length >= 10);
   assert.ok(rows.every((r) => r.distance_km <= config.radiusKm));
@@ -73,9 +73,9 @@ test("seeding is idempotent and the database accepts every row", async () => {
   await seedDemo(query, config);
   await seedDemo(query, config);
   const count = (await query(`select count(*)::int as n from profiles where user_id like 'demo-%' and is_sample`))[0].n;
-  assert.equal(count, 24);
+  assert.equal(count, rows.length);
   const tokens = (await query(`select count(*)::int as n from token_accounts where user_id like 'demo-%' and balance = 10`))[0].n;
-  assert.equal(tokens, 24);
+  assert.equal(tokens, rows.length);
   const dtf = (await query(`select count(*)::int as n from profiles where casual_style = 'dtf'`))[0].n;
   assert.ok(dtf >= 1);
   await db.close();
@@ -139,7 +139,7 @@ test("reset refuses while real testers have rows pointing at demo profiles, and 
   const before = await realUserImpact(query);
   assert.deepEqual(before, { interests: 4, passes: 1 });
   await assert.rejects(() => resetDemo(query), (err) => err instanceof ResetRefused && /--force-real-users/.test(err.message) && err.impact.interests === 4);
-  assert.equal((await query(`select count(*)::int as n from profiles where user_id like 'demo-%'`))[0].n, 24);
+  assert.equal((await query(`select count(*)::int as n from profiles where user_id like 'demo-%'`))[0].n, rows.length);
   assert.equal((await query(`select count(*)::int as n from interests`))[0].n, 5);
   assert.deepEqual(await account(query, "real-1"), { balance: 4, daily_spend: 9, day_key: TODAY });
   assert.equal((await query(`select count(*)::int as n from events where name = 'demo_reset'`))[0].n, 0);
@@ -149,7 +149,7 @@ test("reset refuses while real testers have rows pointing at demo profiles, and 
 test("forcing a reset needs a testing build (DEMO_MODE=true)", async () => {
   const { db, query } = await withTesters();
   await assert.rejects(() => resetDemo(query, { force: true }), (err) => err instanceof ResetRefused && /DEMO_MODE=true/.test(err.message));
-  assert.equal((await query(`select count(*)::int as n from profiles where user_id like 'demo-%'`))[0].n, 24);
+  assert.equal((await query(`select count(*)::int as n from profiles where user_id like 'demo-%'`))[0].n, rows.length);
   assert.deepEqual(await account(query, "real-1"), { balance: 4, daily_spend: 9, day_key: TODAY });
   await db.close();
 });
@@ -169,7 +169,7 @@ test("forced reset on a testing build gives every affected tester a fresh 10 / 0
   const event = (await query(`select props, user_id from events where name = 'demo_reset'`))[0];
   assert.equal(event.user_id, null);
   assert.equal(event.props.forced, true);
-  assert.equal(event.props.profiles_removed, 24);
+  assert.equal(event.props.profiles_removed, rows.length);
   assert.deepEqual(event.props.real_user_rows_removed, { interests: 4, passes: 1 });
   assert.deepEqual(event.props.tokens_reset, [
     { user_id: "real-1", balance_before: 4, daily_spend_before: 9 },
@@ -193,7 +193,7 @@ test("reset with no real rows needs no override and resets no one's tokens", asy
   await query(`insert into profiles (user_id, display_name, age, city, intent) values ('real-1', 'R', 30, 'London', 'nsa')`);
   await query(`insert into token_accounts (user_id, balance, daily_spend, day_key) values ('real-1', 4, 6, $1)`, [TODAY]);
   const result = await resetDemo(query);
-  assert.equal(result.removed, 24);
+  assert.equal(result.removed, rows.length);
   assert.deepEqual(result.impact, {});
   assert.deepEqual(result.reset, []);
   assert.deepEqual(await account(query, "real-1"), { balance: 4, daily_spend: 6, day_key: TODAY });
@@ -207,7 +207,7 @@ test("seeding leaves a demo_seeded event with a version that changes with the co
   const { db, query } = await freshDb();
   await seedDemo(query, config);
   const event = (await query(`select props from events where name = 'demo_seeded'`))[0];
-  assert.equal(event.props.profiles, 24);
+  assert.equal(event.props.profiles, rows.length);
   assert.equal(event.props.config_version, configVersion(config));
   const edited = { ...config, profiles: config.profiles.map((p, i) => (i === 0 ? { ...p, age: p.age + 1 } : p)) };
   assert.notEqual(configVersion(edited), configVersion(config));
