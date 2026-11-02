@@ -44,8 +44,11 @@ test("profile discovery and viewing: the list, its order, view events and the fi
     const ev = await Events.since(seq, [v.userId]);
     const shown = ev.one("profiles_displayed", (e) => e.user_id === v.userId);
     expect(shown.props.count).toBe(names.length);
-    const idOf = new Map((await q(`select user_id, display_name from profiles where display_name = any($1)`, [names])).map((r) => [r.display_name as string, r.user_id as string]));
-    expect(shown.props.items.map((i: any) => i.id), "profiles_displayed lists profiles in display order").toEqual(names.map((n) => idOf.get(n)));
+    // Display names are not unique (the demo seed has a "Jordan" and so does the built-in sample), so ids come from the list the app served, and
+    // that same set is checked against the independent oracle.
+    const servedIds: string[] = listCall.result.items.map((i: any) => i.user_id);
+    expect([...servedIds].sort(), "the served people are exactly the oracle's").toEqual(exp.list.map((p) => p.id).sort());
+    expect(shown.props.items.map((i: any) => i.id), "profiles_displayed lists profiles in display order").toEqual(servedIds);
     expect(shown.props.items.map((i: any) => i.position)).toEqual(names.map((_, i) => i + 1));
     expect(shown.session_id).toBe(v.sessionId);
     const out = ev.one("profiles_filtered_out", (e) => e.user_id === v.userId);
@@ -55,7 +58,7 @@ test("profile discovery and viewing: the list, its order, view events and the fi
 
     // each profile opened once, in position order, once per session even after a reload and a second walk
     const viewed = ev.named("profile_viewed").filter((e) => e.user_id === v.userId);
-    expect(viewed.map((e) => e.props.profile_id), "one profile_viewed per profile, in display order").toEqual(names.map((n) => idOf.get(n)));
+    expect(viewed.map((e) => e.props.profile_id), "one profile_viewed per profile, in display order").toEqual(servedIds);
     expect(viewed.map((e) => [e.props.position, e.props.list])).toEqual(names.map((_, i) => [i + 1, "discover"]));
     expect(new Set(viewed.map((e) => e.props.dedupe_key)).size).toBe(viewed.length);
     await v.page.reload({ waitUntil: "networkidle" });
