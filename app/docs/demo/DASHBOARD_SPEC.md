@@ -90,7 +90,7 @@ Filters live in the URL (owner-only), so a view can be reopened. A panel a filte
 - Grouped by **compatibility band** and by **intent relation**. **O:** viewed, interest, pass, skip. **C:** interest rate (min 10) · level by band · **position vs band check**: share of high band in positions 1–3 vs later, printed next to every band table so the ordering confound is visible. Reminder line: ordering and attention move together; this does not show cause.
 
 ### 7 Interests & matches
-- Two funnels, never mixed: **tester → tester** (default) and **tester → demo profile** (passive, so expected to stay pending or expire). Outcomes come from **events**, not from the `interests` table, so they survive a demo reset.
+- Two funnels, never mixed: **tester → tester** (default) and **tester → demo profile** (passive, so expected to stay pending or expire; since 2026-11-01 some demo profiles are autonomous and answer on a script, see `AUTOPILOT.md`, so this funnel is plumbing, not preference). Outcomes come from **events**, not from the `interests` table, so they survive a demo reset.
 - **O:** sent · shown in recipient's Inbox · opened · then exactly one of replied / dismissed / blocked or closed / expired / **pending (no outcome yet, shown separately)** · matches · matches where both people wrote · unmatches / blocks / reports after a match.
 - **C:** shares of resolved interests (min 10) · median time to open · median time to respond · median time to first message.
 

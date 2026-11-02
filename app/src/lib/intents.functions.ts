@@ -13,6 +13,7 @@ import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
 import { reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
+import { autopilotEnabled, runAutopilot } from "@/lib/intents-autopilot";
 import { contextRows, discoverRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
 import { exposureContext, listItems } from "@/lib/intents-context";
 import type { Sql } from "@/lib/db";
@@ -40,6 +41,22 @@ const demoMode = () => process.env.DEMO_MODE?.trim() === "true";
 async function sessionId(): Promise<string> {
   const { currentSessionId } = await import("@/lib/auth/verify.server");
   return (await currentSessionId().catch(() => null)) ?? "none";
+}
+
+// Autonomous demo profiles (docs/demo/AUTOPILOT.md) act on a tester's own requests. Best effort: it
+// never slows or breaks the page (errors are logged), and the same person is not ticked again
+// within 20 seconds on this server. A repeat is harmless anyway: decisions are deterministic.
+const lastAutopilotTick = new Map<string, number>();
+async function autopilotTick(sql: Sql, userId: string) {
+  if (!autopilotEnabled(process.env)) return;
+  const now = Date.now();
+  if (now - (lastAutopilotTick.get(userId) ?? 0) < 20_000) return;
+  lastAutopilotTick.set(userId, now);
+  try {
+    await runAutopilot(sql, { testerId: userId });
+  } catch (error) {
+    console.error("[autopilot] tick failed:", error instanceof Error ? error.message : error);
+  }
 }
 
 type EventQuery = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -145,6 +162,7 @@ export const getMe = createServerFn({ method: "GET" })
     await expireDue(sql);
     // Apply the UTC daily reset now, so the balance shown is the balance that can be spent.
     await rollDay(sql.query.bind(sql), context.userId);
+    await autopilotTick(sql, context.userId);
     const accounts = await sql<{ balance: number }>`
       select balance from token_accounts where user_id = ${context.userId}
     `;
@@ -791,6 +809,7 @@ export const listInbox = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     await expireDue(sql);
+    await autopilotTick(sql, context.userId);
     const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     await ensureCoordinates(sql.query.bind(sql));
     const rows = (await inboxRows(sql, context.userId)) as (Awaited<ReturnType<typeof inboxRows>>[number] & { level: InterestLevel })[];

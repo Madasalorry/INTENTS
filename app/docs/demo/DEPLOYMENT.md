@@ -37,6 +37,7 @@ This is the route the app is already built for (`vercel.json`, daily cron in `vi
    - `BETTER_AUTH_URL`: `https://<project>.vercel.app` (set after the first deploy shows the address, then redeploy).
    - `VITE_AUTH_ENABLED=true`, `DEMO_MODE=true`, `DEMO_ALLOWED_EMAIL=<your email>`.
    - `DEMO_OWNER_EMAIL=<your email>`: who may open `/admin/analytics` and the CSV. **Set this before you add testers to `DEMO_ALLOWED_EMAIL`**: testers can sign in but are not owners. With a single allowed email it is optional; with several and no owner set, nobody can open the dashboard.
+   - `DEMO_AUTOPILOT=off` (optional): stops the autonomous demo profiles acting. They run by default on a testing build (`DEMO_MODE=true`) once `npm run seed:demo` has loaded them; see `docs/demo/AUTOPILOT.md`.
    - `CRON_SECRET`: `openssl rand -hex 32`.
    - `RESEND_API_KEY` and `MAIL_FROM` (optional, but set both before inviting anyone): send verification and password-reset email. `MAIL_FROM` must use a domain verified in Resend. With both set, sign-in requires a verified email; with either unset, no mail is sent and (in production) nothing is logged, so nobody can reset a password.
 4. **Deploy.** `npm run build` applies every migration (0001–0019, including the sign-in tables) to Neon, so no manual step is needed.

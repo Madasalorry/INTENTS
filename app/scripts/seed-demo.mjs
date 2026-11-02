@@ -2,7 +2,7 @@
 /**
  * Demo Stage C2: load the demo population into DATABASE_URL.
  *
- *   npm run seed:demo            insert or update demo-1 … demo-24
+ *   npm run seed:demo            insert or update every demo profile (demo-1 …)
  *   npm run seed:demo -- --reset delete demo-* rows (real users' own profiles are never touched)
  *   DEMO_MODE=true npm run seed:demo -- --reset --force-real-users
  *                                reset even though real testers have rows pointing at demo profiles
