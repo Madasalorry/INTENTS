@@ -14,6 +14,8 @@
   --color-accent: #99a9f5;
   --color-accent-ink: #0f1220;
   --color-line: #313849;
+  /* Dismissed people in the Inbox: the deepest red that still meets AA (4.5:1) on surface and bg. */
+  --color-dismissed: #e0606a;
   --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
 }
