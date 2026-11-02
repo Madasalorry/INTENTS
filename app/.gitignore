@@ -5,3 +5,7 @@ rendered/
 handover_extract/
 .env*
 !.env.example
+
+# end-to-end suite output
+e2e/.out/
+.vercel/

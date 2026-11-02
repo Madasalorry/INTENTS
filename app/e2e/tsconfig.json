@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true, "checkJs": false, "types": ["node"] },
+  "include": ["./**/*.ts", "../playwright.config.ts"]
+}

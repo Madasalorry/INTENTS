@@ -90,6 +90,20 @@ for (const [name, setup, inDiscover, inInbox, inChat] of STATES) {
   });
 }
 
+// The Inbox uses the same photo rule as Discover (the photos list). The old `photo` column is
+// never empty ('mark' by default), so it let senders with no photo through.
+test("a pending sender with no photo is not in the Inbox", async () => {
+  await reset();
+  await interest("sam", "me", "pending");
+  await query(`update profiles set photos = '[]'::jsonb, photo = 'mark' where user_id = 'sam'`);
+  try {
+    assert.equal((await inboxRows(sql, "me")).length, 0, "no photo, not in the Inbox");
+  } finally {
+    await query(`update profiles set photos = '["x"]'::jsonb, photo = 'has' where user_id = 'sam'`);
+  }
+  assert.equal((await inboxRows(sql, "me")).length, 1, "with a photo, back in the Inbox");
+});
+
 test("a matched person is in exactly one of Inbox and Chat, never in both, and never in Discover", async () => {
   await reset();
   await interest("sam", "me", "pending");

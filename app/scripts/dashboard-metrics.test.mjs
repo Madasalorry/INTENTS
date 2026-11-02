@@ -237,6 +237,24 @@ test("the figures from a history made by the real code", async () => {
   await db.close();
 });
 
+test("the search pool effect orders events by seq when timestamps tie, and by time when seq is missing", () => {
+  const at = "2026-11-01T10:00:00.000Z";
+  const ev = (name, seq, props, created_at = at) => ({ name, user_id: "t1", seq, session_id: "s1", created_at, props });
+  const pool = (events) => {
+    const d = buildDashboard({ events, seeds: [], testers: [{ id: "t1", name: "t1" }], profiles: [], integrity: null, filters: { ...defaultFilters(NOW), includeTestData: true }, now: NOW });
+    return tableOf(d, "4", "pool").rows.map((r) => r.cells[0].value);
+  };
+  const change = { fields: ["ageMax"], changes: { ageMax: [40, 45] } };
+  // All three in the same millisecond: only seq tells the order.
+  assert.deepEqual(pool([ev("profiles_displayed", 1, { count: 2, items: [] }), ev("search_criteria_changed", 2, change), ev("profiles_displayed", 3, { count: 5, items: [] })]), [1, 0, 0], "list grew");
+  assert.deepEqual(pool([ev("profiles_displayed", 1, { count: 5, items: [] }), ev("search_criteria_changed", 2, change), ev("profiles_displayed", 3, { count: 2, items: [] })]), [0, 1, 0], "list shrank");
+  // No stored seq (before migration 0020): the array index is not comparable, so time decides.
+  const t = (s) => `2026-11-01T10:00:0${s}.000Z`;
+  assert.deepEqual(pool([ev("profiles_displayed", null, { count: 2, items: [] }, t(1)), ev("search_criteria_changed", null, change, t(2)), ev("profiles_displayed", null, { count: 5, items: [] }, t(3))]), [1, 0, 0], "no seq: by time");
+  // One side has a real seq and the other does not: time decides, not the index stand-in.
+  assert.deepEqual(pool([ev("profiles_displayed", null, { count: 2, items: [] }, t(1)), ev("search_criteria_changed", 900, change, t(2)), ev("profiles_displayed", 901, { count: 5, items: [] }, t(3))]), [1, 0, 0], "mixed: by time");
+});
+
 test("tester to demo interests never enter the response rates, and unanswered ones are pending, not ignored", async () => {
   const { db, build, sql } = await scenario();
   // t3 sends to the demo profile again later in the window: still unanswered, so pending.

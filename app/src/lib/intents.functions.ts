@@ -8,7 +8,7 @@ import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analy
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
 import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
-import { compatibility, inboxKey } from "@/lib/intents-score";
+import { compatibility, inboxKey, newestFirst } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
 import { reciprocateInterest } from "@/lib/intents-reciprocate";
@@ -584,7 +584,7 @@ export const listDiscover = createServerFn({ method: "GET" })
         ),
         updated_at: row.updated_at,
       }))
-      .sort((a, b) => b.sort - a.sort || String(b.updated_at).localeCompare(String(a.updated_at)))
+      .sort((a, b) => b.sort - a.sort || newestFirst(a.updated_at, b.updated_at))
       .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
     await noteDiscoverShown(sql, context.userId, items.map((item) => item.user_id));
     return { items, incomplete: null };
@@ -849,7 +849,7 @@ export const listInbox = createServerFn({ method: "GET" })
           row.level,
         ),
       }))
-      .sort((a, b) => b.sort - a.sort || String(b.created_at).localeCompare(String(a.created_at)))
+      .sort((a, b) => b.sort - a.sort || newestFirst(a.created_at, b.created_at))
       .map(({ sort: _sort, created_at: _created, ...item }) => item);
     await noteInboxShown(sql, context.userId, items);
     return { items };
