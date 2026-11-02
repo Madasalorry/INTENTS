@@ -90,25 +90,30 @@ Use session agents when parallel work offers a genuine advantage. Do not create 
 
 **Session agents are specialists, not independent project managers.** They may investigate, recommend, implement assigned changes and report results. They must not redefine objectives, change established product decisions or override instructions from the primary session. The primary session has final decision-making authority.
 
-### 2. Model and effort selection
+### 2. Model routing
 
-Defaults when assigning work:
+Ultracode is a **session** setting only. Agent-start accepts effort: low, medium, high, xhigh, max. You cannot set Ultracode on a subagent.
 
-| Task | Model / mode | Effort |
-|---|---|---|
-| Simple commands, documentation and checks | Sonnet | Medium |
-| Small code changes | Sonnet | Medium |
-| Feature implementation | Sonnet | High |
-| Routine code / PR review | Sonnet | Medium |
-| Complex integration work | Ultracode | High |
-| Backend and database investigation | Ultracode | High |
-| Analytics and data integrity audit | Ultracode | High |
-| Security and authentication review | Ultracode | Extra High |
-| Major architecture or release review | Ultracode | Extra High |
+| Task | Model | Effort | Ultracode |
+|------|-------|--------|-----------|
+| Mechanical (rename, comment, stub, run existing test) | Haiku | low/medium | No |
+| Standard implementation following existing pattern | Sonnet | medium/high | No |
+| Token economics, match, safety, expiry, filters, concurrency | Opus | high/xhigh | Yes (new session) |
+| New abstraction or conflicting locked docs | Opus | xhigh | Yes (new session) |
+| High-risk review / invariant check | Opus | high/xhigh | Yes (new session preferred) |
 
-**Ultracode** is an existing option at the bottom of the effort menu in the Claude session. It is chosen from that menu, not named as a model. Where the table says Ultracode, use that option for the task.
+**Ultra discipline** (Ultracode session): test first, small diff, invariant comment + assertion, re-run behavioural tests, 5-line checklist. Stop if >200 lines or two failed attempts.
 
-These are defaults, not mandatory settings. Use the lowest effort level that suits the task.
+**Mismatch prompt** (emit and stop if model/effort/Ultracode wrong):
+
+> **Model/mode mismatch**  
+> Current: [model] / [effort] / Ultracode [yes/no]  
+> Task: [short]  
+> Recommended: [model] / [effort] / Ultracode [yes/no]  
+> Ultracode must be set on the session itself.  
+> Options: 1) switch here  2) new session with correct settings (preferred if Ultracode needed)  3) proceed with risk acknowledged.
+
+Coordinator: Sonnet (medium/high, Ultracode off). Spawn Haiku for mechanical work. For Ultracode tickets prefer a new session over a subagent. Hand over only the relevant locked doc + service + test.
 
 ### 3. Delegation rules
 
@@ -119,7 +124,7 @@ Delegate independent work only where parallel execution offers a genuine advanta
 - One agent checks test coverage and regression risks.
 - One agent reviews security implications.
 
-For larger workflows, Ultracode may coordinate multiple agents and distribute investigation or implementation tasks.
+For larger workflows, the primary session coordinates the agents and distributes investigation or implementation tasks. Tasks that need Ultracode follow the routing in section 2.
 
 The primary session must:
 
