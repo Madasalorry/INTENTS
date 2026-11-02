@@ -106,7 +106,7 @@ Defaults when assigning work:
 | Security and authentication review | Ultracode | Extra High |
 | Major architecture or release review | Ultracode | Extra High |
 
-**Ultracode** is an option at the bottom of the effort selector in the session. Where the table says Ultracode, the task needs that option rather than a plain Sonnet setting.
+**Ultracode** is an existing option at the bottom of the effort menu in the Claude session. It is chosen from that menu, not named as a model. Where the table says Ultracode, use that option for the task.
 
 These are defaults, not mandatory settings. Use the lowest effort level that suits the task.
 
