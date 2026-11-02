@@ -50,7 +50,19 @@ Five Playwright projects, in this order (`audit` last, over everything the other
 | `api` | 2, 3 | `/api/v1/interests` over HTTP: signed-out 401, strict body validation, a client-chosen sender refused, locked costs and running balance in the answer, 409s for repeat, incoming, matched and unmatched pairs, 429 at the cap, and what analytics records for REST sends. |
 | `mechanics` | 4 | Discover orders by compatibility only (spending never moves anyone); Inbox order is compatibility plus the +0/+5/+7 boost, then newest; recipients see a badge only and never cost, balance or a score; a recipient's control (no response, no match, no refund, no notice); tie-breaks (docs/14); notification immediacy (skipped, see below). |
 | `browser` | 2, 3 | Journeys in a real browser: sign-up, notice, onboarding, sign-out, sign-in, wrong password, a refused email; Discover list, order and view events checked against an independent oracle (`e2e/lib/oracle.ts`); "Who you see" changes and their events; allocation at every level with the five-way comparison; the cap refusal; interest received, opened, answered with interest back, match, conversation, unmatch; dismiss; the recipient's Dismissed list (struck through, no actions, kept after a reload, nothing for the sender, gone after a block); no response then expiry and refund; a whole session; two devices. |
+| `browser` (autopilot) | 2, 3, 4 | `browser/06-autopilot.spec.ts`: autonomous demo profiles (`docs/demo/AUTOPILOT.md`) through the whole stack, see below. |
 | `audit` | 3 | Every row and event in the database afterwards: balances and daily spend in range, one pending interest and one match per pair, one `tokens_spent` / `interest_sent` / `interest_received` per real interest with matching values and balance arithmetic, refunds exactly once and only for expired interests, one `match_created` per match, no duplicate one-off events, subject and account type on every event, session attribution against the sign-in registry, order and timestamps, nothing personal in analytics, and the owner's dashboard export equal to the same figures counted from the database. |
+
+### Autonomous demo profiles
+
+A bot's behaviour is data (`profiles.autopilot`), so each journey gives one demo profile exactly the behaviour it needs (initiate, level, answer match / dismiss / silence, no delay), switches every other bot off for the duration and restores them afterwards (`e2e/lib/autopilot.ts`). The trigger is the daily sweep (`/api/cron/expire`, the documented path); one journey instead waits out the 20 second throttle and lets the tester's own Inbox request trigger it. The journeys check that a bot:
+
+- opens to a real tester at the locked cost, once (repeated and parallel sweeps change nothing), and the tester sees a badge only, pays nothing and loses nothing;
+- answers a tester's interest with an interest back (a real match through the normal spend-and-match code, a silent chat that stays silent, tester events and balances unchanged), a dismissal (no refund, hidden both ways, not told, 409 `pair_unavailable`) or silence (pending, then expiry with one refund);
+- has its own interest expire and refunded once, never opens to the same tester twice, and with no allowance does nothing and writes no refusal rows;
+- is set apart in analytics: the owner's CSV export marks what a bot does (spend, interest sent and received from it, the match, messages in its match, the seeded sample-sam interest) as test data, and what a tester does stays real.
+
+The audit then checks every bot interest in the database (one `tokens_spent` / `interest_sent` / `interest_received` each, cost, balance arithmetic, daily cap), the bot limits (real testers only, one opening per pair, at most 3 pending openings per tester, a bot never writes a message), the export's test-data flags across the whole run, and that bots never count in the tester-to-tester dashboard figures (default view).
 
 ### The five-way comparison
 
