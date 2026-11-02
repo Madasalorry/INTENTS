@@ -34,6 +34,12 @@ const HABIT = ["", "no", "sometimes", "yes"];
 
 export const DEMO_PREFIX = "demo-";
 
+/** The profile's picture: its own `photo`, else the config's `photoPattern` with {n} filled in, else `photo`. */
+export function photoFor(config, p) {
+  if (p.photo) return p.photo;
+  return config.photoPattern ? config.photoPattern.replace("{n}", String(p.n)) : config.photo;
+}
+
 const LEVEL_KEYS = ["standard", "high", "strong"];
 
 /**
@@ -112,7 +118,7 @@ export function buildDemoRows(config) {
       smoking,
       drinking,
       prompts,
-      photos: [config.photo],
+      photos: [photoFor(config, p)],
       age_min: Math.max(18, p.age - 15),
       age_max: Math.min(80, p.age + 15),
       max_distance_km: radius,

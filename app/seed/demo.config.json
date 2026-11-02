@@ -2,6 +2,7 @@
   "centre": "London",
   "radiusKm": 100,
   "photo": "/uploads/sample.svg",
+  "photoPattern": "/uploads/demo-{n}.svg",
   "personas": {
     "keen":      { "initiate": 0.8, "levels": { "standard": 2, "high": 4, "strong": 4 }, "reply": { "match": 0.8, "dismiss": 0.1 }, "delayMinutes": [2, 10] },
     "steady":    { "initiate": 0.5, "levels": { "standard": 6, "high": 3, "strong": 1 }, "reply": { "match": 0.6, "dismiss": 0.2 }, "delayMinutes": [5, 30] },

@@ -12,6 +12,7 @@
     "build": "node scripts/with-app-env.mjs vite build && npm run db:migrate",
     "db:migrate": "node scripts/migrate.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "avatars:demo": "node scripts/generate-avatars.mjs",
     "account:delete": "node --experimental-strip-types --no-warnings scripts/account-delete.mjs",
     "beta:close": "node --experimental-strip-types --no-warnings scripts/beta-close.mjs",
     "build:dev": "node scripts/with-app-env.mjs vite build --mode development",

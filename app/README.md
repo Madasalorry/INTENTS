@@ -214,7 +214,7 @@ TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/intents_test npm test
 
 ### Demo profiles (demo Stage C2)
 
-`seed/demo.config.json` holds 40 demo profiles (`demo-1` to `demo-40`, `is_sample = true`) in real towns within 100 km of London. 14 of them are autonomous: on a testing build (`DEMO_MODE=true`) they open interests to testers and answer theirs, under every normal rule (see `docs/demo/AUTOPILOT.md`; `DEMO_AUTOPILOT=off` switches it off). Load them into a Postgres database after migrating:
+`seed/demo.config.json` holds 40 demo profiles (`demo-1` to `demo-40`, `is_sample = true`) in real towns within 100 km of London. Each has a generated illustrated portrait (`public/uploads/demo-<n>.svg`, `npm run avatars:demo`, see `docs/demo/AVATARS.md`). 14 of them are autonomous: on a testing build (`DEMO_MODE=true`) they open interests to testers and answer theirs, under every normal rule (see `docs/demo/AUTOPILOT.md`; `DEMO_AUTOPILOT=off` switches it off). Load them into a Postgres database after migrating:
 
 ```bash
 DATABASE_URL=postgres://… npm run seed:demo             # insert or update; safe to re-run

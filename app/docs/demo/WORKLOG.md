@@ -274,3 +274,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Pinned:** `AUTOPILOT-01` and `REVIEW-PUBLIC-01` item 7 in `CLAUDE.md` (review before any public deployment). Bot chat messages: later stage.
 - **Noted, not mine:** `dashboard-metrics.test.mjs` "the figures from a history made by the real code" is flaky on a clean tree too (fails about 1 run in 3; it compares event times that can share a millisecond).
 - **After deploy:** run `npm run db:migrate` (the build does) then `npm run seed:demo` to load the new profiles and behaviour. Existing testers can get up to 3 opening interests at their next load.
+
+## 2026-11-02 — Demo profile pictures (AVATARS)
+
+- **What:** an illustrated, gender-matched, passport-style portrait for each of the 40 demo profiles, drawn in code (`scripts/generate-avatars.mjs`, `npm run avatars:demo`) into `public/uploads/demo-<n>.svg`, linked by `photoPattern` in the seed config. Hair colour, length and style, eye colour, face shape and skin tone are randomised per profile (seeded by profile number, so stable); only men get beards; grey hair is likely from 52.
+- **Not photographs:** no image model was available. They are deliberately avatar-like. Real photos can replace them per profile (`photo` in the config).
+- **Preview:** Playground sidebar section "6. Sample profile photos" (grid, gender filter, tap for details).
+- **Display:** `/uploads/*.svg` already passes `cleanPhotos`; no schema change. Checked in the Playground at desktop and phone width, all images loaded. Not checked in a signed-in Discover card (dev mode is not seeded); run `npm run seed:demo` on the demo database to attach them.
+- **Tests:** `scripts/avatars.test.mjs` (4): every profile has its own accepted picture, files are safe SVG and match the generator, gender match, variety.
+- **After deploy:** run `npm run seed:demo` so the demo profiles point at their pictures.
