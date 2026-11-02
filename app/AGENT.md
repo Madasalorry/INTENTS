@@ -67,3 +67,120 @@ A live preview for trying display changes on the real screens (Landing, Onboardi
 - Reciprocate creates one match. Tokens stay spent.
 - A Serious Relationship deal-breaker still shows Dating, and hides Short-term or FWB.
 - Block, report, and flag do not notify the other person and do not refund.
+
+## Session Agent Delegation Rules
+
+How to decide whether a session needs agents, which model and effort each task gets, and who is accountable. These rules sit on top of the locked product rules in `../CLAUDE.md`; delegation never relaxes them.
+
+### 1. General principle
+
+Use session agents when parallel work offers a genuine advantage. Do not create agents to make a task look more sophisticated. Prefer one agent for straightforward, self-contained work.
+
+**Primary session: coordinator and decision-maker.** The primary Claude Code session is always responsible for overall control of the task. It must:
+
+- Understand and retain the overall project context and objectives.
+- Decide how work is divided and delegated.
+- Select appropriate models and effort levels.
+- Assign clearly defined tasks to specialist session agents.
+- Coordinate dependencies and prevent conflicting work.
+- Review and evaluate all agent findings and proposed changes.
+- Resolve conflicting recommendations.
+- Decide what is implemented and integrated.
+- Verify the combined result and report completion.
+
+**Session agents are specialists, not independent project managers.** They may investigate, recommend, implement assigned changes and report results. They must not redefine objectives, change established product decisions or override instructions from the primary session. The primary session has final decision-making authority.
+
+### 2. Model and effort selection
+
+Defaults when assigning work:
+
+| Task | Model / mode | Effort |
+|---|---|---|
+| Simple commands, documentation and checks | Sonnet | Medium |
+| Small code changes | Sonnet | Medium |
+| Feature implementation | Sonnet | High |
+| Routine code / PR review | Sonnet | Medium |
+| Complex integration work | Ultracode | High |
+| Backend and database investigation | Ultracode | High |
+| Analytics and data integrity audit | Ultracode | High |
+| Security and authentication review | Ultracode | Extra High |
+| Major architecture or release review | Ultracode | Extra High |
+
+These are defaults, not mandatory settings. Use the lowest effort level that suits the task.
+
+### 3. Delegation rules
+
+Delegate independent work only where parallel execution offers a genuine advantage. Examples:
+
+- One agent reviews frontend changes.
+- One agent reviews backend and database changes.
+- One agent checks test coverage and regression risks.
+- One agent reviews security implications.
+
+For larger workflows, Ultracode may coordinate multiple agents and distribute investigation or implementation tasks.
+
+The primary session must:
+
+- Define the boundaries of each agent's responsibility.
+- Make sure agents do not duplicate work.
+- Coordinate shared-file modifications.
+- Review outputs before integrating them.
+- Resolve dependencies between specialist tasks.
+
+Do not give several agents the same task unless independent verification is specifically useful.
+
+### 4. Agent instructions
+
+Every delegated task must include:
+
+- A clearly defined objective.
+- The relevant files or areas of the repository.
+- The specific expected deliverables.
+- Any restrictions or established project decisions (point to the relevant locked rules in `../CLAUDE.md`).
+- Whether the agent may modify files or is investigation-only.
+- Any dependencies on other agents or tasks.
+
+Agents must report findings, changes made, tests performed and outstanding assumptions.
+
+Agents must not independently:
+
+- Change shared architecture or established product mechanics.
+- Modify another agent's assigned work without coordination.
+- Change project configuration or deployment settings without approval.
+- Merge branches or deploy changes.
+
+### 5. Token efficiency
+
+- Use one agent for simple tasks.
+- Delegate only work that can genuinely happen independently.
+- Do not give every agent the full project history. Provide relevant files, context and instructions only.
+- Prefer concise findings over lengthy summaries.
+- Do not repeat investigations already completed.
+- Reuse existing test results and documentation.
+- Avoid repeated reviews that add no assurance.
+- Stop agents once their assigned deliverables are complete.
+
+The primary session consolidates specialist findings rather than reproducing their investigations.
+
+### 6. Final verification
+
+The primary session must review all delegated outputs before integrating changes. For code changes:
+
+- Inspect the combined changes.
+- Check for conflicts and unintended overlapping modifications.
+- Run the relevant tests (see "Checks" in `../CLAUDE.md`).
+- Check for regressions.
+- Verify that established product mechanics remain unchanged.
+
+For GitHub pull requests and merges, keep human approval requirements. No agent may treat its own successful task completion as approval to merge or deploy.
+
+### 7. Reporting
+
+At completion, the primary session gives a concise summary of:
+
+- Agents used and their responsibilities.
+- Model / effort choices, where relevant.
+- Changes made and integrated.
+- Tests executed and results.
+- Outstanding risks or decisions.
+- Any work deliberately left for later.
