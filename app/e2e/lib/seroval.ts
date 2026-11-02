@@ -64,6 +64,12 @@ function hashedNames() {
   return hashed;
 }
 
+/** Production URL path of a server function by its export name (the inverse of `serverFnName`). */
+export function serverFnPath(name: string): string {
+  for (const [hash, fn] of hashedNames()) if (fn === name) return `/_serverFn/${hash}`;
+  throw new Error(`No server function named ${name}`);
+}
+
 /** The server function's name, from its URL (dev: `/_serverFn/<base64 {file, export}>`; production: a hash). */
 export function serverFnName(url: string): string {
   const id = url.split("/_serverFn/")[1]?.split("?")[0];

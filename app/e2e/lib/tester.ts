@@ -4,7 +4,7 @@ import { expect, type Browser, type BrowserContext, type Page } from "@playwrigh
 import { t } from "../../src/lib/copy.ts";
 import { APP_ROOT, BASE_URL, POOL, TESTER_PASSWORD } from "./config.mjs";
 import { q } from "./db.ts";
-import { decodeServerFnBody, decodeServerFnRequest, serverFnName } from "./seroval.ts";
+import { decodeServerFnBody, decodeServerFnRequest, serverFnName, serverFnPath } from "./seroval.ts";
 
 /** A 8x8 PNG. The app resizes photos in the browser, so any valid image works. */
 const PNG = Buffer.from(
@@ -336,6 +336,43 @@ export class Tester {
     // A reply that matches sends the person to Chat.
     if (call.fn === "reciprocate" && call.result?.ok) this.active = "chat";
     return call;
+  }
+
+  /**
+   * Calls a POST server function as this person, from their signed-in session, for an action the screen
+   * offers no button for (production build only). Same wire format the app itself sends.
+   */
+  async callServerFn(fn: string, data: Record<string, string>) {
+    const keys = Object.keys(data);
+    const body = {
+      t: {
+        t: 10, i: 0,
+        p: {
+          k: ["data", "context"],
+          v: [
+            { t: 10, i: 1, p: { k: keys, v: keys.map((k) => ({ t: 1, s: data[k] })) }, o: 0 },
+            { t: 11, i: 2, p: { k: ["bearerToken"], v: [{ t: 2, s: 1 }] }, o: 0 },
+          ],
+        },
+        o: 0,
+      },
+      f: 127,
+      m: [],
+    };
+    // From inside the page, so the request is same-origin with the person's own cookies, like the app's own calls.
+    const out = await this.page.evaluate(
+      async ({ url, body }) => {
+        const response = await fetch(url, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json", accept: "application/json", "x-tsr-serverFn": "true" },
+          body: JSON.stringify(body),
+        });
+        return { status: response.status, text: await response.text() };
+      },
+      { url: serverFnPath(fn), body },
+    );
+    return { status: out.status, text: out.text, result: decodeServerFnBody(out.text) as any };
   }
 
   /** Opens the Inbox fresh and returns the names shown on its cards, in order. */
