@@ -55,3 +55,21 @@ test("motion: the utilities read the tokens, and the switch uses them and still 
   assert.doesNotMatch(src, /transition-(colors|transform)/, "no fixed-speed transitions left");
   assert.match(src, /motion-reduce:transition-none/, "reduced motion still turns it off");
 });
+
+test("open and close motion: both overlays and panels use it, it follows the motion tokens, and reduced motion turns it off", () => {
+  const css = read("src/styles.css");
+  for (const name of ["kit-fade", "kit-rise"]) {
+    const block = css.slice(css.indexOf(`@utility ${name}`), css.indexOf("@utility", css.indexOf(`@utility ${name}`) + 10));
+    assert.match(block, /animation-duration: calc\(var\(--motion-duration, 0\.15\) \* 2 \* 1s\)/, name);
+    assert.match(block, /animation-timing-function: var\(--motion-ease/, name);
+    assert.match(block, /data-state="open"/, name);
+    assert.match(block, /data-state="closed"/, name);
+    assert.match(block, /prefers-reduced-motion: reduce[\s\S]*animation: none/, `${name} honours reduced motion`);
+  }
+  assert.doesNotMatch(css, /bounce|overshoot|elastic/i, "calm: no bounce");
+  for (const file of ["sheet", "confirm-dialog"]) {
+    const src = read(`src/components/ui/${file}.tsx`);
+    assert.match(src, /overlay-dim kit-fade/, `${file} overlay`);
+    assert.match(src, /kit-rise/, `${file} panel`);
+  }
+});

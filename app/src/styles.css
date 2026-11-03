@@ -88,6 +88,37 @@
 }
 
 /*
+ * Open and close motion for the kit's Sheet and ConfirmDialog: the dim fades, and the panel fades
+ * and rises a little. Twice the --motion-duration (0.3 s by default); 0 turns it off. Calm on
+ * purpose (docs/15): no bounce, no overshoot. Reduced-motion users get none (the
+ * utilities turn the animation off themselves). Radix waits for the close animation before it removes the element.
+ */
+@keyframes kit-fade-in { from { opacity: 0; } }
+@keyframes kit-fade-out { to { opacity: 0; } }
+@keyframes kit-rise-in { from { opacity: 0; transform: translateY(1rem); } }
+@keyframes kit-rise-out { to { opacity: 0; transform: translateY(1rem); } }
+@utility kit-fade {
+  animation-duration: calc(var(--motion-duration, 0.15) * 2 * 1s);
+  animation-timing-function: var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  animation-fill-mode: both;
+  &[data-state="open"] { animation-name: kit-fade-in; }
+  &[data-state="closed"] { animation-name: kit-fade-out; }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-state] { animation: none; }
+  }
+}
+@utility kit-rise {
+  animation-duration: calc(var(--motion-duration, 0.15) * 2 * 1s);
+  animation-timing-function: var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  animation-fill-mode: both;
+  &[data-state="open"] { animation-name: kit-rise-in; }
+  &[data-state="closed"] { animation-name: kit-rise-out; }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-state] { animation: none; }
+  }
+}
+
+/*
  * Type scale. Sizes follow --font-size-base and --font-size-display, with fallbacks equal to
  * Tailwind's text-xs..text-5xl, so the live app is unchanged until the playground sets them.
  * --m-scale is a per-module size multiplier (the playground sets it on a module's wrapper).
