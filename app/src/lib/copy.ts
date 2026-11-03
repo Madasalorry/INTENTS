@@ -14,6 +14,9 @@ export const COPY = {
   standard: {
     // Brand and landing (signed out)
     appName: "INTENTS",
+    notFoundTitle: "Something is very wrong. A tube quickly jumped out of the phone box & was visitor @ the Zoo",
+    notFoundImageAlt: "A train passing on tracks seen from above",
+    notFoundHome: "🫦 I so want this to work for us",
     landingTitle: "A quieter kind of interest.",
     landingBody: "You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.",
     landingChecking: "Checking your session…",
