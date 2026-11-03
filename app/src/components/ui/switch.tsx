@@ -41,9 +41,9 @@ export function Switch({
         onCheckedChange={onCheckedChange}
         disabled={disabled}
         aria-describedby={hint ? hintId : undefined}
-        className="relative inline-flex h-8 before:absolute before:-inset-2 before:content-[''] w-[3.25rem] shrink-0 cursor-pointer items-center rounded-full border border-line bg-bg transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="relative inline-flex h-8 before:absolute before:-inset-2 before:content-[''] w-[3.25rem] shrink-0 cursor-pointer items-center rounded-full border border-line bg-bg motion-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
-        <RadixSwitch.Thumb className="block size-6 translate-x-[3px] rounded-full bg-muted transition-transform data-[state=checked]:translate-x-[23px] data-[state=checked]:bg-accent-ink motion-reduce:transition-none" />
+        <RadixSwitch.Thumb className="block size-6 translate-x-[3px] rounded-full bg-muted motion-transform data-[state=checked]:translate-x-[23px] data-[state=checked]:bg-accent-ink motion-reduce:transition-none" />
       </RadixSwitch.Root>
     </div>
   );

@@ -290,3 +290,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Live app unchanged:** at 0.8 the overlay's computed colour is identical to before (checked in a browser). The token is in `:root` of `styles.css` and in the saved design `midnight-2026-10-31.json` (one key added, because `live-design.test.mjs` keeps the saved JSON, `styles.css` and the code defaults in step). `original-warm-paper.json` is untouched; importing it fills the new token from the default.
 - **Tests:** `scripts/radix-kit-tokens.test.mjs` (token def and default, the utility, both overlays use it and none hardcodes a dim).
 - **Next, not started:** Motion tokens (`--motion-duration`, `--motion-ease`) for the kit's transitions, CSS only.
+
+## 2026-11-03 — Motion options for the Radix kit (CSS only)
+
+- **What:** two playground tokens, `--motion-duration` (seconds, default 0.15, range 0 to 0.6, 0 turns it off) and `--motion-ease` (Standard, Gentle, Soft or Even). They drive the kit's only transitions today, the Switch's colour and thumb movement, through two `styles.css` utilities (`motion-colors`, `motion-transform`) that replace Tailwind's fixed `transition-colors` and `transition-transform`. Controls: "Motion" group in the playground's "5. RGB and size" panel; toggle the switch on the **Kit** screen to see it.
+- **Live app unchanged:** defaults are Tailwind's own (150 ms, standard curve); the computed styles match (checked in a browser). Reduced-motion users still get none: `motion-reduce:transition-none` still wins (checked with reduced motion emulated).
+- **No new package.** Added the `ease` token kind (a preset list, like "Radius full"). Both tokens are in `:root` and in the saved `midnight-2026-10-31.json` (the live-design test keeps them in step).
+- **Not done (needs a decision):** Sheet and dialog open or close animations. Today they have none, so adding one changes the live look; the tokens are ready to drive it. The `motion` package is not needed for that.
+- **Built on top of the overlay-dim change (#72)** (same files), so merge #72 first.
+- **Tests:** two more tests in `scripts/radix-kit-tokens.test.mjs`.
