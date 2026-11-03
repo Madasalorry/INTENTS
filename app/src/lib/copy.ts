@@ -14,6 +14,9 @@ export const COPY = {
   standard: {
     // Brand and landing (signed out)
     appName: "INTENTS",
+    notFoundTitle: "Page not found",
+    notFoundBody: "That page does not exist.",
+    notFoundHome: "Back to INTENTS",
     landingTitle: "A quieter kind of interest.",
     landingBody: "You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.",
     landingChecking: "Checking your session…",
