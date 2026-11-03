@@ -85,7 +85,7 @@ export function ChatCard({
             {message.sender_id !== "me" && current && message.sender_id === current.other_id && (
               <button
                 type="button"
-                className="mt-1 type-xs text-muted"
+                className="mt-1 inline-flex min-h-11 items-center type-xs text-muted"
                 disabled={message.flagged}
                 onClick={() => onFlag(message.id)}
               >
