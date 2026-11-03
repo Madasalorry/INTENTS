@@ -41,7 +41,8 @@ test.describe("database consistency", () => {
   test("every interest's cost equals its level's cost, and every status is a known one", async () => {
     const bad = interests.filter((i) => COST[i.level as keyof typeof COST] !== Number(i.cost));
     expect(bad.map((i) => [i.id, i.level, i.cost])).toEqual([]);
-    const known = new Set(["pending", "matched", "dismissed", "expired", "unmatched", "closed", "blocked"]);
+    // blocked_closed: a pending interest closed by a block (src/lib/intents-safety.ts)
+    const known = new Set(["pending", "matched", "dismissed", "expired", "unmatched", "closed", "blocked", "blocked_closed"]);
     const unknown = interests.filter((i) => !known.has(String(i.status)));
     expect(unknown.map((i) => [i.id, i.status]), "unrecognised interest statuses").toEqual([]);
   });
