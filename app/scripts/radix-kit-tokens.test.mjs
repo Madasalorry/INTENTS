@@ -32,3 +32,26 @@ test("the sheet and the confirm dialog both use it, and no kit overlay hardcodes
     assert.doesNotMatch(src, /bg-bg\/\d+/, `${file} has no fixed dim`);
   }
 });
+
+test("motion: the speed and easing tokens default to Tailwind's own, so the live look is unchanged", () => {
+  const speed = TOKEN_BY_NAME["--motion-duration"];
+  assert.equal(speed.kind, "number");
+  assert.equal(DEFAULT_TOKENS["--motion-duration"], "0.15");
+  assert.ok(speed.min === 0 && speed.max === 0.6 && speed.step === 0.05);
+  assert.equal(TOKEN_BY_NAME["--motion-ease"].kind, "ease");
+  assert.equal(DEFAULT_TOKENS["--motion-ease"], "cubic-bezier(0.4, 0, 0.2, 1)");
+});
+
+test("motion: the utilities read the tokens, and the switch uses them and still honours reduced motion", () => {
+  const css = read("src/styles.css");
+  for (const name of ["motion-colors", "motion-transform"]) {
+    const block = css.slice(css.indexOf(`@utility ${name}`));
+    assert.match(block, /transition-duration: calc\(var\(--motion-duration, 0\.15\) \* 1s\)/, name);
+    assert.match(block, /transition-timing-function: var\(--motion-ease, cubic-bezier\(0\.4, 0, 0\.2, 1\)\)/, name);
+  }
+  const src = read("src/components/ui/switch.tsx");
+  assert.match(src, /motion-colors/);
+  assert.match(src, /motion-transform/);
+  assert.doesNotMatch(src, /transition-(colors|transform)/, "no fixed-speed transitions left");
+  assert.match(src, /motion-reduce:transition-none/, "reduced motion still turns it off");
+});

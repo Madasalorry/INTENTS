@@ -43,6 +43,8 @@
   --badge-padding-x: 0.75rem;
   --badge-padding-y: 0.125rem;
   --overlay-dim: 0.8;
+  --motion-duration: 0.15;
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @layer base {
@@ -67,6 +69,22 @@
  */
 @utility overlay-dim {
   background-color: color-mix(in oklab, var(--color-bg) calc(var(--overlay-dim, 0.8) * 100%), transparent);
+}
+
+/*
+ * Motion for the Radix kit (components/ui). --motion-duration is in seconds (0 turns it off) and
+ * --motion-ease is a CSS easing. The defaults are Tailwind's own (150 ms, standard curve), so the
+ * live look is unchanged. Reduced-motion users still get none (the kit adds motion-reduce:transition-none).
+ */
+@utility motion-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-duration: calc(var(--motion-duration, 0.15) * 1s);
+  transition-timing-function: var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+}
+@utility motion-transform {
+  transition-property: transform, translate, scale, rotate;
+  transition-duration: calc(var(--motion-duration, 0.15) * 1s);
+  transition-timing-function: var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
 }
 
 /*
