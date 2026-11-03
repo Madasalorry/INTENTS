@@ -5,7 +5,15 @@ import { DEFAULT_MODULES } from "@/components/screens";
 import { DEFAULT_TOKENS } from "./tokens";
 import { LIVE_ICONS, LIVE_PALETTE_ID } from "../live-design";
 
-export const SCREEN_IDS = ["landing", "onboarding", "discover", "inbox", "chat", "you"] as const;
+export const SCREEN_IDS = [
+  "landing",
+  "onboarding",
+  "discover",
+  "inbox",
+  "chat",
+  "you",
+  "kit",
+] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
 /** Reference devices from docs/15_NO_BID_DESIGN_RULES.md, plus the short-screen check. */

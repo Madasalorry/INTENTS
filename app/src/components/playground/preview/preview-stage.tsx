@@ -19,6 +19,7 @@ const SCREEN_LABEL: Record<ScreenId, string> = {
   inbox: "Inbox",
   chat: "Chat",
   you: "You",
+  kit: "Kit",
 };
 
 /** What the live app looks like today: warm paper, default modules, no icons, original wording. */
