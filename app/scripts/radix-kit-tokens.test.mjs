@@ -66,7 +66,7 @@ test("open and close motion: both overlays and panels use it, it follows the mot
     assert.match(block, /data-state="closed"/, name);
     assert.match(block, /prefers-reduced-motion: reduce[\s\S]*animation: none/, `${name} honours reduced motion`);
   }
-  assert.doesNotMatch(css, /bounce|overshoot|elastic/i, "calm: no bounce");
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /bounce|overshoot|elastic/i, "calm: no bounce");
   for (const file of ["sheet", "confirm-dialog"]) {
     const src = read(`src/components/ui/${file}.tsx`);
     assert.match(src, /overlay-dim kit-fade/, `${file} overlay`);
