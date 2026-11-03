@@ -17,8 +17,8 @@ export function Tabs<V extends string>({
   onValueChange,
   items,
 }: {
-  /** Names the tab row for screen readers. */
-  label: string;
+  /** Optional name for the tab row (screen readers). Only from `t("key")`; leave it out if none exists. */
+  label?: string;
   value: V;
   onValueChange: (value: V) => void;
   items: TabItem<V>[];

@@ -18,10 +18,17 @@ test("one sender allocates at every level: costs, balance, stored rows and analy
       const pos = await sender.position();
       const uiBefore = await sender.headerBalance();
       expect(uiBefore).toBe(10 - spentSoFar);
-      // the card shows the three levels with their costs
+      // the sender's Express interest sheet shows what is left today and the three levels with their
+      // costs; closing it with "Not now" sends and spends nothing
+      await sender.page.getByRole("button", { name: t("expressInterest"), exact: true }).click();
+      const sheet = sender.page.getByRole("dialog");
+      await expect(sheet.getByText(t("tokensLeftToday", { n: uiBefore }), { exact: true }), "tokens left in the sheet").toBeVisible();
       for (const [lvl, label] of [["standard", t("costStandard")], ["high", t("costHigh")], ["strong", t("costStrong")]] as const) {
-        await expect(sender.page.getByText(label, { exact: true }).first(), `cost label for ${lvl}`).toBeVisible();
+        await expect(sheet.getByText(label, { exact: true }), `cost label for ${lvl}`).toBeVisible();
       }
+      await sheet.getByRole("button", { name: t("notNow") }).click();
+      await expect(sheet).toBeHidden();
+      expect(await sender.headerBalance(), "Not now spends nothing").toBe(uiBefore);
       const tappedAt = Date.now();
       const call = await sender.choose(level as Level);
       // the card leaves Discover once the interest is sent, and stays out after a reload

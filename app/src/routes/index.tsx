@@ -622,6 +622,7 @@ function Inbox({
     <div className="space-y-4">
       {items.map((item, index) => (
         <InboxCard
+          balance={balance}
           key={item.interest_id}
           item={item}
           note={note}

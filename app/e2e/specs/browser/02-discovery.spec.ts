@@ -3,7 +3,7 @@ import { t } from "../../../src/lib/copy.ts";
 import { maxSeq, q } from "../../lib/db.ts";
 import { Events } from "../../lib/events.ts";
 import { describeOrder, expectedDiscover, orderMatches } from "../../lib/oracle.ts";
-import { Tester } from "../../lib/tester.ts";
+import { Tester, chooseOption } from "../../lib/tester.ts";
 
 /** Opens Discover fresh and returns the displayed names. Compares with the independent oracle. */
 async function shows(v: Tester, label: string) {
@@ -124,7 +124,7 @@ test("search and filtering: changing 'Who you see' changes the list as the rules
     expect(r.names).not.toContain(b.name);
 
     // 2. show me Women: only a woman; unset-gender viewer is shown to "everyone"-profiles only, both ways
-    seq = await change(async () => { await v.page.getByLabel(new RegExp(`^${t("fieldShowMe")}`)).selectOption({ label: "Women" }); });
+    seq = await change(async () => { await chooseOption(v.page, new RegExp(`^${t("fieldShowMe")}`), "Women"); });
     ev = await Events.since(seq, [v.userId]);
     expect(ev.one("search_criteria_changed").props.changes).toEqual({ showMe: ["everyone", "women"] });
     r = await shows(v, "show me women");
@@ -137,7 +137,7 @@ test("search and filtering: changing 'Who you see' changes the list as the rules
     r = await shows(v, "1 km");
 
     // 4. deal-breaker "Dating only" keeps Dating and its neighbours, drops far intents, both ways
-    seq = await change(async () => { await v.page.getByLabel(new RegExp(`^${t("fieldDealbreaker")}`)).selectOption({ label: "Dating only" }); });
+    seq = await change(async () => { await chooseOption(v.page, new RegExp(`^${t("fieldDealbreaker")}`), "Dating only"); });
     ev = await Events.since(seq, [v.userId]);
     expect(ev.one("search_criteria_changed").props.fields).toEqual(["intentDealbreaker"]);
     r = await shows(v, "deal-breaker dating");

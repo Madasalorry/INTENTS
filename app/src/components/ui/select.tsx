@@ -1,5 +1,5 @@
 import { Select as RadixSelect } from "radix-ui";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { S } from "@/components/screens/style";
 import { usePortalContainer } from "./portal";
 
@@ -27,7 +27,8 @@ export function Select({
   onChange,
   disabled,
 }: {
-  label: string;
+  /** Text, or `<T k="…" />` so the playground can edit it. */
+  label: ReactNode;
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
@@ -59,6 +60,8 @@ export function Select({
             position="popper"
             sideOffset={4}
             collisionPadding={8}
+            // Inside a container (the playground phone), keep the list within it.
+            collisionBoundary={container ?? []}
             className="z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-md,1rem)] border border-line bg-bg text-ink shadow-lg"
           >
             <RadixSelect.Viewport className="p-1">

@@ -192,6 +192,7 @@ function MockInbox({
       {MOCK_INBOX.map((item) => (
         <InboxCard
           key={item.interest_id}
+          balance={MOCK_BALANCE}
           item={item}
           reporting={reporting === item.interest_id}
           onOpenProfile={() => onOpen(item.sender.profile_id)}

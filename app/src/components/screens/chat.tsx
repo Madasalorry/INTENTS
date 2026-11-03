@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ConfirmDialog } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 import { IconSlot } from "./icon-slot";
@@ -39,6 +41,9 @@ export function ChatCard({
   onFlag: (messageId: string) => void;
 }) {
   const t = useT();
+  // Block asks first (docs/12 "Block confirm"), as in Inbox. Unmatch stays one tap: docs/12 has
+  // no confirm wording for it.
+  const [confirmBlock, setConfirmBlock] = useState(false);
   return (
     <section className={S.cardPad}>
       <h2 className="font-display type-2xl">
@@ -53,17 +58,26 @@ export function ChatCard({
       <p className="type-sm">
         <T k="youBadgeLine" vars={{ badge: current?.my_badge ?? "" }} />
       </p>
-      <button type="button" className="mt-2 type-sm text-muted" onClick={onBlock}>
+      <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1 type-sm text-muted" onClick={() => setConfirmBlock(true)}>
         <IconSlot slot="safety" />
         <T k="block" />
       </button>
-      <button type="button" className="mt-2 ml-4 type-sm text-muted" onClick={onUnmatch}>
+      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onUnmatch}>
         <T k="unmatch" />
       </button>
-      <button type="button" className="mt-2 ml-4 type-sm text-muted" onClick={onReport}>
+      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onReport}>
         <T k="report" />
       </button>
       {reporting && current && <ReportForm name={current.display_name} onSubmit={onReportSubmit} />}
+      <ConfirmDialog
+        open={confirmBlock}
+        onOpenChange={setConfirmBlock}
+        title={t("blockConfirmTitle", { name: current?.display_name ?? "" })}
+        body={t("blockConfirmBody")}
+        confirmLabel={t("block")}
+        cancelLabel={t("notNow")}
+        onConfirm={onBlock}
+      />
       <div className="mt-4 space-y-2">
         {messages.map((message) => (
           <div key={message.id} className="rounded-[var(--radius-md,1rem)] bg-bg px-3 py-2">
@@ -71,7 +85,7 @@ export function ChatCard({
             {message.sender_id !== "me" && current && message.sender_id === current.other_id && (
               <button
                 type="button"
-                className="mt-1 type-xs text-muted"
+                className="mt-1 inline-flex min-h-11 items-center type-xs text-muted"
                 disabled={message.flagged}
                 onClick={() => onFlag(message.id)}
               >

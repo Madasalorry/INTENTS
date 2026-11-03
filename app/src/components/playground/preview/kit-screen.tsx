@@ -1,16 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { GENDERS } from "@/lib/intents-profile";
 import { MOCK_BALANCE, MOCK_PEOPLE, MOCK_YOU } from "@/lib/playground/mock-data";
 import { GENDER_LABEL, S, useT } from "@/components/screens";
-import {
-  ConfirmDialog,
-  Select,
-  Sheet,
-  SheetClose,
-  Switch,
-  Tabs,
-  UiPortalProvider,
-} from "@/components/ui";
+import { ConfirmDialog, Select, Sheet, SheetClose, Switch, Tabs } from "@/components/ui";
 
 type Level = "standard" | "high" | "strong";
 
@@ -22,26 +14,15 @@ type Level = "standard" | "high" | "strong";
  * are playground text, not app wording (there is no on/off setting in the app yet).
  */
 export function KitScreen() {
-  // Overlays open inside this phone's screen (the element carrying the tokens).
-  const anchor = useRef<HTMLDivElement>(null);
-  const [screen, setScreen] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    setScreen(anchor.current?.closest<HTMLElement>("[data-preview-scope]") ?? null);
-  }, []);
-
+  // Overlays open inside the phone: the device frame provides UiPortalProvider.
   return (
-    <UiPortalProvider container={screen}>
-      <div
-        ref={anchor}
-        className="flex flex-col gap-6 px-[var(--page-padding,1.25rem)] pb-6 pt-2 text-ink"
-      >
-        <SheetDemo />
-        <ConfirmDemo />
-        <SelectDemo />
-        <SwitchDemo />
-        <TabsDemo />
-      </div>
-    </UiPortalProvider>
+    <div className="flex flex-col gap-6 px-[var(--page-padding,1.25rem)] pb-6 pt-2 text-ink">
+      <SheetDemo />
+      <ConfirmDemo />
+      <SelectDemo />
+      <SwitchDemo />
+      <TabsDemo />
+    </div>
   );
 }
 
