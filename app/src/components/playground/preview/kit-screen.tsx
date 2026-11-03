@@ -1,17 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { GENDERS } from "@/lib/intents-profile";
 import { MOCK_BALANCE, MOCK_PEOPLE, MOCK_YOU } from "@/lib/playground/mock-data";
-import { GENDER_LABEL, S, useT } from "@/components/screens";
-import { ConfirmDialog, Select, Sheet, SheetClose, Switch, Tabs } from "@/components/ui";
-
-type Level = "standard" | "high" | "strong";
+import { ExpressInterest, GENDER_LABEL, S, useT } from "@/components/screens";
+import { ConfirmDialog, Select, Switch, Tabs } from "@/components/ui";
 
 /**
  * Playground "Kit" screen: the shared components in src/components/ui, inside the phone, with
  * the current design tokens and wording. Mock only: nothing is saved or sent.
  *
- * App wording comes from `t("key")`. The small section headings and the Switch's sample label
- * are playground text, not app wording (there is no on/off setting in the app yet).
+ * The Sheet and the confirms are the real ones the screens use, with their locked wording. The
+ * small section headings and the Switch's sample label are playground text, not app wording:
+ * there is no on/off setting in the app yet, so the Switch keeps a marked sample until one exists.
  */
 export function KitScreen() {
   // Overlays open inside the phone: the device frame provides UiPortalProvider.
@@ -35,90 +34,59 @@ function Part({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+/** The real Express interest sheet from the screens (profile.tsx), as Discover uses it. */
 function SheetDemo() {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [level, setLevel] = useState<Level | null>(null);
   const [note, setNote] = useState("");
-  const levels: { id: Level; label: string; cost: string }[] = [
-    { id: "standard", label: t("levelStandard"), cost: t("costStandard") },
-    { id: "high", label: t("levelHigh"), cost: t("costHigh") },
-    { id: "strong", label: t("levelStrong"), cost: t("costStrong") },
-  ];
   return (
     <Part name="Sheet">
-      <button
-        type="button"
-        className={S.primary}
-        onClick={() => {
-          setLevel(null);
-          setNote("");
-          setOpen(true);
-        }}
-      >
-        {t("expressInterest")}
-      </button>
+      <ExpressInterest
+        title={t("expressInterest")}
+        balance={MOCK_BALANCE}
+        onChoose={() => setNote(t("interestSentNote"))}
+      />
       {note && (
         <p role="status" className={S.muted}>
           {note}
         </p>
       )}
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        title={t("expressInterest")}
-        description={t("tokensLeftToday", { n: MOCK_BALANCE })}
-      >
-        <div className="flex flex-col gap-2">
-          {levels.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={level === item.id}
-              onClick={() => setLevel(item.id)}
-              className={`${S.choice} w-full text-left aria-pressed:border-accent`}
-            >
-              <span>{item.label}</span>
-              <span className={S.muted}>{item.cost}</span>
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          disabled={!level}
-          className={`${S.primary} disabled:opacity-50`}
-          onClick={() => {
-            setOpen(false);
-            setNote(t("interestSentNote"));
-          }}
-        >
-          {t("sendInterest")}
-        </button>
-        <SheetClose>
-          <button type="button" className={S.secondary}>
-            {t("notNow")}
-          </button>
-        </SheetClose>
-      </Sheet>
     </Part>
   );
 }
 
+/** Both confirms the app uses: Block (Inbox, Chat) and Unmatch (Chat), with their locked wording. */
 function ConfirmDemo() {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"block" | "unmatch" | null>(null);
   const name = MOCK_PEOPLE[0].name;
+  const close = (next: boolean) => {
+    if (!next) setOpen(null);
+  };
   return (
     <Part name="ConfirmDialog">
-      <button type="button" className={S.secondary} onClick={() => setOpen(true)}>
-        {t("block")}
-      </button>
+      <div className="flex gap-[var(--space-sm,0.5rem)]">
+        <button type="button" className={S.secondary} onClick={() => setOpen("block")}>
+          {t("block")}
+        </button>
+        <button type="button" className={S.secondary} onClick={() => setOpen("unmatch")}>
+          {t("unmatch")}
+        </button>
+      </div>
       <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
+        open={open === "block"}
+        onOpenChange={close}
         title={t("blockConfirmTitle", { name })}
         body={t("blockConfirmBody")}
         confirmLabel={t("block")}
+        cancelLabel={t("notNow")}
+        onConfirm={() => undefined}
+      />
+      <ConfirmDialog
+        open={open === "unmatch"}
+        onOpenChange={close}
+        title={t("unmatchConfirmTitle", { name })}
+        body={t("unmatchConfirmBody")}
+        confirmLabel={t("unmatch")}
         cancelLabel={t("notNow")}
         onConfirm={() => undefined}
       />
