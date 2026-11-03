@@ -234,7 +234,7 @@ export class Tester {
     await page.getByLabel(t("fieldAge"), { exact: true }).fill(String(opts.age ?? 30));
     await page.getByLabel(t("fieldCity"), { exact: true }).fill(opts.city ?? "London");
     if (opts.gender) await chooseOption(page, /^Gender/, opts.gender);
-    if (opts.intentLabel) await page.getByLabel(new RegExp(`^${t("fieldIntent")}`)).selectOption({ label: opts.intentLabel });
+    if (opts.intentLabel) await chooseOption(page, new RegExp(`^${t("fieldIntent")}`), opts.intentLabel);
     const submit = page.getByRole("button", { name: t("onboardingSubmit") });
     await this.hydrated(submit);
     await submit.click();
