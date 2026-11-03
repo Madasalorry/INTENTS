@@ -41,9 +41,9 @@ export function ChatCard({
   onFlag: (messageId: string) => void;
 }) {
   const t = useT();
-  // Block asks first (docs/12 "Block confirm"), as in Inbox. Unmatch stays one tap: docs/12 has
-  // no confirm wording for it.
+  // Block and Unmatch ask first (docs/12 "Block confirm", "Unmatch confirm").
   const [confirmBlock, setConfirmBlock] = useState(false);
+  const [confirmUnmatch, setConfirmUnmatch] = useState(false);
   return (
     <section className={S.cardPad}>
       <h2 className="font-display type-2xl">
@@ -62,7 +62,7 @@ export function ChatCard({
         <IconSlot slot="safety" />
         <T k="block" />
       </button>
-      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onUnmatch}>
+      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={() => setConfirmUnmatch(true)}>
         <T k="unmatch" />
       </button>
       <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onReport}>
@@ -77,6 +77,15 @@ export function ChatCard({
         confirmLabel={t("block")}
         cancelLabel={t("notNow")}
         onConfirm={onBlock}
+      />
+      <ConfirmDialog
+        open={confirmUnmatch}
+        onOpenChange={setConfirmUnmatch}
+        title={t("unmatchConfirmTitle", { name: current?.display_name ?? "" })}
+        body={t("unmatchConfirmBody")}
+        confirmLabel={t("unmatch")}
+        cancelLabel={t("notNow")}
+        onConfirm={onUnmatch}
       />
       <div className="mt-4 space-y-2">
         {messages.map((message) => (

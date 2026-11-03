@@ -141,7 +141,18 @@ test("interest received, opened, answered with interest back: a match, a convers
     // ---- unmatch: no refund, no notice, pair closed for good
     const beforeUn = { s: await account(sender.userId), r: await account(recip.userId) };
     const unSeq = await maxSeq();
+    // Unmatch asks first (docs/12 "Unmatch confirm"): Not now keeps the match, Unmatch ends it
     await recip.page.getByRole("button", { name: t("unmatch") }).click();
+    const unDialog = recip.page.getByRole("alertdialog");
+    await expect(unDialog.getByText(t("unmatchConfirmTitle", { name: sender.name }), { exact: true })).toBeVisible();
+    await expect(unDialog.getByText(t("unmatchConfirmBody"), { exact: true })).toBeVisible();
+    await expect(unDialog.getByRole("button", { name: t("notNow") })).toBeFocused();
+    await unDialog.getByRole("button", { name: t("notNow") }).click();
+    await expect(unDialog).toBeHidden();
+    await recip.settle();
+    expect((await q(`select active from matches where id=$1`, [match.id]))[0], "Not now keeps the match").toMatchObject({ active: true });
+    await recip.page.getByRole("button", { name: t("unmatch") }).click();
+    await unDialog.getByRole("button", { name: t("unmatch"), exact: true }).click();
     await expect(recip.page.getByText(t("chatRemoved"))).toBeVisible();
     await recip.settle();
     expect((await q(`select active, ended_at from matches where id=$1`, [match.id]))[0]).toMatchObject({ active: false });

@@ -114,7 +114,12 @@ No count, no badge, no date. The sender never sees this list.
 **Body:** A match happens when interest goes both ways.
 
 **Unmatch (quiet, no drama toast to the other person)**  
-Your side only: Chat removed.
+**Unmatch confirm title:** Unmatch {name}?  
+**Unmatch confirm body:** This removes the chat. You can’t match with them again.  
+**Unmatch confirm button:** Unmatch  
+**Cancel:** Not now  
+Your side only: Chat removed.  
+(Confirm added 2026-11-03, owner decision.)
 
 ---
 

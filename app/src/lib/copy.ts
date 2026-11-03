@@ -488,6 +488,9 @@ export const COPY = {
     youBadgeLine: "You · {badge}",
     unmatch: "Unmatch",
     chatRemoved: "Chat removed.",
+    // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.
+    unmatchConfirmTitle: "Unmatch {name}?",
+    unmatchConfirmBody: "This removes the chat. You can’t match with them again.",
     flagged: "Flagged",
     flag: "Flag",
     flaggedNote: "Flagged. They are not told.",
