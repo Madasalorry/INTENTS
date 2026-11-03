@@ -47,6 +47,10 @@ export type YouViewProps = {
   onSave: () => void;
 };
 
+/** Calm press and fade (docs/16): short, no bounce, off under reduced motion. */
+const PRESS = "transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100";
+const FADE_IN = "transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none";
+
 /** Your own profile: an edit form, and a preview of how others see the card. */
 export function YouView(props: YouViewProps) {
   const t = useT();
@@ -75,21 +79,21 @@ export function YouView(props: YouViewProps) {
             key={item}
             type="button"
             onClick={() => props.onScreen(item)}
-            className={`${S.tab} ${screen === item ? S.tabOn : S.tabOff}`}
+            className={`${S.tab} ${PRESS} ${screen === item ? S.tabOn : S.tabOff}`}
           >
             {item}
           </button>
         ))}
       </div>
       {screen === "preview" ? (
-        <>
+        <div key="preview" className={`space-y-4 ${FADE_IN}`}>
           <PublicProfile {...card} />
           <p className="type-sm text-muted">
             <T k="previewNote" />
           </p>
-        </>
+        </div>
       ) : (
-        <>
+        <div key="edit" className={`space-y-4 ${FADE_IN}`}>
           <h2 className="font-display type-3xl">
             <T k="editTitle" />
           </h2>
@@ -102,14 +106,14 @@ export function YouView(props: YouViewProps) {
             </p>
             <Gallery photos={photos} name={name || t("youFallbackName")} />
             <div className="mt-2 flex gap-[var(--space-sm,0.5rem)]">
-              <label className="min-h-11 flex-1 cursor-pointer rounded-[var(--radius-full,9999px)] bg-surface px-4 py-2 text-center type-sm">
+              <label className={`min-h-11 flex-1 cursor-pointer rounded-[var(--radius-full,9999px)] bg-surface px-4 py-2 text-center type-sm ${PRESS}`}>
                 <T k="addPhoto" />
                 <input type="file" accept="image/*" className="hidden" onChange={props.onPickPhoto} />
               </label>
               {photos.length > 0 && (
                 <button
                   type="button"
-                  className="min-h-11 rounded-[var(--radius-full,9999px)] px-4 type-sm text-muted"
+                  className={`min-h-11 rounded-[var(--radius-full,9999px)] px-4 type-sm text-muted ${PRESS}`}
                   onClick={props.onRemoveLastPhoto}
                 >
                   <T k="removeLastPhoto" />
@@ -235,11 +239,11 @@ export function YouView(props: YouViewProps) {
               ))}
             </select>
           </label>
-          <button type="button" className={S.primary} onClick={props.onSave}>
+          <button type="button" className={`${S.primary} ${PRESS}`} onClick={props.onSave}>
             <T k="save" />
           </button>
-          {note && <p className="type-sm text-muted">{note}</p>}
-        </>
+          {note && <p className={`type-sm text-muted ${FADE_IN}`}>{note}</p>}
+        </div>
       )}
     </section>
   );
