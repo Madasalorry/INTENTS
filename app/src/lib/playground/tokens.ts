@@ -54,6 +54,7 @@ export const TOKEN_DEFS: TokenDef[] = [
   { name: "--photo-height", label: "Photo height", group: "size", kind: "length", default: "20rem", min: 8, max: 30, step: 0.25, unit: "rem" },
   { name: "--badge-padding-x", label: "Badge padding across", group: "size", kind: "length", default: "0.75rem", min: 0.25, max: 2, step: 0.0625, unit: "rem" },
   { name: "--badge-padding-y", label: "Badge padding down", group: "size", kind: "length", default: "0.125rem", min: 0, max: 1, step: 0.0625, unit: "rem" },
+  { name: "--overlay-dim", label: "Dim behind sheets and dialogs", group: "size", kind: "number", default: "0.8", min: 0.4, max: 1, step: 0.05, unit: "", added: true },
 ];
 
 export type TokenName = (typeof TOKEN_DEFS)[number]["name"];

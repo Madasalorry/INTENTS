@@ -30,7 +30,7 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal container={container}>
-        <Dialog.Overlay className={`${position} inset-0 z-50 bg-bg/80`} />
+        <Dialog.Overlay className={`${position} inset-0 z-50 overlay-dim`} />
         <Dialog.Content
           onCloseAutoFocus={returnFocus}
           // With no description, say so, so Radix doesn't point at a missing element.
