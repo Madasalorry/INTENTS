@@ -3,7 +3,7 @@
 All live work is in `app/`. `archive/` is history only: don't edit it or take rules from it.
 
 Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or change product rules without an explicit product decision. Read the specific doc only when a task touches that area:
-`15_NO_BID_DESIGN_RULES` (any UI/design work) · `07_GATE` (tokens) · `14_SCORE_LOGIC` · `13_MATCH_LOGIC` · `12_COPY_RULES` · `09_EVENT_ANALYTICS_SCHEMA` · `11_MVP_FEATURE_CHECKLIST` · `EPIC2_NOTES` · `16_MOTION_RULES` (any animation, `/motion`, `motion-reviewer` or Motion MCP work; draft).
+`15_NO_BID_DESIGN_RULES` (any UI/design work) · `07_GATE` (tokens) · `14_SCORE_LOGIC` · `13_MATCH_LOGIC` · `12_COPY_RULES` · `09_EVENT_ANALYTICS_SCHEMA` · `11_MVP_FEATURE_CHECKLIST` · `EPIC2_NOTES` · `16_MOTION_RULES` (any animation, `/motion`, `motion-reviewer` or Motion MCP work).
 
 ## Fixed rules
 - 10 tokens a day, hard UTC reset, no rollover. Daily spend cap is 10, even after refunds.

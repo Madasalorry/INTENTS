@@ -1,6 +1,6 @@
-# 16 — Motion rules for agents (DRAFT)
+# 16 — Motion rules for agents (APPROVED)
 
-**Status:** Draft 2026-11-03. Not yet approved by the product owner.
+**Status:** Approved by the product owner 2026-11-03. Change only by an explicit owner decision.
 **Applies to:** every agent or AI (Claude Code, its subagents including `motion-reviewer`, and any other tool) that adds, changes, reviews or answers questions about animation in `app/`.
 **Builds on:** `15_NO_BID_DESIGN_RULES.md` (design, locked), `12_COPY_RULES.md` (copy), root `CLAUDE.md`.
 **Tools covered:** the `/motion` skill (`.claude/skills/motion/`), the `motion-reviewer` agent (`.claude/agents/`) and the `motion` MCP server (`.mcp.json`).
