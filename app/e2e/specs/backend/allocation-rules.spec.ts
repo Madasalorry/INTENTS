@@ -165,3 +165,37 @@ test("database constraints back the rules: one match per pair, ever; cost must e
   await q(`delete from matches where id = $1`, [`m-${a}`]);
   void today;
 });
+
+test("two people sending to each other at the same moment, on real parallel connections: one succeeds, one is refused, one spend", async () => {
+  for (let round = 0; round < 20; round += 1) {
+    const a = await mkUser("mutA"), b = await mkUser("mutB");
+    const seq = await maxSeq();
+    const [x, y] = await Promise.all([allocateInterest(db(), a, b, "strong"), allocateInterest(db(), b, a, "high")]);
+    expect([x, y].filter((r) => r.ok), `round ${round}: exactly one send succeeds`).toHaveLength(1);
+    expect([x, y].find((r) => !r.ok)).toEqual({ ok: false, code: 409, error: "incoming_interest_exists" });
+    expect(await q(`select 1 from interests where sender_id in ($1,$2)`, [a, b])).toHaveLength(1);
+    const ev = await Events.since(seq, [a, b]);
+    expect(ev.count("tokens_spent"), "one spend event").toBe(1);
+    expect(ev.count("interest_rejected")).toBe(1);
+    // the refused person spent nothing and can answer with interest back, which matches
+    const loser = x.ok ? b : a;
+    expect(await acct(loser)).toMatchObject({ balance: 10, daily_spend: 0 });
+    const pending = (await q(`select id from interests where sender_id in ($1,$2)`, [a, b]))[0]!.id;
+    expect((await reciprocateInterest(db(), loser, pending, "standard")).ok).toBe(true);
+  }
+});
+
+test("a block or a report closes the pair for sends, both ways, with a neutral answer and no spend", async () => {
+  const a = await mkUser("blkA"), b = await mkUser("blkB"), c = await mkUser("rptC"), d = await mkUser("rptD");
+  const seq = await maxSeq();
+  await q(`insert into blocks (blocker_id, blocked_id) values ($1,$2)`, [a, b]);
+  await q(`insert into reports (id, reporter_id, reported_id, reason) values ($1,$2,$3,'Spam')`, [`rep-${c}`, c, d]);
+  for (const [from, to] of [[a, b], [b, a], [c, d], [d, c]]) {
+    expect(await allocateInterest(db(), from, to, "high")).toEqual({ ok: false, code: 409, error: "pair_unavailable" });
+    expect(await acct(from)).toMatchObject({ balance: 10, daily_spend: 0 });
+  }
+  expect(await q(`select 1 from interests where sender_id in ($1,$2,$3,$4)`, [a, b, c, d])).toHaveLength(0);
+  const ev = await Events.since(seq, [a, b, c, d]);
+  expect(ev.named("interest_rejected").map((e) => e.props.reason)).toEqual(["pair_blocked", "pair_blocked", "pair_blocked", "pair_blocked"]);
+  expect(ev.count("tokens_spent") + ev.count("interest_sent") + ev.count("interest_received")).toBe(0);
+});
