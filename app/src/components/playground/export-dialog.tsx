@@ -1,6 +1,4 @@
-import * as AlertDialog from "@radix-ui/react-alert-dialog";
-import * as Dialog from "@radix-ui/react-dialog";
-import * as Tabs from "@radix-ui/react-tabs";
+import { AlertDialog, Dialog, Tabs } from "radix-ui";
 import { useRef, useState, type ChangeEvent } from "react";
 import { exportAll, parseImport } from "@/lib/playground/export";
 import { slugifyName } from "@/lib/playground/github-save";
