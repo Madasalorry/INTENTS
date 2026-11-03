@@ -120,6 +120,7 @@ test("REST interests: pair states refuse a send without revealing why a dismissa
     const unmatch = b.page.getByRole("button", { name: t("unmatch") });
     await b.hydrated(unmatch);
     await unmatch.click();
+    await b.page.getByRole("alertdialog").getByRole("button", { name: t("unmatch"), exact: true }).click();
     await expect.poll(async () => (await q(`select active from matches where user_a_id=$1 or user_b_id=$1`, [a.userId]))[0]?.active).toBe(false);
     const gone = await post(a, b);
     expect([gone.status(), await gone.json()]).toEqual([409, { error: "unmatched_pair" }]);
