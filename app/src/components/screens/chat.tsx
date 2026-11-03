@@ -58,14 +58,14 @@ export function ChatCard({
       <p className="type-sm">
         <T k="youBadgeLine" vars={{ badge: current?.my_badge ?? "" }} />
       </p>
-      <button type="button" className="mt-2 type-sm text-muted" onClick={() => setConfirmBlock(true)}>
+      <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1 type-sm text-muted" onClick={() => setConfirmBlock(true)}>
         <IconSlot slot="safety" />
         <T k="block" />
       </button>
-      <button type="button" className="mt-2 ml-4 type-sm text-muted" onClick={onUnmatch}>
+      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onUnmatch}>
         <T k="unmatch" />
       </button>
-      <button type="button" className="mt-2 ml-4 type-sm text-muted" onClick={onReport}>
+      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onReport}>
         <T k="report" />
       </button>
       {reporting && current && <ReportForm name={current.display_name} onSubmit={onReportSubmit} />}
