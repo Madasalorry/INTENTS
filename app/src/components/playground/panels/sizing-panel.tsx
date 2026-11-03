@@ -82,6 +82,12 @@ const GROUPS: Group[] = [
       { token: "--badge-padding-y", kind: "stepper", step: 0.125 },
     ],
   },
+  {
+    id: "overlay",
+    title: "Sheets and dialogs",
+    hint: "How dark the screen goes behind them. Open one on the Kit screen to see it.",
+    controls: [{ token: "--overlay-dim", kind: "slider" }],
+  },
 ];
 
 const WEIGHTS = [

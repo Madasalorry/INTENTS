@@ -42,6 +42,7 @@
   --photo-height: 20rem;
   --badge-padding-x: 0.75rem;
   --badge-padding-y: 0.125rem;
+  --overlay-dim: 0.8;
 }
 
 @layer base {
@@ -58,6 +59,14 @@
 @utility font-display {
   font-family: var(--font-display);
   font-weight: var(--font-weight-display, inherit);
+}
+
+/*
+ * The dim behind sheets and dialogs (the Radix kit in components/ui). --overlay-dim is how much
+ * of the background colour covers the screen: 0.8 is the live look (the same as bg-bg/80).
+ */
+@utility overlay-dim {
+  background-color: color-mix(in oklab, var(--color-bg) calc(var(--overlay-dim, 0.8) * 100%), transparent);
 }
 
 /*

@@ -283,3 +283,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Display:** `/uploads/*.svg` already passes `cleanPhotos`; no schema change. Checked in the Playground at desktop and phone width, all images loaded. Not checked in a signed-in Discover card (dev mode is not seeded); run `npm run seed:demo` on the demo database to attach them.
 - **Tests:** `scripts/avatars.test.mjs` (4): every profile has its own accepted picture, files are safe SVG and match the generator, gender match, variety.
 - **After deploy:** run `npm run seed:demo` so the demo profiles point at their pictures.
+
+## 2026-11-03 — Radix kit: overlay dim becomes a playground token (first Radix option)
+
+- **What:** `--overlay-dim` (default 0.8, range 0.4 to 1) controls how dark the screen goes behind the kit's Sheet and ConfirmDialog. It replaces the fixed `bg-bg/80` with an `overlay-dim` utility in `styles.css`, and appears in the playground's "5. RGB and size" panel under "Sheets and dialogs". Open a sheet or dialog on the **Kit** screen to see it.
+- **Live app unchanged:** at 0.8 the overlay's computed colour is identical to before (checked in a browser). The token is in `:root` of `styles.css` and in the saved design `midnight-2026-10-31.json` (one key added, because `live-design.test.mjs` keeps the saved JSON, `styles.css` and the code defaults in step). `original-warm-paper.json` is untouched; importing it fills the new token from the default.
+- **Tests:** `scripts/radix-kit-tokens.test.mjs` (token def and default, the utility, both overlays use it and none hardcodes a dim).
+- **Next, not started:** Motion tokens (`--motion-duration`, `--motion-ease`) for the kit's transitions, CSS only.

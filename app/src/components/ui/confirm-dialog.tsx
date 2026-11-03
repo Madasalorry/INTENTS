@@ -33,7 +33,7 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal container={container}>
-        <AlertDialog.Overlay className={`${position} inset-0 z-50 bg-bg/80`} />
+        <AlertDialog.Overlay className={`${position} inset-0 z-50 overlay-dim`} />
         <AlertDialog.Content
           onCloseAutoFocus={returnFocus}
           className={`${position} inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85%] w-full max-w-md flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-[var(--radius-lg,1.5rem)] border-t border-line bg-surface px-[var(--module-padding,1.25rem)] pt-5 text-ink focus:outline-none`}
