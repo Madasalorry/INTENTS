@@ -6,6 +6,23 @@ import { APP_ROOT, BASE_URL, POOL, TESTER_PASSWORD } from "./config.mjs";
 import { q } from "./db.ts";
 import { decodeServerFnBody, decodeServerFnRequest, serverFnName, serverFnPath } from "./seroval.ts";
 
+/**
+ * Pick an option in a labelled dropdown, native `<select>` or the kit's Radix Select
+ * (src/components/ui/select.tsx): open the box, click the option, wait for the list to close.
+ */
+export async function chooseOption(page: Page, label: RegExp, option: string) {
+  const control = page.getByLabel(label);
+  if ((await control.evaluate((el) => el.tagName)) === "SELECT") {
+    await control.selectOption({ label: option });
+    return;
+  }
+  await control.click();
+  const list = page.getByRole("listbox");
+  await list.getByRole("option", { name: option, exact: true }).click();
+  await expect(list).toBeHidden();
+  await expect(control).toContainText(option);
+}
+
 /** A 8x8 PNG. The app resizes photos in the browser, so any valid image works. */
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR4nGP8z8Dwn4EIwESMolGFhBUCABoBAhGkhEdbAAAAAElFTkSuQmCC",
@@ -216,7 +233,7 @@ export class Tester {
     await page.getByLabel(t("fieldName"), { exact: true }).fill(this.name);
     await page.getByLabel(t("fieldAge"), { exact: true }).fill(String(opts.age ?? 30));
     await page.getByLabel(t("fieldCity"), { exact: true }).fill(opts.city ?? "London");
-    if (opts.gender) await page.getByLabel(/^Gender/).selectOption({ label: opts.gender });
+    if (opts.gender) await chooseOption(page, /^Gender/, opts.gender);
     if (opts.intentLabel) await page.getByLabel(new RegExp(`^${t("fieldIntent")}`)).selectOption({ label: opts.intentLabel });
     const submit = page.getByRole("button", { name: t("onboardingSubmit") });
     await this.hydrated(submit);

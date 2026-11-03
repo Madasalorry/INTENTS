@@ -1,5 +1,6 @@
 import { GENDERS } from "@/lib/intents-profile";
 import type { CopyKey } from "@/lib/copy";
+import { Select } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 
@@ -33,20 +34,24 @@ export function Field({
   );
 }
 
-export function GenderSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function GenderSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
   const t = useT();
   return (
-    <label className="block type-sm text-muted">
-      <T k="fieldGender" />
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={S.input}>
-        <option value="">{t("selectSkip")}</option>
-        {GENDERS.map((gender) => (
-          <option key={gender} value={gender}>
-            {t(GENDER_LABEL[gender])}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label={<T k="fieldGender" />}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "", label: t("selectSkip") },
+        ...GENDERS.map((gender) => ({ value: gender, label: t(GENDER_LABEL[gender]) })),
+      ]}
+    />
   );
 }
 
@@ -63,16 +68,12 @@ export function SelectField({
 }) {
   const t = useT();
   return (
-    <label className="block type-sm text-muted">
-      {label}
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={S.input}>
-        {options.map((option) => (
-          <option key={option || "none"} value={option}>
-            {option || t("selectSkip")}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={options.map((option) => ({ value: option, label: option || t("selectSkip") }))}
+    />
   );
 }
 
