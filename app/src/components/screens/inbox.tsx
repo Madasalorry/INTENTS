@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 import { IconSlot } from "./icon-slot";
@@ -131,6 +132,8 @@ export function InboxCard({
   onReportSubmit: (reason: string, note: string) => Promise<boolean>;
 }) {
   const t = useT();
+  // Block asks first (docs/12 "Block confirm"); only the dialog's Block button blocks.
+  const [confirmBlock, setConfirmBlock] = useState(false);
   return (
     <article className={S.cardPad}>
       <h2 className="font-display type-2xl">
@@ -155,10 +158,19 @@ export function InboxCard({
         <T k="notForMe" />
       </button>
       <div className="mt-3 flex gap-2">
-        <Quiet label={t("block")} onClick={onBlock} />
+        <Quiet label={t("block")} onClick={() => setConfirmBlock(true)} />
         <Quiet label={t("report")} onClick={onReport} />
       </div>
       {reporting && <ReportForm name={item.sender.display_name} onSubmit={onReportSubmit} />}
+      <ConfirmDialog
+        open={confirmBlock}
+        onOpenChange={setConfirmBlock}
+        title={t("blockConfirmTitle", { name: item.sender.display_name })}
+        body={t("blockConfirmBody")}
+        confirmLabel={t("block")}
+        cancelLabel={t("notNow")}
+        onConfirm={onBlock}
+      />
     </article>
   );
 }
