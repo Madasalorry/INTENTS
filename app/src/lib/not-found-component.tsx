@@ -3,15 +3,17 @@ import { t } from "./copy";
 
 export function NotFoundComponent() {
   return (
-    <main
-      className={
-        "flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center " +
-        "bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50"
-      }
-    >
-      <h1 className="text-lg font-semibold">{t("notFoundTitle")}</h1>
-      <p className="max-w-md text-sm text-zinc-500 dark:text-zinc-400">{t("notFoundBody")}</p>
-      <Link to="/" className="text-sm underline">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-black py-8 text-center text-white">
+      <h1 className="px-6 text-xl font-semibold sm:text-2xl">{t("notFoundTitle")}</h1>
+      <img
+        src="/not-found.jpg"
+        alt={t("notFoundImageAlt")}
+        className="aspect-[21/9] w-full object-cover"
+      />
+      <Link
+        to="/"
+        className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-8 py-3 text-base font-semibold text-black"
+      >
         {t("notFoundHome")}
       </Link>
     </main>
