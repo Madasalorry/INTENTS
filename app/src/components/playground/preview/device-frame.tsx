@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { backgroundLayerStyle, scopeStyle } from "@/lib/playground/scope";
 import type { DeviceId, PlaygroundState } from "@/lib/playground/types";
 
@@ -116,7 +116,16 @@ export function DeviceFrame({
       <div
         data-preview-scope
         className="relative flex flex-col overflow-hidden"
-        style={{ ...scopeStyle(state), width, height, borderRadius: look.radius }}
+        style={
+          {
+            ...scopeStyle(state),
+            width,
+            height,
+            borderRadius: look.radius,
+            // The simulated home strip, so the kit's sheets (src/components/ui) clear it.
+            "--ui-safe-bottom": `${look.bottom}px`,
+          } as CSSProperties
+        }
       >
         {layer && (
           <div aria-hidden className="pointer-events-none absolute inset-0" style={layer} />

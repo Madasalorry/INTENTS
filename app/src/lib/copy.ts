@@ -467,6 +467,15 @@ export const COPY = {
     block: "Block",
     report: "Report",
 
+    // Locked lines from docs/12_COPY_RULES.md, added for the shared Sheet and ConfirmDialog
+    // (src/components/ui). Shown in the playground's Kit preview; not used by the live
+    // screens yet.
+    expressInterest: "Express interest",
+    sendInterest: "Send interest",
+    notNow: "Not now",
+    blockConfirmTitle: "Block {name}?",
+    blockConfirmBody: "They won’t be able to contact you. They won’t be told.",
+
     // Report form
     reportDone: "Thanks. We’ll review this.",
     reportTitle: "Report {name}",
