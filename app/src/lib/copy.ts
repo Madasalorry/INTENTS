@@ -423,6 +423,7 @@ export const COPY = {
     dashRefusal_already_matched: "Already matched",
     dashRefusal_unmatched_pair: "Previously unmatched",
     dashRefusal_pair_dismissed: "Pair closed by a dismissal",
+    dashRefusal_pair_blocked: "Pair closed by a block or report",
     dashRefusal_insufficient_balance: "Not enough tokens",
     dashRefusal_daily_spend_cap: "Daily limit",
     dashRefusal_interest_not_pending: "No longer open",
