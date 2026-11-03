@@ -344,10 +344,17 @@ export class Tester {
     return false;
   }
 
-  /** Taps one of the three level buttons on the card on screen. */
+  /**
+   * Expresses interest at `level` from the card on screen: opens the Express interest sheet
+   * (src/components/screens/profile.tsx), picks the level, then taps Send interest.
+   */
   async choose(level: Level) {
     const before = this.calls.length;
-    await this.page.getByRole("button", { name: new RegExp(`^${LEVEL_LABEL[level]}`) }).first().click();
+    await this.page.getByRole("button", { name: new RegExp(`^${t("expressInterest")}`) }).first().click();
+    const sheet = this.page.getByRole("dialog");
+    await sheet.getByRole("button", { name: new RegExp(`^${LEVEL_LABEL[level]}`) }).click();
+    await sheet.getByRole("button", { name: t("sendInterest") }).click();
+    await expect(sheet).toBeHidden();
     await expect.poll(async () => (await this.settle(), this.calls.slice(before).some((c) => /sendInterest|reciprocate/.test(c.fn)))).toBe(true);
     const call = this.calls.slice(before).find((c) => /sendInterest|reciprocate/.test(c.fn))!;
     // A reply that matches sends the person to Chat.

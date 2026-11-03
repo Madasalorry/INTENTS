@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Sheet, SheetClose } from "@/components/ui";
 import { intentLabel } from "@/lib/intents-profile";
 import { S, lookClass } from "./style";
 import { T, useT } from "./copy-context";
@@ -198,28 +199,86 @@ export function PublicProfile(props: PublicProfileProps) {
   return <article className={S.card}>{blocks}</article>;
 }
 
-export function Choice({ label, cost, onClick }: { label: string; cost: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className={S.choice}>
-      <span className="inline-flex items-center gap-2">
-        <IconSlot slot="like" />
-        {label}
-      </span>
-      <span className="text-muted">{cost}</span>
-    </button>
-  );
-}
+export type Level = "standard" | "high" | "strong";
+export type LevelChoose = (level: Level) => void;
 
-export type LevelChoose = (level: "standard" | "high" | "strong") => void;
-
-/** The three interest levels, as the sender sees them. */
-export function LevelChoices({ onChoose }: { onChoose: LevelChoose }) {
+/**
+ * The sender's way to express interest (docs/12 "Express interest sheet"): a button that opens a
+ * sheet with what's left today, the three levels and their costs. Pick one, then Send interest;
+ * Not now closes without sending. `onChoose` runs once, with the picked level, as before.
+ * Costs are shown here only: this is the sender's own view (docs/15 A10).
+ */
+export function ExpressInterest({
+  title,
+  balance,
+  onChoose,
+}: {
+  /** `t("expressInterest")` on a profile, `t("expressInterestBack")` in the inbox. */
+  title: string;
+  balance: number;
+  onChoose: LevelChoose;
+}) {
   const t = useT();
+  const [open, setOpen] = useState(false);
+  const [level, setLevel] = useState<Level | null>(null);
+  const levels: { id: Level; label: string; cost: string }[] = [
+    { id: "standard", label: t("levelStandard"), cost: t("costStandard") },
+    { id: "high", label: t("levelHigh"), cost: t("costHigh") },
+    { id: "strong", label: t("levelStrong"), cost: t("costStrong") },
+  ];
   return (
     <>
-      <Choice label={t("levelStandard")} cost={t("costStandard")} onClick={() => onChoose("standard")} />
-      <Choice label={t("levelHigh")} cost={t("costHigh")} onClick={() => onChoose("high")} />
-      <Choice label={t("levelStrong")} cost={t("costStrong")} onClick={() => onChoose("strong")} />
+      <button
+        type="button"
+        className={S.primary}
+        onClick={() => {
+          setLevel(null);
+          setOpen(true);
+        }}
+      >
+        {title}
+      </button>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={t("tokensLeftToday", { n: balance })}
+      >
+        <div className="grid gap-[var(--space-sm,0.5rem)]">
+          {levels.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={level === item.id}
+              onClick={() => setLevel(item.id)}
+              className={`${S.choice} w-full text-left aria-pressed:border-accent aria-pressed:bg-bg`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <IconSlot slot="like" />
+                {item.label}
+              </span>
+              <span className="text-muted">{item.cost}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          disabled={!level}
+          className={`${S.primary} disabled:opacity-50`}
+          onClick={() => {
+            if (!level) return;
+            setOpen(false);
+            onChoose(level);
+          }}
+        >
+          {t("sendInterest")}
+        </button>
+        <SheetClose>
+          <button type="button" className={S.secondary}>
+            {t("notNow")}
+          </button>
+        </SheetClose>
+      </Sheet>
     </>
   );
 }
@@ -248,6 +307,7 @@ export function ProfileCardView({
   onOpenChat: () => void;
   onPass: () => void;
 }) {
+  const t = useT();
   const modules = card.modules ?? DEFAULT_MODULES;
   const hasBadgeModule = modules.some((config) => config.id === "interestBadge");
   return (
@@ -270,12 +330,7 @@ export function ProfileCardView({
             <T k="interestSent" />
           </p>
         ) : (
-          <div className="grid gap-[var(--space-sm,0.5rem)]">
-            <p className="type-sm text-muted">
-              <T k="tokensLeftToday" vars={{ n: balance }} />
-            </p>
-            <LevelChoices onChoose={onChoose} />
-          </div>
+          <ExpressInterest title={t("expressInterest")} balance={balance} onChoose={onChoose} />
         )}
         {note && <p className="type-sm">{note}</p>}
         {!matchId && (
