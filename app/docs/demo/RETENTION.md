@@ -76,6 +76,8 @@ Both commands use the real operation: a dry run does it and rolls it back, so th
 4. Whether a registration or fee applies to the owner.
 5. The "DTF" and other casual wording (F-08).
 6. Photos moved to object storage with signed-in access.
+7. The autonomous demo profiles (`AUTOPILOT-01`): whether and how testers are told some profiles are scripted.
+8. The casual style (Casual wording in `docs/12`, locked 2026-11-03, not built yet). It tells other casual users what someone is looking for, so the notice must say who sees it.
 
 Then drop `-draft` from `NOTICE_VERSION`, so everyone agrees to the reviewed notice.
 
