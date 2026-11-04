@@ -16,6 +16,7 @@ import type { IntegrityProblem } from "./intents-integrity.ts";
 import { profileVersion } from "./intents-context.ts";
 import { aliasLabel } from "./intents-alias.ts";
 import { INTENTS } from "./intents-profile.ts";
+import { DEFAULT_SIGNUP_HOURS, MAX_SIGNUP_HOURS } from "./intents-signups.ts";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -48,6 +49,8 @@ export type Metric = {
   value: number | string | null;
   numerator?: number;
   denominator?: number;
+  /** Values for {placeholders} in the label's wording. */
+  vars?: Record<string, number>;
   /** Observations behind a median. */
   n?: number;
   testers: number;
@@ -90,6 +93,8 @@ export type DashboardFilters = {
   level: "standard" | "high" | "strong" | null;
   candidate: CandidateFilters;
   version: string | null;
+  /** How many hours back "new sign-ups" looks, counted from now (not from the date window). */
+  hours: number;
 };
 
 export type Seed = { version: string; at: string };
@@ -131,6 +136,7 @@ export function defaultFilters(now = new Date()): DashboardFilters {
     level: null,
     candidate: {},
     version: null,
+    hours: DEFAULT_SIGNUP_HOURS,
   };
 }
 
@@ -156,6 +162,8 @@ export function parseFilters(source: ParamSource, now = new Date()): DashboardFi
   if (read(source, "test") === "1") f.includeTestData = true;
   f.viewerIntent = oneOf(read(source, "vintent"), INTENTS) ?? null;
   f.level = oneOf(read(source, "level"), LEVELS) ?? null;
+  const hours = Number(read(source, "hours"));
+  if (Number.isInteger(hours) && hours >= 1) f.hours = Math.min(MAX_SIGNUP_HOURS, hours);
   const version = read(source, "version");
   f.version = version && /^[0-9a-f]{6,64}$/.test(version) ? version : null;
 
@@ -189,6 +197,7 @@ export function filtersToParams(f: DashboardFilters, now = new Date()): URLSearc
   if (f.viewerIntent) p.set("vintent", f.viewerIntent);
   if (f.level) p.set("level", f.level);
   if (f.version) p.set("version", f.version);
+  if (f.hours !== d.hours) p.set("hours", String(f.hours));
   const c = f.candidate;
   if (c.ageBand) p.set("age", c.ageBand);
   if (c.distanceBand) p.set("dist", c.distanceBand);
@@ -343,6 +352,8 @@ export type BuildInput = {
   newFieldsSince?: string | null;
   /** Retention state (docs/demo/RETENTION.md): when the daily clean-up last ran, and who has not agreed to the current notice. */
   retention?: { lastPurgeAt: string | null; withoutAgreement: number | null };
+  /** New sign-ups in the last `hours` hours (counted from now, ignoring the date window and tester filter). */
+  recentSignups?: { hours: number; count: number };
   testers: TesterInfo[];
   profiles: ProfileInfo[];
   integrity: IntegrityProblem[] | null;
@@ -579,6 +590,9 @@ export function buildDashboard(input: BuildInput): Dashboard {
     };
   });
   section("1", [
+    ...(input.recentSignups
+      ? [{ ...m("new_signups", "dashMNewSignups", observed("", "", input.recentSignups.count)), vars: { n: input.recentSignups.hours } }]
+      : []),
     m("testers_active", "dashMTestersActive", observed("", "", realTesterSet.size)),
     m("sign_ins", "dashMSignIns", observed("", "", named("sign_in").length)),
     m("sign_ins_failed", "dashMSignInsFailed", observed("", "", named("sign_in_failed").length)),
