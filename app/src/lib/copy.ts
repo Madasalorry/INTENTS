@@ -14,6 +14,9 @@ export const COPY = {
   standard: {
     // Brand and landing (signed out)
     appName: "INTENTS",
+    notFoundTitle: "Something is very wrong. A tube quickly jumped out of the phone box & was visitor @ the Zoo",
+    notFoundImageAlt: "A train passing on tracks seen from above",
+    notFoundHome: "🫦 I so want this to work for us",
     landingTitle: "A quieter kind of interest.",
     landingBody: "You get 10 tokens each day. Choose once. They only see a badge. No one is owed a reply.",
     landingChecking: "Checking your session…",
@@ -416,6 +419,7 @@ export const COPY = {
     dashRefusal_already_matched: "Already matched",
     dashRefusal_unmatched_pair: "Previously unmatched",
     dashRefusal_pair_dismissed: "Pair closed by a dismissal",
+    dashRefusal_pair_blocked: "Pair closed by a block or report",
     dashRefusal_insufficient_balance: "Not enough tokens",
     dashRefusal_daily_spend_cap: "Daily limit",
     dashRefusal_interest_not_pending: "No longer open",
@@ -459,6 +463,14 @@ export const COPY = {
     block: "Block",
     report: "Report",
 
+    // Locked lines from docs/12_COPY_RULES.md, added for the shared Sheet and ConfirmDialog
+    // (src/components/ui). Block confirm (blockConfirm*, notNow): Inbox and Chat. The rest: playground Kit only.
+    expressInterest: "Express interest",
+    sendInterest: "Send interest",
+    notNow: "Not now",
+    blockConfirmTitle: "Block {name}?",
+    blockConfirmBody: "They won’t be able to contact you. They won’t be told.",
+
     // Report form
     reportDone: "Thanks. We’ll review this.",
     reportTitle: "Report {name}",
@@ -472,6 +484,9 @@ export const COPY = {
     youBadgeLine: "You · {badge}",
     unmatch: "Unmatch",
     chatRemoved: "Chat removed.",
+    // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.
+    unmatchConfirmTitle: "Unmatch {name}?",
+    unmatchConfirmBody: "This removes the chat. You can’t match with them again.",
     flagged: "Flagged",
     flag: "Flag",
     flaggedNote: "Flagged. They are not told.",

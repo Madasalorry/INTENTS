@@ -114,7 +114,12 @@ No count, no badge, no date. The sender never sees this list.
 **Body:** A match happens when interest goes both ways.
 
 **Unmatch (quiet, no drama toast to the other person)**  
-Your side only: Chat removed.
+**Unmatch confirm title:** Unmatch {name}?  
+**Unmatch confirm body:** This removes the chat. You can’t match with them again.  
+**Unmatch confirm button:** Unmatch  
+**Cancel:** Not now  
+Your side only: Chat removed.  
+(Confirm added 2026-11-03, owner decision.)
 
 ---
 
@@ -135,6 +140,27 @@ Show both badges by name. No “they went Strong” commentary.
 **Secondary:** Later
 
 **First message placeholder:** Say something specific.
+
+---
+
+## Casual wording (You, own profile)
+
+Locked by owner decision 2026-11-03. **Not built yet.** Shown on You, under "Your intent", only
+when the intent is Short-term or FWB (`nsa`). Off by default. It changes wording only: rules,
+tokens, scoring and matching stay the same (`CLAUDE.md`, casual mode).
+
+**Switch label:** Casual wording  
+**Switch hint:** Lighter words for badges and buttons. Rules and tokens stay the same.
+
+**Style picker label (shown only while the switch is on):** Your casual style  
+**Style picker hint:** Shown only to people who also use casual wording.  
+**Choices:** the existing style names (`CASUAL_STYLE_LABEL` in `intents-mode.ts`): Short-term fun ·
+Friends with benefits · Consistent · Exploring · Chat first · DTF. "DTF" is for testing only and
+must be reviewed before any public launch (`CLAUDE.md`, F-07 / F-08).
+
+**Switching off clears the style.** Off means fully off: the style is removed and is picked
+again on switching back on. This matches the database rule `profiles_copy_mode_check` (standard
+mode holds no style) and what already happens when the intent changes.
 
 ---
 

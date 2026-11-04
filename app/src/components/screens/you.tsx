@@ -1,5 +1,6 @@
 import type { ChangeEvent } from "react";
 import { INTENTS, INTENT_LABELS, SHOW_ME } from "@/lib/intents-profile";
+import { Select, Tabs } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 import { Field, GenderSelect, NumberField, SHOW_ME_LABEL, SelectField } from "./fields";
@@ -68,179 +69,177 @@ export function YouView(props: YouViewProps) {
   };
 
   return (
-    <section className="space-y-4">
-      <div className="flex gap-[var(--space-sm,0.5rem)]">
-        {(["edit", "preview"] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => props.onScreen(item)}
-            className={`${S.tab} ${screen === item ? S.tabOn : S.tabOff}`}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-      {screen === "preview" ? (
-        <>
-          <PublicProfile {...card} />
-          <p className="type-sm text-muted">
-            <T k="previewNote" />
-          </p>
-        </>
-      ) : (
-        <>
-          <h2 className="font-display type-3xl">
-            <T k="editTitle" />
-          </h2>
-          <p className="type-sm text-muted">
-            <T k="editIntro" vars={{ name }} />
-          </p>
-          <div>
-            <p className="type-sm text-muted">
-              <T k="photosHint" />
-            </p>
-            <Gallery photos={photos} name={name || t("youFallbackName")} />
-            <div className="mt-2 flex gap-[var(--space-sm,0.5rem)]">
-              <label className="min-h-11 flex-1 cursor-pointer rounded-[var(--radius-full,9999px)] bg-surface px-4 py-2 text-center type-sm">
-                <T k="addPhoto" />
-                <input type="file" accept="image/*" className="hidden" onChange={props.onPickPhoto} />
-              </label>
-              {photos.length > 0 && (
-                <button
-                  type="button"
-                  className="min-h-11 rounded-[var(--radius-full,9999px)] px-4 type-sm text-muted"
-                  onClick={props.onRemoveLastPhoto}
-                >
-                  <T k="removeLastPhoto" />
-                </button>
-              )}
-            </div>
-          </div>
-          <label className="block type-sm text-muted">
-            <T k="fieldBio" />
-            <textarea
-              value={bio}
-              maxLength={280}
-              onChange={(event) => props.onBio(event.target.value)}
-              className={`${S.textarea} mt-1 min-h-28`}
-            />
-          </label>
-          <label className="block type-sm text-muted">
-            <T k="fieldYourIntent" />
-            <select
-              value={prefs.intent}
-              onChange={(event) => props.onPrefs({ ...prefs, intent: event.target.value })}
-              className={S.input}
-            >
-              {INTENTS.map((value) => (
-                <option key={value} value={value}>
-                  {INTENT_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <GenderSelect value={rest.gender} onChange={(gender) => props.onRest({ ...rest, gender })} />
-          <label className="block type-sm text-muted">
-            <T k="fieldHeight" />
-            <input
-              type="number"
-              value={rest.heightCm ?? ""}
-              onChange={(event) =>
-                props.onRest({ ...rest, heightCm: event.target.value === "" ? null : Number(event.target.value) })
-              }
-              className={S.input}
-            />
-          </label>
-          <SelectField
-            label={t("fieldKids")}
-            value={rest.kids}
-            options={["", "wants kids", "has kids", "doesn't want kids", "not sure"]}
-            onChange={(kids) => props.onRest({ ...rest, kids })}
-          />
-          <SelectField
-            label={t("fieldSmoking")}
-            value={rest.smoking}
-            options={["", "no", "sometimes", "yes"]}
-            onChange={(smoking) => props.onRest({ ...rest, smoking })}
-          />
-          <SelectField
-            label={t("fieldDrinking")}
-            value={rest.drinking}
-            options={["", "no", "sometimes", "yes"]}
-            onChange={(drinking) => props.onRest({ ...rest, drinking })}
-          />
-          <Field label={t("fieldInterests")} value={interestsText} onChange={props.onInterestsText} />
-          <div className="space-y-3">
-            {[0, 1, 2].map((index) => (
-              <div key={index} className="space-y-2">
-                <Field
-                  label={t("fieldPrompt", { n: index + 1 })}
-                  value={rest.prompts[index]?.question ?? ""}
-                  onChange={(question) =>
-                    props.onPrompt(index, { question, answer: rest.prompts[index]?.answer ?? "" })
-                  }
-                />
-                <Field
-                  label={t("fieldAnswer")}
-                  value={rest.prompts[index]?.answer ?? ""}
-                  onChange={(answer) =>
-                    props.onPrompt(index, { question: rest.prompts[index]?.question ?? "", answer })
-                  }
-                />
+    <section>
+      <Tabs
+        value={screen}
+        onValueChange={props.onScreen}
+        items={[
+          { value: "edit", label: "edit", content: editForm() },
+          {
+            value: "preview",
+            label: "preview",
+            content: (
+              <div className="space-y-4">
+                <PublicProfile {...card} />
+                <p className="type-sm text-muted">
+                  <T k="previewNote" />
+                </p>
               </div>
-            ))}
-          </div>
-          <h3 className="font-display type-2xl">
-            <T k="whoYouSeeTitle" />
-          </h3>
-          <p className="type-sm text-muted">
-            <T k="whoYouSeeBody" />
-          </p>
-          <label className="block type-sm text-muted">
-            <T k="fieldShowMe" />
-            <select
-              value={prefs.showMe}
-              onChange={(event) => props.onPrefs({ ...prefs, showMe: event.target.value })}
-              className={S.input}
-            >
-              {SHOW_ME.map((value) => (
-                <option key={value} value={value}>
-                  {t(SHOW_ME_LABEL[value])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-2 gap-[var(--space-sm,0.5rem)]">
-            <NumberField label={t("fieldAgeFrom")} value={prefs.ageMin} onChange={(ageMin) => props.onPrefs({ ...prefs, ageMin })} />
-            <NumberField label={t("fieldAgeTo")} value={prefs.ageMax} onChange={(ageMax) => props.onPrefs({ ...prefs, ageMax })} />
-          </div>
-          <NumberField
-            label={t("fieldDistance")}
-            value={prefs.maxDistanceKm}
-            onChange={(maxDistanceKm) => props.onPrefs({ ...prefs, maxDistanceKm })}
-          />
-          <label className="block type-sm text-muted">
-            <T k="fieldDealbreaker" />
-            <select
-              value={prefs.intentDealbreaker}
-              onChange={(event) => props.onPrefs({ ...prefs, intentDealbreaker: event.target.value })}
-              className={S.input}
-            >
-              <option value="">{t("dealbreakerNone")}</option>
-              {INTENTS.map((value) => (
-                <option key={value} value={value}>
-                  {t("dealbreakerOnly", { intent: INTENT_LABELS[value] })}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" className={S.primary} onClick={props.onSave}>
-            <T k="save" />
-          </button>
-          {note && <p className="type-sm text-muted">{note}</p>}
-        </>
-      )}
+            ),
+          },
+        ]}
+      />
     </section>
   );
+
+  function editForm() {
+    return (
+      <div className="space-y-4">
+        <h2 className="font-display type-3xl">
+          <T k="editTitle" />
+        </h2>
+        <p className="type-sm text-muted">
+          <T k="editIntro" vars={{ name }} />
+        </p>
+        <div>
+          <p className="type-sm text-muted">
+            <T k="photosHint" />
+          </p>
+          <Gallery photos={photos} name={name || t("youFallbackName")} />
+          <div className="mt-2 flex gap-[var(--space-sm,0.5rem)]">
+            <label className="min-h-11 flex-1 cursor-pointer rounded-[var(--radius-full,9999px)] bg-surface px-4 py-2 text-center type-sm">
+              <T k="addPhoto" />
+              <input type="file" accept="image/*" className="hidden" onChange={props.onPickPhoto} />
+            </label>
+            {photos.length > 0 && (
+              <button
+                type="button"
+                className="min-h-11 rounded-[var(--radius-full,9999px)] px-4 type-sm text-muted"
+                onClick={props.onRemoveLastPhoto}
+              >
+                <T k="removeLastPhoto" />
+              </button>
+            )}
+          </div>
+        </div>
+        <label className="block type-sm text-muted">
+          <T k="fieldBio" />
+          <textarea
+            value={bio}
+            maxLength={280}
+            onChange={(event) => props.onBio(event.target.value)}
+            className={`${S.textarea} mt-1 min-h-28`}
+          />
+        </label>
+        <Select
+          label={<T k="fieldYourIntent" />}
+          value={prefs.intent}
+          onChange={(intent) => props.onPrefs({ ...prefs, intent })}
+          options={INTENTS.map((value) => ({ value, label: INTENT_LABELS[value] }))}
+        />
+        <GenderSelect
+          value={rest.gender}
+          onChange={(gender) => props.onRest({ ...rest, gender })}
+        />
+        <label className="block type-sm text-muted">
+          <T k="fieldHeight" />
+          <input
+            type="number"
+            value={rest.heightCm ?? ""}
+            onChange={(event) =>
+              props.onRest({
+                ...rest,
+                heightCm: event.target.value === "" ? null : Number(event.target.value),
+              })
+            }
+            className={S.input}
+          />
+        </label>
+        <SelectField
+          label={t("fieldKids")}
+          value={rest.kids}
+          options={["", "wants kids", "has kids", "doesn't want kids", "not sure"]}
+          onChange={(kids) => props.onRest({ ...rest, kids })}
+        />
+        <SelectField
+          label={t("fieldSmoking")}
+          value={rest.smoking}
+          options={["", "no", "sometimes", "yes"]}
+          onChange={(smoking) => props.onRest({ ...rest, smoking })}
+        />
+        <SelectField
+          label={t("fieldDrinking")}
+          value={rest.drinking}
+          options={["", "no", "sometimes", "yes"]}
+          onChange={(drinking) => props.onRest({ ...rest, drinking })}
+        />
+        <Field label={t("fieldInterests")} value={interestsText} onChange={props.onInterestsText} />
+        <div className="space-y-3">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="space-y-2">
+              <Field
+                label={t("fieldPrompt", { n: index + 1 })}
+                value={rest.prompts[index]?.question ?? ""}
+                onChange={(question) =>
+                  props.onPrompt(index, { question, answer: rest.prompts[index]?.answer ?? "" })
+                }
+              />
+              <Field
+                label={t("fieldAnswer")}
+                value={rest.prompts[index]?.answer ?? ""}
+                onChange={(answer) =>
+                  props.onPrompt(index, { question: rest.prompts[index]?.question ?? "", answer })
+                }
+              />
+            </div>
+          ))}
+        </div>
+        <h3 className="font-display type-2xl">
+          <T k="whoYouSeeTitle" />
+        </h3>
+        <p className="type-sm text-muted">
+          <T k="whoYouSeeBody" />
+        </p>
+        <Select
+          label={<T k="fieldShowMe" />}
+          value={prefs.showMe}
+          onChange={(showMe) => props.onPrefs({ ...prefs, showMe })}
+          options={SHOW_ME.map((value) => ({ value, label: t(SHOW_ME_LABEL[value]) }))}
+        />
+        <div className="grid grid-cols-2 gap-[var(--space-sm,0.5rem)]">
+          <NumberField
+            label={t("fieldAgeFrom")}
+            value={prefs.ageMin}
+            onChange={(ageMin) => props.onPrefs({ ...prefs, ageMin })}
+          />
+          <NumberField
+            label={t("fieldAgeTo")}
+            value={prefs.ageMax}
+            onChange={(ageMax) => props.onPrefs({ ...prefs, ageMax })}
+          />
+        </div>
+        <NumberField
+          label={t("fieldDistance")}
+          value={prefs.maxDistanceKm}
+          onChange={(maxDistanceKm) => props.onPrefs({ ...prefs, maxDistanceKm })}
+        />
+        <Select
+          label={<T k="fieldDealbreaker" />}
+          value={prefs.intentDealbreaker}
+          onChange={(intentDealbreaker) => props.onPrefs({ ...prefs, intentDealbreaker })}
+          options={[
+            { value: "", label: t("dealbreakerNone") },
+            ...INTENTS.map((value) => ({
+              value,
+              label: t("dealbreakerOnly", { intent: INTENT_LABELS[value] }),
+            })),
+          ]}
+        />
+        <button type="button" className={S.primary} onClick={props.onSave}>
+          <T k="save" />
+        </button>
+        {note && <p className="type-sm text-muted">{note}</p>}
+      </div>
+    );
+  }
 }

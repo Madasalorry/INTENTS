@@ -41,7 +41,8 @@ test.describe("database consistency", () => {
   test("every interest's cost equals its level's cost, and every status is a known one", async () => {
     const bad = interests.filter((i) => COST[i.level as keyof typeof COST] !== Number(i.cost));
     expect(bad.map((i) => [i.id, i.level, i.cost])).toEqual([]);
-    const known = new Set(["pending", "matched", "dismissed", "expired", "unmatched", "closed", "blocked"]);
+    // blocked_closed: a pending interest closed by a block (src/lib/intents-safety.ts)
+    const known = new Set(["pending", "matched", "dismissed", "expired", "unmatched", "closed", "blocked", "blocked_closed"]);
     const unknown = interests.filter((i) => !known.has(String(i.status)));
     expect(unknown.map((i) => [i.id, i.status]), "unrecognised interest statuses").toEqual([]);
   });
@@ -174,7 +175,7 @@ test.describe("analytics: every action is recorded once", () => {
     for (const r of events.filter((e) => e.name === "interest_rejected")) {
       const clash = events.filter((e) => e.name === "tokens_spent" && e.seq === r.seq);
       if (clash.length) problems.push(`seq ${r.seq}`);
-      if (!["active_interest_exists", "incoming_interest_exists", "already_matched", "unmatched_pair", "pair_dismissed", "insufficient_balance", "daily_spend_cap", "interest_not_pending"].includes(String(r.props.reason))) problems.push(`unknown reason ${r.props.reason}`);
+      if (!["active_interest_exists", "incoming_interest_exists", "already_matched", "unmatched_pair", "pair_dismissed", "pair_blocked", "insufficient_balance", "daily_spend_cap", "interest_not_pending"].includes(String(r.props.reason))) problems.push(`unknown reason ${r.props.reason}`);
     }
     expect(problems).toEqual([]);
     // each daily_spend_limit_reached has a matching daily_spend_cap rejection

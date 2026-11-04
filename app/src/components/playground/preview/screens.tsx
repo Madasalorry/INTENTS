@@ -29,6 +29,7 @@ import {
   type MockPerson,
 } from "@/lib/playground/mock-data";
 import { usePlayground } from "@/lib/playground/store";
+import { KitScreen } from "./kit-screen";
 import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
 /**
@@ -103,6 +104,7 @@ export function PreviewScreen({
 
   if (screen === "landing") return <LandingView checking={false} framed />;
   if (screen === "onboarding") return <MockOnboarding />;
+  if (screen === "kit") return <KitScreen />;
 
   return (
     <AppShell
@@ -190,6 +192,7 @@ function MockInbox({
       {MOCK_INBOX.map((item) => (
         <InboxCard
           key={item.interest_id}
+          balance={MOCK_BALANCE}
           item={item}
           reporting={reporting === item.interest_id}
           onOpenProfile={() => onOpen(item.sender.profile_id)}

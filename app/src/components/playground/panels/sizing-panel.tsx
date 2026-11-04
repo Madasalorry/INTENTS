@@ -82,6 +82,18 @@ const GROUPS: Group[] = [
       { token: "--badge-padding-y", kind: "stepper", step: 0.125 },
     ],
   },
+  {
+    id: "overlay",
+    title: "Sheets and dialogs",
+    hint: "How dark the screen goes behind them. Open one on the Kit screen to see it.",
+    controls: [{ token: "--overlay-dim", kind: "slider" }],
+  },
+  {
+    id: "motion",
+    title: "Motion",
+    hint: "How quickly the kit's switch moves. 0 turns it off. Toggle the switch on the Kit screen to see it. Reduced-motion settings still win.",
+    controls: [{ token: "--motion-duration", kind: "slider", step: 0.05 }],
+  },
 ];
 
 const WEIGHTS = [
@@ -100,7 +112,20 @@ const FULL_PRESETS = [
   { value: "9999px", label: "Pill" },
 ];
 
-const ALL_TOKENS = [...GROUPS.flatMap((g) => g.controls.map((c) => c.token)), RADIUS_FULL];
+/** The easing: a few presets instead of a number. */
+const MOTION_EASE = "--motion-ease";
+const EASE_PRESETS = [
+  { value: "cubic-bezier(0.4, 0, 0.2, 1)", label: "Standard" },
+  { value: "cubic-bezier(0, 0, 0.2, 1)", label: "Gentle" },
+  { value: "cubic-bezier(0.65, 0, 0.35, 1)", label: "Soft" },
+  { value: "linear", label: "Even" },
+];
+
+const ALL_TOKENS = [
+  ...GROUPS.flatMap((g) => g.controls.map((c) => c.token)),
+  RADIUS_FULL,
+  MOTION_EASE,
+];
 const defaultsOf = (names: string[]) =>
   Object.fromEntries(names.map((name) => [name, TOKEN_BY_NAME[name].default]));
 
@@ -271,7 +296,12 @@ export function SizingPanel() {
       {GROUPS.map((group) => {
         const names = group.controls.map((c) => c.token);
         const withFull = group.id === "radius";
-        const groupNames = withFull ? [...names, RADIUS_FULL] : names;
+        const withEase = group.id === "motion";
+        const groupNames = withFull
+          ? [...names, RADIUS_FULL]
+          : withEase
+            ? [...names, MOTION_EASE]
+            : names;
         return (
           <GroupShell
             key={group.id}
@@ -289,6 +319,16 @@ export function SizingPanel() {
                 options={FULL_PRESETS}
                 onChange={(v) => setToken(RADIUS_FULL, v)}
                 onReset={() => setToken(RADIUS_FULL, TOKEN_BY_NAME[RADIUS_FULL].default)}
+              />
+            )}
+            {withEase && (
+              <ScaleControl
+                label="Easing"
+                token={MOTION_EASE}
+                value={tokens[MOTION_EASE] ?? TOKEN_BY_NAME[MOTION_EASE].default}
+                options={EASE_PRESETS}
+                onChange={(v) => setToken(MOTION_EASE, v)}
+                onReset={() => setToken(MOTION_EASE, TOKEN_BY_NAME[MOTION_EASE].default)}
               />
             )}
           </GroupShell>

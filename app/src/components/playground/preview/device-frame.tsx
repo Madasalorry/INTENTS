@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { UiPortalProvider } from "@/components/ui";
 import { backgroundLayerStyle, scopeStyle } from "@/lib/playground/scope";
 import type { DeviceId, PlaygroundState } from "@/lib/playground/types";
 
@@ -101,6 +102,8 @@ export function DeviceFrame({
   const look = LOOK[deviceId];
   const layer = backgroundLayerStyle(state);
   const size = frameSize(width, height);
+  // The kit's overlays (src/components/ui) open inside this screen, with its tokens.
+  const [screen, setScreen] = useState<HTMLDivElement | null>(null);
   return (
     <div
       data-preview-frame
@@ -114,9 +117,19 @@ export function DeviceFrame({
       }}
     >
       <div
+        ref={setScreen}
         data-preview-scope
         className="relative flex flex-col overflow-hidden"
-        style={{ ...scopeStyle(state), width, height, borderRadius: look.radius }}
+        style={
+          {
+            ...scopeStyle(state),
+            width,
+            height,
+            borderRadius: look.radius,
+            // The simulated home strip, so the kit's sheets (src/components/ui) clear it.
+            "--ui-safe-bottom": `${look.bottom}px`,
+          } as CSSProperties
+        }
       >
         {layer && (
           <div aria-hidden className="pointer-events-none absolute inset-0" style={layer} />
@@ -138,7 +151,9 @@ export function DeviceFrame({
           data-preview-scroll
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          <div className="relative flex min-h-full flex-col">{children}</div>
+          <div className="relative flex min-h-full flex-col">
+            <UiPortalProvider container={screen}>{children}</UiPortalProvider>
+          </div>
         </div>
         <div
           aria-hidden

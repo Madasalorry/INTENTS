@@ -70,7 +70,7 @@ Both commands use the real operation: a dry run does it and rolls it back, so th
 
 **When the final text arrives:** replace `noticeBody` (and add any linked pages), change `NOTICE_VERSION` so everyone agrees again, then check that the app's real behaviour matches the text: the 30 and 90 day periods, deletion on request, who can see what, and the privacy contact.
 
-**Before any public deployment, or inviting testers beyond the owner's circle** (`FINAL-LEGAL-01` and `REVIEW-PUBLIC-01`): the final notice and T&C; a named privacy contact (a `PRIVACY_CONTACT_EMAIL` setting); the retention periods and Neon's history window; whether a registration or fee applies; the "DTF" and other casual wording (F-08); photos in object storage with signed-in access.
+**Before any public deployment, or inviting testers beyond the owner's circle** (`FINAL-LEGAL-01` and `REVIEW-PUBLIC-01`): the final notice and T&C; a named privacy contact (a `PRIVACY_CONTACT_EMAIL` setting); the retention periods and Neon's history window; whether a registration or fee applies; the "DTF" and other casual wording (F-08); photos in object storage with signed-in access; the autonomous demo profiles (`AUTOPILOT-01`: whether and how testers are told some profiles are scripted); the casual style (Casual wording in `docs/12`, locked 2026-11-03, not built yet), which tells other casual users what someone is looking for, so the final notice must say who sees it.
 
 ## Still to do (owner), even for the closed beta
 

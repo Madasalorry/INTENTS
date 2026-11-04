@@ -33,7 +33,10 @@
       "--radius-full": "9999px",
       "--photo-height": "20rem",
       "--badge-padding-x": "0.75rem",
-      "--badge-padding-y": "0.125rem"
+      "--badge-padding-y": "0.125rem",
+      "--motion-duration": "0.15",
+      "--motion-ease": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "--overlay-dim": "0.8"
     },
     "background": {
       "image": null,

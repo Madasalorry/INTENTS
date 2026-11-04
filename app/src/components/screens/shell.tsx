@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
+import { Select } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 import { IconSlot, type IconSlotId } from "./icon-slot";
@@ -101,20 +102,12 @@ export function OnboardingView({
         </label>
         <Field label={t("fieldCity")} value={form.city} onChange={(city) => onChange({ ...form, city })} />
         <GenderSelect value={form.gender} onChange={(gender) => onChange({ ...form, gender })} />
-        <label className="block type-sm text-muted">
-          <T k="fieldIntent" />
-          <select
-            value={form.intent}
-            onChange={(event) => onChange({ ...form, intent: event.target.value })}
-            className={S.input}
-          >
-            {INTENTS.map((value) => (
-              <option key={value} value={value}>
-                {INTENT_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={<T k="fieldIntent" />}
+          value={form.intent}
+          onChange={(intent) => onChange({ ...form, intent })}
+          options={INTENTS.map((value) => ({ value, label: INTENT_LABELS[value] }))}
+        />
         {error && <p className="type-sm text-accent">{error}</p>}
         <button type="submit" className={S.primary}>
           <T k="onboardingSubmit" />

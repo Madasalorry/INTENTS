@@ -277,6 +277,22 @@ export async function allocateInterest(
     if (dismissed.length > 0) return refuse(409, "pair_dismissed", "pair_unavailable");
   }
 
+  // A block closes the pair, and a report uses the same removal (docs/13 "Block and report"): no
+  // profile, no interest, no chat, in either direction. The UI never offers the pair (Discover and the
+  // Inbox hide it), so this stops a direct API call or a stale screen from spending tokens on an
+  // interest nobody can see. Neutral answer; the owner's dashboard sees "pair_blocked". Applies to a
+  // reply too: blocking closes the pending interest, so there is nothing left to answer.
+  const closed = await sql.query(
+    `select 1 from blocks
+       where (blocker_id = $1 and blocked_id = $2) or (blocker_id = $2 and blocked_id = $1)
+     union all
+     select 1 from reports
+       where (reporter_id = $1 and reported_id = $2) or (reporter_id = $2 and reported_id = $1)
+     limit 1`,
+    [senderId, recipientId],
+  );
+  if (closed.length > 0) return refuse(409, "pair_blocked", "pair_unavailable");
+
   const today = dayKey(now);
   const cost = LEVEL_COST[levelRaw];
 
@@ -285,6 +301,22 @@ export async function allocateInterest(
 
   try {
     const spent = await sql.transaction(async (tx) => {
+      // Two people sending to each other at the same moment must not both succeed. The checks above ran
+      // before this transaction, so both could pass them. One lock per pair (the same key whichever way
+      // round), held until commit, lets the first finish; the second then looks again and finds the
+      // first one's pending interest, and gets the same 409 as if it had arrived a moment later.
+      await tx.query(`select pg_advisory_xact_lock(hashtext($1))`, [[senderId, recipientId].sort().join("|")]);
+      if (!options.allowIncoming) {
+        const incomingNow = await tx.query(
+          `select 1 from interests where sender_id = $2 and recipient_id = $1 and status = 'pending' limit 1`,
+          [senderId, recipientId],
+        );
+        if (incomingNow.length > 0) {
+          const account = (await tx.query(`select balance, daily_spend from token_accounts where user_id = $1`, [senderId]))[0];
+          await record(tx.query.bind(tx), "interest_rejected", refusal("incoming_interest_exists", account));
+          return { ok: false as const, code: 409, error: "incoming_interest_exists" };
+        }
+      }
       // One atomic deduction. No select-then-update. 0 rows means the spend did not happen.
       const rows = await tx.query(
         `update token_accounts

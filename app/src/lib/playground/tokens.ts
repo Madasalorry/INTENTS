@@ -3,7 +3,7 @@
  * here once: name, label, group, kind and default. The first block matches the brief and the
  * `@theme` in src/styles.css; the "added" tokens are extra hooks the screens read.
  */
-export type TokenKind = "color" | "length" | "font" | "number" | "weight";
+export type TokenKind = "color" | "length" | "font" | "number" | "weight" | "ease";
 export type TokenGroup = "colour" | "type" | "space" | "radius" | "size";
 
 export type TokenDef = {
@@ -54,6 +54,9 @@ export const TOKEN_DEFS: TokenDef[] = [
   { name: "--photo-height", label: "Photo height", group: "size", kind: "length", default: "20rem", min: 8, max: 30, step: 0.25, unit: "rem" },
   { name: "--badge-padding-x", label: "Badge padding across", group: "size", kind: "length", default: "0.75rem", min: 0.25, max: 2, step: 0.0625, unit: "rem" },
   { name: "--badge-padding-y", label: "Badge padding down", group: "size", kind: "length", default: "0.125rem", min: 0, max: 1, step: 0.0625, unit: "rem" },
+  { name: "--motion-duration", label: "Transition speed (seconds)", group: "size", kind: "number", default: "0.15", min: 0, max: 0.6, step: 0.05, unit: "", added: true },
+  { name: "--motion-ease", label: "Transition easing", group: "size", kind: "ease", default: "cubic-bezier(0.4, 0, 0.2, 1)", added: true },
+  { name: "--overlay-dim", label: "Dim behind sheets and dialogs", group: "size", kind: "number", default: "0.8", min: 0.4, max: 1, step: 0.05, unit: "", added: true },
 ];
 
 export type TokenName = (typeof TOKEN_DEFS)[number]["name"];

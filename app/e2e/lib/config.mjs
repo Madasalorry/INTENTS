@@ -9,7 +9,7 @@ export const PORT = Number(process.env.E2E_PORT || 8091);
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 /** Fixed pool of tester accounts. The app's allowlist matches exact emails, so they are listed up front. */
-export const POOL_SIZE = 60;
+export const POOL_SIZE = 70;
 export const TESTER_PASSWORD = "E2e-Passw0rd-123";
 export const OWNER_EMAIL = "e2e-owner@example.test";
 export const OUTSIDER_EMAIL = "e2e-outsider@example.test"; // deliberately NOT on the allowlist

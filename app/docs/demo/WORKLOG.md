@@ -283,3 +283,28 @@ Owner asked for a check of E and F. Found and fixed:
 - **Display:** `/uploads/*.svg` already passes `cleanPhotos`; no schema change. Checked in the Playground at desktop and phone width, all images loaded. Not checked in a signed-in Discover card (dev mode is not seeded); run `npm run seed:demo` on the demo database to attach them.
 - **Tests:** `scripts/avatars.test.mjs` (4): every profile has its own accepted picture, files are safe SVG and match the generator, gender match, variety.
 - **After deploy:** run `npm run seed:demo` so the demo profiles point at their pictures.
+
+## 2026-11-03 — Radix kit: overlay dim becomes a playground token (first Radix option)
+
+- **What:** `--overlay-dim` (default 0.8, range 0.4 to 1) controls how dark the screen goes behind the kit's Sheet and ConfirmDialog. It replaces the fixed `bg-bg/80` with an `overlay-dim` utility in `styles.css`, and appears in the playground's "5. RGB and size" panel under "Sheets and dialogs". Open a sheet or dialog on the **Kit** screen to see it.
+- **Live app unchanged:** at 0.8 the overlay's computed colour is identical to before (checked in a browser). The token is in `:root` of `styles.css` and in the saved design `midnight-2026-10-31.json` (one key added, because `live-design.test.mjs` keeps the saved JSON, `styles.css` and the code defaults in step). `original-warm-paper.json` is untouched; importing it fills the new token from the default.
+- **Tests:** `scripts/radix-kit-tokens.test.mjs` (token def and default, the utility, both overlays use it and none hardcodes a dim).
+- **Next, not started:** Motion tokens (`--motion-duration`, `--motion-ease`) for the kit's transitions, CSS only.
+
+## 2026-11-03 — Motion options for the Radix kit (CSS only)
+
+- **What:** two playground tokens, `--motion-duration` (seconds, default 0.15, range 0 to 0.6, 0 turns it off) and `--motion-ease` (Standard, Gentle, Soft or Even). They drive the kit's only transitions today, the Switch's colour and thumb movement, through two `styles.css` utilities (`motion-colors`, `motion-transform`) that replace Tailwind's fixed `transition-colors` and `transition-transform`. Controls: "Motion" group in the playground's "5. RGB and size" panel; toggle the switch on the **Kit** screen to see it.
+- **Live app unchanged:** defaults are Tailwind's own (150 ms, standard curve); the computed styles match (checked in a browser). Reduced-motion users still get none: `motion-reduce:transition-none` still wins (checked with reduced motion emulated).
+- **No new package.** Added the `ease` token kind (a preset list, like "Radius full"). Both tokens are in `:root` and in the saved `midnight-2026-10-31.json` (the live-design test keeps them in step).
+- **Not done (needs a decision):** Sheet and dialog open or close animations. Today they have none, so adding one changes the live look; the tokens are ready to drive it. The `motion` package is not needed for that.
+- **Built on top of the overlay-dim change (#72)** (same files), so merge #72 first.
+- **Tests:** two more tests in `scripts/radix-kit-tokens.test.mjs`.
+
+## 2026-11-03 — Sheet and dialog open/close animation (owner: go)
+
+- **What:** the kit's Sheet and ConfirmDialog now fade the dim and fade-and-rise the panel (1 rem) on open, and reverse it on close. Radix waits for the close animation before removing the element (checked: they are removed in every case below).
+- **Follows the motion tokens:** duration is twice `--motion-duration` (0.3 s by default), easing is `--motion-ease`; speed 0 turns it off. Reduced-motion users get none (the utilities `kit-fade` and `kit-rise` switch the animation off in a `prefers-reduced-motion` block).
+- **This changes the live look:** the sheets used to appear instantly. It is deliberately calm (docs/15): no bounce, no overshoot, no countdown or pressure effect, nothing that signals urgency.
+- **Checked in a browser:** default (`kit-rise-in`, 0.3 s), speed 0 (0 s), and reduced motion (`none`), on both the Sheet and the ConfirmDialog; each opens, closes with Escape and is removed.
+- **Tests:** one more test in `scripts/radix-kit-tokens.test.mjs`.
+- **Rollback:** revert the PR, or set Transition speed to 0 in the saved design.

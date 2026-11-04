@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 import { IconSlot } from "./icon-slot";
-import { LevelChoices, type LevelChoose } from "./profile";
+import { ExpressInterest, type LevelChoose } from "./profile";
 
 export function Quiet({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -111,6 +112,7 @@ export function DismissedList({ items }: { items: DismissedItemView[] }) {
 /** One received interest: who, the badge word, and the ways to answer. */
 export function InboxCard({
   item,
+  balance,
   note,
   reporting,
   onOpenProfile,
@@ -121,6 +123,8 @@ export function InboxCard({
   onReportSubmit,
 }: {
   item: InboxItemView;
+  /** Your own tokens left today, shown in your reply sheet only. */
+  balance: number;
   note?: string;
   reporting: boolean;
   onOpenProfile: () => void;
@@ -131,6 +135,8 @@ export function InboxCard({
   onReportSubmit: (reason: string, note: string) => Promise<boolean>;
 }) {
   const t = useT();
+  // Block asks first (docs/12 "Block confirm"); only the dialog's Block button blocks.
+  const [confirmBlock, setConfirmBlock] = useState(false);
   return (
     <article className={S.cardPad}>
       <h2 className="font-display type-2xl">
@@ -144,21 +150,27 @@ export function InboxCard({
         <IconSlot slot="interest" />
         {item.badge}
       </p>
-      <p className="mt-4 type-sm font-semibold">
-        <T k="expressInterestBack" />
-      </p>
-      <div className="mt-2 grid gap-[var(--space-sm,0.5rem)]">
-        <LevelChoices onChoose={onReply} />
+      <div className="mt-4">
+        <ExpressInterest title={t("expressInterestBack")} balance={balance} onChoose={onReply} />
       </div>
       {note && <p className="mt-2 type-sm">{note}</p>}
       <button type="button" className={`mt-2 ${S.secondary}`} onClick={onDismiss}>
         <T k="notForMe" />
       </button>
       <div className="mt-3 flex gap-2">
-        <Quiet label={t("block")} onClick={onBlock} />
+        <Quiet label={t("block")} onClick={() => setConfirmBlock(true)} />
         <Quiet label={t("report")} onClick={onReport} />
       </div>
       {reporting && <ReportForm name={item.sender.display_name} onSubmit={onReportSubmit} />}
+      <ConfirmDialog
+        open={confirmBlock}
+        onOpenChange={setConfirmBlock}
+        title={t("blockConfirmTitle", { name: item.sender.display_name })}
+        body={t("blockConfirmBody")}
+        confirmLabel={t("block")}
+        cancelLabel={t("notNow")}
+        onConfirm={onBlock}
+      />
     </article>
   );
 }

@@ -1,4 +1,4 @@
-import * as Accordion from "@radix-ui/react-accordion";
+import { Accordion } from "radix-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { checkState } from "@/lib/playground/rules";
 import { snapshot, usePlayground } from "@/lib/playground/store";
