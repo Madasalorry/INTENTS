@@ -20,3 +20,12 @@ export async function countRecentSignups(query: Query, hours: number, now = new 
   );
   return Number(rows[0]?.n ?? 0);
 }
+
+/** Distinct real accounts that signed up over the whole beta (demo and sample profiles are not sign-ups). */
+export async function countBetaSignups(query: Query): Promise<number> {
+  const rows = await query(
+    `select count(distinct user_id)::int as n from events
+     where name = 'sign_in' and props->>'method' = 'sign_up' and user_id is not null`,
+  );
+  return Number(rows[0]?.n ?? 0);
+}

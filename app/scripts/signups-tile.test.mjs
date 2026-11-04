@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { COPY, t } from "../src/lib/copy.ts";
 import { buildDashboard, defaultFilters, filtersToParams, flattenMetrics, metricsCsv, parseFilters } from "../src/lib/intents-metrics.ts";
-import { DEFAULT_SIGNUP_HOURS, MAX_SIGNUP_HOURS, countRecentSignups } from "../src/lib/intents-signups.ts";
+import { DEFAULT_SIGNUP_HOURS, MAX_SIGNUP_HOURS, countBetaSignups, countRecentSignups } from "../src/lib/intents-signups.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const NOW = new Date("2026-11-04T12:00:00Z");
@@ -74,4 +74,23 @@ test("the loader counts from now and the page shows the filter and the hours in 
   assert.ok(server.includes("countRecentSignups(sql.query.bind(sql), filters.hours, now)"));
   const page = readFileSync(join(ROOT, "src/routes/admin/analytics.tsx"), "utf8");
   assert.ok(page.includes("label(m.label, m.vars)") && page.includes('t("dashFilterHours")'));
+});
+
+test("beta sign-ups count distinct accounts over the whole beta, ignoring windows and sign-ins", async () => {
+  const { db, query, add } = await freshDb();
+  await add("sign_in", ago(1), { user_id: "u1", method: "sign_up" });
+  await add("sign_in", ago(5000), { user_id: "u2", method: "sign_up" });
+  await add("sign_in", ago(2), { user_id: "u2", method: "sign_up" }); // same account twice
+  await add("sign_in", ago(1), { user_id: "u3", method: "sign_in" });
+  assert.equal(await countBetaSignups(query), 2);
+  await db.close();
+});
+
+test("the tester count behind thresholds comes from beta sign-ups when given", () => {
+  const input = { events: [], seeds: [], testers: [], profiles: [], filters: defaultFilters(), now: NOW };
+  const few = flattenMetrics(buildDashboard({ ...input, betaSignups: 3 }));
+  const many = flattenMetrics(buildDashboard({ ...input, betaSignups: 12 }));
+  const get = (rows) => rows.find((r) => r.metric === "testers")?.m.value;
+  assert.equal(get(few), 3);
+  assert.equal(get(many), 12);
 });
