@@ -46,8 +46,9 @@ Defined in `seed/demo.config.json` under `personas`, assigned per profile with `
 | `slow` | 40% | 5 / 3 / 2 | 50% / 20% / 30% | 3–12 hours |
 | `ghost` | 50% | 3 / 4 / 3 | never answers (its interest expires) | 5–20 min |
 | `picky` | never | 5 / 3 / 2 | 20% / 70% / 10% | 5–40 min |
+| `balanced` | 80% | 2 / 4 / 4 | 33% / 33% / 34% | 5–60 min |
 
-14 of the 40 demo profiles are autonomous. The numbers exist to **exercise the whole flow** (every badge, a reply, a dismissal, a long wait, an expiry refund). They are **not** evidence about what people want, and nothing here may be tuned from beta analytics (`CLAUDE.md`: "Don't optimise on the first analytics").
+**All 40 demo profiles are autonomous and use `balanced`** (owner decision 2026-11-03). The other personas stay defined but unused, so you can switch back by editing the config. The numbers exist to **exercise the whole flow** (every badge, a reply, a dismissal, a long wait, an expiry refund). They are **not** evidence about what people want, and nothing here may be tuned from beta analytics (`CLAUDE.md`: "Don't optimise on the first analytics").
 
 ## When it runs
 

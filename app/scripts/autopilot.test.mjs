@@ -89,18 +89,16 @@ test("config: every autonomous profile resolves to behaviour the app accepts, an
   const rows = buildDemoRows(config);
   const bots = rows.filter((r) => r.autopilot);
   assert.ok(bots.length >= 8, "a useful number of autonomous profiles");
-  assert.ok(bots.length < rows.length, "most of the population stays passive");
+  assert.equal(bots.length, rows.length, "every demo profile is autonomous");
   for (const row of bots) {
     const parsed = parseAutopilot(row.autopilot);
     assert.ok(parsed, `${row.user_id} behaviour parses`);
     assert.deepEqual(parsed, JSON.parse(JSON.stringify(row.autopilot)), `${row.user_id} script and app agree`);
     assert.match(row.user_id, /^demo-\d+$/);
+    assert.equal(row.autopilot.persona, "balanced", `${row.user_id} is balanced`);
+    assert.equal(row.autopilot.initiate, 0.8);
+    assert.deepEqual(row.autopilot.reply, { match: 0.33, dismiss: 0.33 }, "a third match, a third dismiss, the rest silence");
   }
-  const names = new Set(bots.map((r) => r.autopilot.persona));
-  for (const need of ["keen", "steady", "selective", "responder", "slow", "ghost", "picky"]) assert.ok(names.has(need), `persona ${need} is used`);
-  assert.ok(bots.some((r) => r.autopilot.initiate === 0), "some only answer");
-  assert.ok(bots.some((r) => r.autopilot.initiate > 0), "some open");
-  assert.ok(bots.some((r) => r.autopilot.reply.match === 0 && r.autopilot.reply.dismiss === 0), "some never answer");
 });
 
 test("config: bad behaviour is rejected before anything is written", () => {
