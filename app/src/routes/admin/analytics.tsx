@@ -18,7 +18,7 @@ import {
 export const Route = createFileRoute("/admin/analytics")({ component: Analytics });
 
 /** Wording for a copy key; stored data values (a profile id, a band) are shown as they are. */
-const label = (key: string) => (key in COPY.standard ? t(key as CopyKey) : key);
+const label = (key: string, vars?: Record<string, number>) => (key in COPY.standard ? t(key as CopyKey, vars) : key);
 
 function formatValue(m: Metric) {
   if (m.value === null) return "—";
@@ -145,6 +145,7 @@ function activeCount(f: DashboardFilters) {
   if (f.viewerIntent) n += 1;
   if (f.level) n += 1;
   if (f.version) n += 1;
+  if (f.hours !== d.hours) n += 1;
   n += Object.values(f.candidate).filter((v) => v !== undefined).length;
   return n;
 }
@@ -181,7 +182,7 @@ function Tile({ m }: { m: Metric }) {
   const note = [statusText(m), madeOf(m)].filter(Boolean).join(" · ");
   return (
     <div className={`rounded-xl border px-3 py-2 ${calc ? "border-dashed border-line" : "border-line"}`}>
-      <p className="text-xs text-muted">{label(m.label)}</p>
+      <p className="text-xs text-muted">{label(m.label, m.vars)}</p>
       <p className={`font-display mt-1 text-2xl tabular-nums ${calc ? "italic" : ""}`}>{formatValue(m)}</p>
       <p className="mt-1 text-[11px] leading-snug text-muted">
         {calc ? t("dashKindCalculated") : t("dashKindObserved")}
@@ -357,6 +358,10 @@ function FilterSheet({
               <option value="discover">{t("dashListDiscover")}</option>
               <option value="inbox">{t("dashListInbox")}</option>
             </select>,
+          )}
+          {field(
+            t("dashFilterHours"),
+            <input type="number" min={1} max={168} className={selectClass} value={f.hours} onChange={(e) => set({ hours: Math.min(168, Math.max(1, Number(e.target.value) || 1)) })} />,
           )}
           {field(
             t("dashFilterVersion"),

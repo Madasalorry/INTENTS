@@ -22,16 +22,12 @@ export function NoticeView({
       <h1 className="font-display type-4xl">
         <T k="noticeTitle" />
       </h1>
-      <p className="mt-4 text-muted">
-        <T k="noticeIntro" />
+      <p className="mt-4 type-sm text-muted">
+        <T k="noticePlaceholderNote" />
       </p>
-      <ul className="mt-6 space-y-4">
-        {(["noticeWhatYouAdd", "noticeWhoSees", "noticePreferences", "noticeUsage", "noticeKeeping", "noticeDelete"] as const).map((key) => (
-          <li key={key}>
-            <T k={key} />
-          </li>
-        ))}
-      </ul>
+      <p className="mt-6">
+        <T k="noticeBody" />
+      </p>
       {error && <p className="mt-4 type-sm text-accent">{error}</p>}
       <button type="button" disabled={busy} className={`${S.primary} mt-8`} onClick={onAccept}>
         <T k={busy ? "noticeWorking" : "noticeAgree"} />

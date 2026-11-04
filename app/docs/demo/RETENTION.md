@@ -1,6 +1,6 @@
 # Retention, deletion and privacy: decision of record
 
-**Decided 2026-11-01 by the owner: the Balanced package** (options and trade-offs were drafted earlier in this session; this file is what was chosen and how it works). Closes the build part of `RETENTION-01` in `CLAUDE.md`. Not legal advice: gender plus "show me" can reveal sexual orientation, which UK GDPR treats as special category data, so have someone qualified review the notice before anyone outside the owner's circle is invited.
+**Decided 2026-11-01 by the owner: the Balanced package** (this file is what was chosen and how it works). Covers the behaviour (what is deleted, kept and when); it is **not** a privacy policy, and no policy wording is written in this repository. **The privacy notice and T&C are supplied by the owner** (see below).
 
 ## What was decided
 
@@ -15,7 +15,7 @@
 | D7 | Event log | **On deletion, the person's id becomes an irreversible token** everywhere in `events`; **at the end of the beta, every person's id** (`npm run beta:close`). Counts, funnels and the tester count are unchanged. |
 | D8 | Exports | Owner-only files with user ids, **plus alias versions** ("Tester n", no names) for sharing or keeping. |
 | D10 | End of the beta | Export the aggregate figures, then anonymise the event log (and optionally delete the accounts). |
-| D11 | Notice and agreement | Plain notice before sign-up, **agreement recorded per version**. Wording is a **draft awaiting the owner's sign-off**. |
+| D11 | Notice and agreement | A notice shown before sign-up with **agreement recorded per version**. **The text is a 100-word Lorem ipsum placeholder; the owner supplies the final privacy notice and T&C.** |
 
 ## Interpretations to confirm
 
@@ -24,7 +24,7 @@ These were the gaps the options left open. Each is small and easy to change.
 1. **"Resolved" for reports.** The app has no report-resolution step, so the 90 days run from when the report or flag was **made**. To keep one longer while a safety matter is open: `update reports set hold = true where id = '<id>';` (and the same for `message_flags`). The purge skips anything on hold, and keeps a message while a flag still points at it.
 2. **Interests other people sent to a person who is deleted.** Any still open are **expired with the usual refund** (the same refund expiry gives; the event says `reason: recipient_erased`), because they can never be answered. Nothing else is refunded, and no other rule changes. If you would rather they simply vanish with no refund, that is a one-line change.
 3. **Deletion by command, not a button.** `npm run account:delete -- <user id or email>` is a dry run; add `--yes` to do it.
-4. **The notice's contact** is "the person who invited you", because no privacy contact address exists yet. Replace it when you have one (and bump `NOTICE_VERSION`).
+4. **The notice's contact** is not decided; it belongs in the final text the owner supplies (options were discussed; a `PRIVACY_CONTACT_EMAIL` setting is the way to build it, never a hardcoded address).
 5. **Deleting accounts at the end of the beta** is separate from anonymising the log, and optional (`beta:close -- delete-accounts`), because a beta that continues into the next phase should not delete people who are still taking part.
 
 ## What deleting a person does (one transaction: all of it or none)
@@ -37,7 +37,7 @@ These were the gaps the options left open. Each is small and easy to change.
 
 **Right after a deletion.** Every request checks that the account row still exists, so a deleted person can do nothing from that moment (the login library alone would trust their cookie for up to 5 minutes). Their open browser may still show the notice screen until the cookie lapses; clicking agree says "That did not save", and nothing is written. Checked in a real browser: no profile, consent or event was created from that state.
 
-**Not reachable from here:** Neon's point-in-time history until its window passes, the mail provider's logs (Resend), Vercel's request logs, and any CSV already downloaded. Tell testers honestly (the notice says a copy may stay in backups for a short time) and confirm the Neon window for your plan.
+**Not reachable from here:** Neon's point-in-time history until its window passes, the mail provider's logs (Resend), Vercel's request logs, and any CSV already downloaded. Whatever the final notice says should state this honestly; confirm the Neon window for your plan.
 
 ## The daily purge
 
@@ -64,22 +64,13 @@ and records one `retention_purge` event with the counts. Safe to repeat.
 
 Both commands use the real operation: a dry run does it and rolls it back, so the counts are exactly what `--yes` will do. Never point them at a database you have not meant to.
 
-## Interim acceptance, and the review before going public
+## The notice text: a placeholder, and what must happen before going public
 
-**2026-11-01: the owner accepted the current notice wording as an interim, for the closed beta only** (people the owner knows). It stays marked `-draft` on purpose. The contact line remains "ask the person who invited you"; contact options were drafted separately.
+**2026-11-02: the notice screen shows a 100-word Lorem ipsum placeholder** (`noticeBody` in `src/lib/copy.ts`, version `2026-11-02-placeholder`). The owner supplies the final **privacy notice and terms and conditions**; nobody drafts them here (pin `FINAL-LEGAL-01` in `CLAUDE.md`). The agreement mechanism is unchanged: it records which version a person accepted.
 
-**Before any public deployment, or inviting testers beyond the owner's circle, a full review is required** (pinned as `REVIEW-PUBLIC-01` in `CLAUDE.md`):
+**When the final text arrives:** replace `noticeBody` (and add any linked pages), change `NOTICE_VERSION` so everyone agrees again, then check that the app's real behaviour matches the text: the 30 and 90 day periods, deletion on request, who can see what, and the privacy contact.
 
-1. The notice wording as a whole, with someone qualified.
-2. A named privacy contact and who is responsible (build it as a `PRIVACY_CONTACT_EMAIL` setting, never a hardcoded address).
-3. The retention periods (30 and 90 days) and the Neon history window for your plan.
-4. Whether a registration or fee applies to the owner.
-5. The "DTF" and other casual wording (F-08).
-6. Photos moved to object storage with signed-in access.
-7. The autonomous demo profiles (`AUTOPILOT-01`): whether and how testers are told some profiles are scripted.
-8. The casual style (Casual wording in `docs/12`, locked 2026-11-03, not built yet). It tells other casual users what someone is looking for, so the notice must say who sees it.
-
-Then drop `-draft` from `NOTICE_VERSION`, so everyone agrees to the reviewed notice.
+**Before any public deployment, or inviting testers beyond the owner's circle** (`FINAL-LEGAL-01` and `REVIEW-PUBLIC-01`): the final notice and T&C; a named privacy contact (a `PRIVACY_CONTACT_EMAIL` setting); the retention periods and Neon's history window; whether a registration or fee applies; the "DTF" and other casual wording (F-08); photos in object storage with signed-in access; the autonomous demo profiles (`AUTOPILOT-01`: whether and how testers are told some profiles are scripted); the casual style (Casual wording in `docs/12`, locked 2026-11-03, not built yet), which tells other casual users what someone is looking for, so the final notice must say who sees it.
 
 ## Still to do (owner), even for the closed beta
 

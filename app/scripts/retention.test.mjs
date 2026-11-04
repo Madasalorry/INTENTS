@@ -19,8 +19,6 @@ import { integrityProblems } from "../src/lib/intents-integrity.ts";
 import { buildDashboard, defaultFilters, metricsCsv } from "../src/lib/intents-metrics.ts";
 import { reciprocateInterest } from "../src/lib/intents-reciprocate.ts";
 import {
-  MESSAGE_DAYS_AFTER_MATCH_ENDS,
-  REPORT_TEXT_DAYS,
   anonymiseAllEvents,
   deleteAccount,
   deleteAllTesterAccounts,
@@ -414,7 +412,7 @@ test("the notice is recorded once per version, and a new version asks again", as
   assert.equal(await noticeAccepted(query, A, "a-later-version"), false, "changed wording means asking again");
   assert.equal(await noticeAccepted(query, B), false, "and it is per person");
   assert.equal((await query(`select count(*)::int as n from consents`))[0].n, 1);
-  assert.match(NOTICE_VERSION, /draft/, "the version says draft until the owner signs the wording off");
+  assert.match(NOTICE_VERSION, /placeholder/, "the version says placeholder until the final notice replaces it");
   await db.close();
 });
 
@@ -428,15 +426,15 @@ test("no profile is created without the agreement, and the app asks before anyth
   assert.ok(ui.indexOf("<NoticeGate") > -1 && ui.indexOf("<NoticeGate") < ui.indexOf("<Onboarding onDone"), "the notice comes before the profile form");
 });
 
-test("the notice wording keeps to the copy rules and states the real retention periods", () => {
-  const keys = Object.keys(COPY.standard).filter((k) => k.startsWith("notice"));
-  assert.ok(keys.length >= 10);
-  const text = keys.map((k) => COPY.standard[k]).join(" ");
-  assert.ok(!/\b(boost|top|bid|spent|gold|maximum|rank)\b/i.test(text), "no banned words");
-  assert.ok(text.includes(`${MESSAGE_DAYS_AFTER_MATCH_ENDS} days`) && text.includes(`${REPORT_TEXT_DAYS} days`), "the periods in the notice are the ones in the code");
-  assert.ok(COPY.standard.noticeWhoSees.includes("The person running this test can see"), "says who can see it");
-  assert.ok(/attracted/.test(COPY.standard.noticePreferences), "says what gender and who you want to see can reveal");
-  for (const k of keys) assert.ok(COPY.standard[k].split(/[.!?]/).every((sentence) => sentence.trim().split(/\s+/).length <= 32), `${k}: short sentences`);
+test("the notice is a 100 word Lorem ipsum placeholder and makes no policy claim", () => {
+  const body = COPY.standard.noticeBody;
+  assert.equal(body.trim().split(/\s+/).length, 100, "exactly 100 words");
+  assert.ok(/^Lorem ipsum dolor sit amet/.test(body));
+  assert.ok(/placeholder/i.test(COPY.standard.noticePlaceholderNote), "and says it is a placeholder");
+  // None of the removed policy wording is left: no periods, no contact, no statement about who sees what.
+  const all = Object.keys(COPY.standard).filter((k) => k.startsWith("notice")).map((k) => COPY.standard[k]).join(" ");
+  assert.ok(!/\b(30|90) days\b|invited you|backups|attracted|delete your account/i.test(all), "no policy text");
+  assert.deepEqual(Object.keys(COPY.standard).filter((k) => /^notice(Intro|WhatYouAdd|WhoSees|Preferences|Usage|Keeping|Delete)$/.test(k)), []);
 });
 
 // -------------------------------------------------------------- the exports

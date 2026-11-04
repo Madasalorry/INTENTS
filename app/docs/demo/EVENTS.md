@@ -92,3 +92,7 @@ Built from the approved `MEASUREMENT_SPEC.md`. No product rule, score, order or 
 | `interest_expired` / `tokens_refunded` with `reason: "recipient_erased"` | An open interest sent to someone who was then deleted | as for ordinary expiry |
 
 **Erased ids.** After a deletion or the end-of-beta step, a person's id in `user_id`, `subject_id` and inside `props` is an `erased-<uuid>` token, the same token for all of that person's events, so distinct-people counts, funnels and the tester count are unchanged. Nothing records which person a token was. The dashboard counts these as real testers (they are not `demo-` or `sample-`).
+
+## New sign-ups tile
+
+Section 1 (Activity) starts with **"New sign-ups, last N hours"**: the number of successful email sign-ups (`sign_in` events with `method: "sign_up"`) in the last N hours, counted back from now. N is the **"hours to look back"** filter (default 12, 1 to 168; `?hours=` in the URL). It ignores the date window and the tester filter, because it answers "who joined recently", and it counts sign-ups only: not existing people signing in, and not completed profiles. It is in the metrics CSV as `new_signups`. Code: `src/lib/intents-signups.ts`.
