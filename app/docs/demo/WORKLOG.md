@@ -299,3 +299,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Not done (needs a decision):** Sheet and dialog open or close animations. Today they have none, so adding one changes the live look; the tokens are ready to drive it. The `motion` package is not needed for that.
 - **Built on top of the overlay-dim change (#72)** (same files), so merge #72 first.
 - **Tests:** two more tests in `scripts/radix-kit-tokens.test.mjs`.
+
+## 2026-11-03 — Sheet and dialog open/close animation (owner: go)
+
+- **What:** the kit's Sheet and ConfirmDialog now fade the dim and fade-and-rise the panel (1 rem) on open, and reverse it on close. Radix waits for the close animation before removing the element (checked: they are removed in every case below).
+- **Follows the motion tokens:** duration is twice `--motion-duration` (0.3 s by default), easing is `--motion-ease`; speed 0 turns it off. Reduced-motion users get none (the utilities `kit-fade` and `kit-rise` switch the animation off in a `prefers-reduced-motion` block).
+- **This changes the live look:** the sheets used to appear instantly. It is deliberately calm (docs/15): no bounce, no overshoot, no countdown or pressure effect, nothing that signals urgency.
+- **Checked in a browser:** default (`kit-rise-in`, 0.3 s), speed 0 (0 s), and reduced motion (`none`), on both the Sheet and the ConfirmDialog; each opens, closes with Escape and is removed.
+- **Tests:** one more test in `scripts/radix-kit-tokens.test.mjs`.
+- **Rollback:** revert the PR, or set Transition speed to 0 in the saved design.

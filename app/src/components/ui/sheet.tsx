@@ -30,12 +30,12 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal container={container}>
-        <Dialog.Overlay className={`${position} inset-0 z-50 overlay-dim`} />
+        <Dialog.Overlay className={`${position} inset-0 z-50 overlay-dim kit-fade`} />
         <Dialog.Content
           onCloseAutoFocus={returnFocus}
           // With no description, say so, so Radix doesn't point at a missing element.
           {...(description ? {} : { "aria-describedby": undefined })}
-          className={`${position} inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85%] w-full max-w-md flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-[var(--radius-lg,1.5rem)] border-t border-line bg-surface px-[var(--module-padding,1.25rem)] pt-3 text-ink focus:outline-none`}
+          className={`${position} inset-x-0 bottom-0 z-50 kit-rise mx-auto flex max-h-[85%] w-full max-w-md flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-[var(--radius-lg,1.5rem)] border-t border-line bg-surface px-[var(--module-padding,1.25rem)] pt-3 text-ink focus:outline-none`}
           style={{ paddingBottom: `calc(1rem + ${SAFE_BOTTOM})` }}
         >
           <div aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-line" />
