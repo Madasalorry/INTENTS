@@ -74,10 +74,14 @@ Both commands use the real operation: a dry run does it and rolls it back, so th
 
 ## Still to do (owner), even for the closed beta
 
-1. **Make sure `CRON_SECRET` is set in Vercel**, or nothing is purged.
+1. ~~Make sure `CRON_SECRET` is set in Vercel~~ — done (owner-confirmed 2026-11-04); without it nothing is purged, so keep it set.
 2. **Confirm the Neon history window** for your plan.
 3. Decide whether the owner's own downloaded CSVs have a deletion date.
 
 ## In the code
 
 `src/lib/intents-retention.ts` (erasure, purge, end of beta), `src/lib/intents-notice.ts`, `src/lib/intents-alias.ts`, `scripts/account-delete.mjs`, `scripts/beta-close.mjs`, migration `0021_retention.sql` (undo in `docs/ROLLBACK.md`), tests `scripts/retention.test.mjs`.
+
+## Audience (owner, 2026-11-04)
+
+The demo is shared with a closed group of friends. The owner adds each one to `DEMO_ALLOWED_EMAIL`; there is no cap on testers. The dashboard's tester count (the "anecdotal under 5 testers" label and percentage thresholds) is the number of accounts that signed up over the whole beta.
