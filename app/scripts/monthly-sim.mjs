@@ -124,7 +124,8 @@ async function resetSimulation(db) {
   );
   await db.query(
     `delete from events where user_id = any($1::text[]) or subject_id = any($1::text[])
-      or props->>'sender_id' = any($1::text[]) or props->>'recipient_id' = any($1::text[])`, [users],
+      or props->>'sender_id' = any($1::text[]) or props->>'recipient_id' = any($1::text[])
+      or props->>'user_a_id' = any($1::text[]) or props->>'user_b_id' = any($1::text[])`, [users],
   );
   await db.query("delete from token_accounts where user_id = any($1::text[])", [users]);
   await db.query("delete from profiles where user_id = any($1::text[])", [users]);
