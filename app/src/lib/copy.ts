@@ -112,6 +112,11 @@ export const COPY = {
     removeLastPhoto: "Remove last",
     fieldBio: "Bio",
     fieldYourIntent: "Your intent. Others see this.",
+    // Casual wording (docs/12 "Casual wording", owner decision 2026-11-03). Only for intent nsa.
+    casualSwitch: "Casual wording",
+    casualSwitchHint: "Lighter words for badges and buttons. Rules and tokens stay the same.",
+    casualStyleLabel: "Your casual style",
+    casualStyleHint: "Shown only to people who also use casual wording.",
     fieldHeight: "Height, cm. Optional.",
     fieldKids: "Kids",
     fieldSmoking: "Smoking",

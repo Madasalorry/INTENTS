@@ -1,6 +1,7 @@
-import type { ChangeEvent } from "react";
+import { useId, useState, type ChangeEvent } from "react";
 import { INTENTS, INTENT_LABELS, SHOW_ME } from "@/lib/intents-profile";
-import { Select, Tabs } from "@/components/ui";
+import { CASUAL_INTENT, CASUAL_STYLES, CASUAL_STYLE_LABEL } from "@/lib/intents-mode";
+import { Select, Switch, Tabs } from "@/components/ui";
 import { S } from "./style";
 import { T, useT } from "./copy-context";
 import { Field, GenderSelect, NumberField, SHOW_ME_LABEL, SelectField } from "./fields";
@@ -25,6 +26,23 @@ export type YouPrefs = {
   showMe: string;
 };
 
+/**
+ * Casual wording (docs/12): passed only when the SAVED intent is Short-term or FWB, so the
+ * server's setMode will accept it. Each change saves at once.
+ */
+export type YouCasual = {
+  /** The saved style, or null while casual wording is off. */
+  style: string | null;
+  /** A save is in flight: the controls wait. */
+  busy?: boolean;
+  /** Shown after a failed save; the controls keep the saved state. */
+  error?: string;
+  /** Turn casual wording off (clears the style). */
+  onOff: () => void;
+  /** Turn it on with this style, or change the style. */
+  onStyle: (style: string) => void;
+};
+
 export type YouViewProps = {
   screen: "edit" | "preview";
   onScreen: (screen: "edit" | "preview") => void;
@@ -46,6 +64,7 @@ export type YouViewProps = {
   onPickPhoto: (event: ChangeEvent<HTMLInputElement>) => void;
   onRemoveLastPhoto: () => void;
   onSave: () => void;
+  casual?: YouCasual;
 };
 
 /** Your own profile: an edit form, and a preview of how others see the card. */
@@ -137,6 +156,7 @@ export function YouView(props: YouViewProps) {
           onChange={(intent) => props.onPrefs({ ...prefs, intent })}
           options={INTENTS.map((value) => ({ value, label: INTENT_LABELS[value] }))}
         />
+        {props.casual && prefs.intent === CASUAL_INTENT && <CasualWording {...props.casual} />}
         <GenderSelect
           value={rest.gender}
           onChange={(gender) => props.onRest({ ...rest, gender })}
@@ -242,4 +262,65 @@ export function YouView(props: YouViewProps) {
       </div>
     );
   }
+}
+
+/**
+ * The Casual wording switch and style picker (docs/12). The database only holds casual mode
+ * with a style, so switching on just opens the picker; the first style tapped saves it.
+ * Leaving without a pick keeps it off. Switching off saves at once and clears the style.
+ */
+function CasualWording({ style, busy, error, onOff, onStyle }: YouCasual) {
+  const t = useT();
+  const labelId = useId();
+  const [picking, setPicking] = useState(false);
+  const on = style !== null || picking;
+  return (
+    <div className="space-y-2">
+      <Switch
+        label={t("casualSwitch")}
+        hint={t("casualSwitchHint")}
+        checked={on}
+        disabled={busy}
+        onCheckedChange={(next) => {
+          if (next) {
+            setPicking(true);
+            return;
+          }
+          setPicking(false);
+          if (style !== null) onOff();
+        }}
+      />
+      {on && (
+        <div role="group" aria-labelledby={labelId} className="space-y-2">
+          <p id={labelId} className="type-sm text-muted">
+            <T k="casualStyleLabel" />
+            <span className="block type-xs">
+              <T k="casualStyleHint" />
+            </span>
+          </p>
+          <div className="grid gap-[var(--space-sm,0.5rem)]">
+            {CASUAL_STYLES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={style === value}
+                disabled={busy}
+                onClick={() => {
+                  if (style !== value) onStyle(value);
+                }}
+                className={`${S.choice} w-full text-left aria-pressed:border-accent aria-pressed:bg-bg disabled:opacity-60`}
+              >
+                {CASUAL_STYLE_LABEL[value]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="type-sm text-accent">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
