@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { runAutopilot } from "../src/lib/intents-autopilot.ts";
-import { expireDue } from "../src/lib/intents-allocate.ts";
+import { allocateInterest, expireDue } from "../src/lib/intents-allocate.ts";
 import { discoverRows } from "../src/lib/intents-discover.ts";
 import { record } from "../src/lib/intents-events.ts";
 import { seedDemo } from "./seed-demo-lib.mjs";
@@ -152,16 +152,16 @@ async function main() {
         const testerId = `sim-${seed}-${String(i + 1).padStart(3, "0")}`;
         const rows = await discoverRows(db, testerId);
         const count = Math.min(rows.length, 1 + Math.floor(random() * 4));
-        const viewed = rows.slice().sort(() => random() - 0.5).slice(0, count);
+        const viewed = shuffled(random, rows).slice(0, count);
         for (const profile of viewed) {
           await record(db.query, "profile_viewed", {
             user_id: testerId, profile_id: profile.user_id, session_id: `sim-${seed}-day-${day}-user-${i}`,
             list: "discover", synthetic: true,
           });
           totals.viewed++;
-          if (random() < 0.14) {
+          const behaviour = scenario(i);\n          const hasDisengaged = behaviour === "disengaging" && day >= Math.floor(days * 0.55);\n          const sendChance = behaviour === "active" ? 0.28 : behaviour === "casual" ? 0.12 : 0.06;\n          if (!hasDisengaged && random() < sendChance) {
             const level = pick(random, ["standard", "standard", "high", "strong"]);
-            const result = await (await import("../src/lib/intents-allocate.ts")).allocateInterest(
+            const result = await allocateInterest(
               db, testerId, profile.user_id, level, now, { sessionId: `sim-${seed}-day-${day}-user-${i}`, list: "discover" },
             );
             if (result.ok) totals.sent++;
@@ -201,7 +201,7 @@ async function main() {
        where props->>'synthetic' = 'true' group by name order by name`,
     ));
     console.log("\nSimulation complete.");
-    console.log(JSON.stringify({ days, users, seed, totals, syntheticEventCounts: summary }, null, 2));
+    console.log(JSON.stringify({ days, users, seed, scenarios: { active: Math.ceil(users / 3), casual: Math.floor(users / 3), disengaging: Math.floor(users / 3) }, totals, syntheticEventCounts: summary }, null, 2));
   } finally {
     await pool.end();
   }
