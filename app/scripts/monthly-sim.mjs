@@ -83,8 +83,14 @@ function assertTestDatabase(url) {
   if (!url) throw new Error("TEST_DATABASE_URL is required; refusing to use DATABASE_URL.");
   const parsed = new URL(url);
   const dbName = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
-  if (!dbName.toLowerCase().includes("test")) {
-    throw new Error("The TEST_DATABASE_URL database name must contain 'test'. No changes made.");
+  if (!dbName.toLowerCase().includes("test") && !process.env.SIM_FORCE) {
+    throw new Error(
+      `The TEST_DATABASE_URL database name ("${dbName}") must contain 'test'. ` +
+      "Set SIM_FORCE=1 to override (use only against a disposable database).",
+    );
+  }
+  if (process.env.SIM_FORCE) {
+    console.warn(`[monthly-sim] WARNING: SIM_FORCE=1 — running against "${dbName}" without name check.`);
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error("NODE_ENV=production is not allowed for this simulation.");
@@ -209,7 +215,8 @@ async function main() {
       `update events set props = coalesce(props, '{}'::jsonb) || '{"synthetic":true}'::jsonb
        where user_id like 'sim-%' or subject_id like 'sim-%'
           or props->>'sender_id' like 'sim-%' or props->>'recipient_id' like 'sim-%'
-          or props->>'user_id' like 'sim-%'`,
+          or props->>'user_id' like 'sim-%'
+          or props->>'user_a_id' like 'sim-%' or props->>'user_b_id' like 'sim-%'`,
     );
     const summary = (await db.query(
       `select name, count(*)::int as count from events
