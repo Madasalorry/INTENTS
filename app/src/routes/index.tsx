@@ -29,7 +29,9 @@ import {
   saveDetails,
   savePhotos,
   savePreferences,
+  setMode,
 } from "@/lib/intents.functions";
+import { CASUAL_INTENT } from "@/lib/intents-mode";
 import { t } from "@/lib/copy";
 import { LIVE_ICONS } from "@/lib/live-design";
 import { getIconSet } from "@/lib/playground/icon-sets";
@@ -387,6 +389,30 @@ function You() {
   });
   const [photos, setPhotos] = useState<string[]>([]);
   const [screen, setScreen] = useState<"edit" | "preview">("edit");
+  // Casual wording (docs/12): the SAVED intent and style, as the server has them.
+  const [savedIntent, setSavedIntent] = useState<string | null>(null);
+  const [casualStyle, setCasualStyle] = useState<string | null>(null);
+  const [casualBusy, setCasualBusy] = useState(false);
+  const [casualError, setCasualError] = useState("");
+
+  function syncMode(profile: { intent: string; copy_mode: string; casual_style: string | null }) {
+    setSavedIntent(profile.intent);
+    setCasualStyle(profile.copy_mode === "casual" ? profile.casual_style : null);
+  }
+
+  async function changeMode(mode: "standard" | "casual", style: string | null) {
+    setCasualBusy(true);
+    setCasualError("");
+    try {
+      const result = await setMode({ data: { mode, style } });
+      if (result.ok) setCasualStyle(result.casual_style);
+      else setCasualError(t("noticeError"));
+    } catch {
+      setCasualError(t("noticeError"));
+    } finally {
+      setCasualBusy(false);
+    }
+  }
 
   useEffect(() => {
     getMe().then((me) => {
@@ -415,6 +441,7 @@ function You() {
         showMe: profile.show_me ?? "everyone",
       });
       setPhotos(Array.isArray(profile.photos) ? profile.photos : []);
+      syncMode(profile);
     });
   }, []);
 
@@ -456,6 +483,11 @@ function You() {
           ? t("interestsInvalid")
           : t("checkPreferences");
     setNote(details.ok && preferences.ok ? t("saved") : problem);
+    // A saved intent change resets casual mode on the server; show what it now holds.
+    if (preferences.ok) {
+      const me = await getMe().catch(() => null);
+      if (me?.profile) syncMode(me.profile);
+    }
   }
 
   return (
@@ -486,6 +518,17 @@ function You() {
         if (result.ok) setPhotos(result.photos);
       }}
       onSave={save}
+      casual={
+        savedIntent === CASUAL_INTENT
+          ? {
+              style: casualStyle,
+              busy: casualBusy,
+              error: casualError,
+              onOff: () => changeMode("standard", null),
+              onStyle: (style) => changeMode("casual", style),
+            }
+          : undefined
+      }
     />
   );
 }

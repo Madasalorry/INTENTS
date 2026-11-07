@@ -8,9 +8,8 @@ import { ConfirmDialog, Select, Switch, Tabs } from "@/components/ui";
  * Playground "Kit" screen: the shared components in src/components/ui, inside the phone, with
  * the current design tokens and wording. Mock only: nothing is saved or sent.
  *
- * The Sheet and the confirms are the real ones the screens use, with their locked wording. The
- * small section headings and the Switch's sample label are playground text, not app wording:
- * there is no on/off setting in the app yet, so the Switch keeps a marked sample until one exists.
+ * The Sheet, the confirms and the Switch use the real components and locked wording the screens
+ * use. The small section headings are playground text, not app wording.
  */
 export function KitScreen() {
   // Overlays open inside the phone: the device frame provides UiPortalProvider.
@@ -111,13 +110,15 @@ function SelectDemo() {
   );
 }
 
+/** The Casual wording switch with its locked docs/12 wording. The full control is on You. */
 function SwitchDemo() {
+  const t = useT();
   const [on, setOn] = useState(false);
   return (
     <Part name="Switch">
       <Switch
-        label="Sample setting"
-        hint="Kit preview only. Not app wording."
+        label={t("casualSwitch")}
+        hint={t("casualSwitchHint")}
         checked={on}
         onCheckedChange={setOn}
       />
