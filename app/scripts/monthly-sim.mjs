@@ -47,6 +47,17 @@ function makeRandom(seed) {
 function pick(random, values) {
   return values[Math.floor(random() * values.length)];
 }
+function shuffled(random, values) {
+  const copy = values.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function scenario(index) {
+  return ["active", "casual", "disengaging"][index % 3];
+}
 function makeDb(pool) {
   const query = async (sql, params = []) => (await pool.query(sql, params)).rows;
   return {
@@ -159,7 +170,10 @@ async function main() {
             list: "discover", synthetic: true,
           });
           totals.viewed++;
-          const behaviour = scenario(i);\n          const hasDisengaged = behaviour === "disengaging" && day >= Math.floor(days * 0.55);\n          const sendChance = behaviour === "active" ? 0.28 : behaviour === "casual" ? 0.12 : 0.06;\n          if (!hasDisengaged && random() < sendChance) {
+          const behaviour = scenario(i);
+          const hasDisengaged = behaviour === "disengaging" && day >= Math.floor(days * 0.55);
+          const sendChance = behaviour === "active" ? 0.28 : behaviour === "casual" ? 0.12 : 0.06;
+          if (!hasDisengaged && random() < sendChance) {
             const level = pick(random, ["standard", "standard", "high", "strong"]);
             const result = await allocateInterest(
               db, testerId, profile.user_id, level, now, { sessionId: `sim-${seed}-day-${day}-user-${i}`, list: "discover" },
