@@ -272,6 +272,7 @@ export function YouView(props: YouViewProps) {
 function CasualWording({ style, busy, error, onOff, onStyle }: YouCasual) {
   const t = useT();
   const labelId = useId();
+  const hintId = useId();
   const [picking, setPicking] = useState(false);
   const on = style !== null || picking;
   return (
@@ -291,13 +292,15 @@ function CasualWording({ style, busy, error, onOff, onStyle }: YouCasual) {
         }}
       />
       {on && (
-        <div role="group" aria-labelledby={labelId} className="space-y-2">
-          <p id={labelId} className="type-sm text-muted">
-            <T k="casualStyleLabel" />
-            <span className="block type-xs">
+        <div role="group" aria-labelledby={labelId} aria-describedby={hintId} className="space-y-2">
+          <div>
+            <p id={labelId} className="type-sm text-muted">
+              <T k="casualStyleLabel" />
+            </p>
+            <p id={hintId} className="type-xs text-muted">
               <T k="casualStyleHint" />
-            </span>
-          </p>
+            </p>
+          </div>
           <div className="grid gap-[var(--space-sm,0.5rem)]">
             {CASUAL_STYLES.map((value) => (
               <button
