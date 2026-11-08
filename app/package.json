@@ -28,7 +28,8 @@
     "test:e2e:pg": "bash e2e/tools/local-pg.sh",
     "test:all": "npm test && npm run test:e2e",
     "typecheck:e2e": "tsc -p e2e/tsconfig.json",
-    "pairs:repair": "node --experimental-strip-types --no-warnings scripts/repair-stuck-pairs.mjs"
+    "pairs:repair": "node --experimental-strip-types --no-warnings scripts/repair-stuck-pairs.mjs",
+    "sim:monthly": "node --experimental-strip-types --no-warnings scripts/monthly-sim.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
