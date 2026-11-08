@@ -233,6 +233,9 @@ function MockYou({ modules }: { modules: Modules }) {
   const [rest, setRest] = useState<YouRest>(MOCK_YOU.rest);
   const [prefs, setPrefs] = useState<YouPrefs>(MOCK_YOU.prefs);
   const [interestsText, setInterestsText] = useState(MOCK_YOU.interestsText);
+  // Casual wording: mock only. In the app it shows once the SAVED intent is Short-term or FWB;
+  // here, set "Your intent" to Short-term or FWB to see it.
+  const [casualStyle, setCasualStyle] = useState<string | null>(null);
   return (
     <YouView
       screen={screen}
@@ -247,6 +250,11 @@ function MockYou({ modules }: { modules: Modules }) {
       interestsText={interestsText}
       note=""
       modules={modules}
+      casual={{
+        style: casualStyle,
+        onOff: () => setCasualStyle(null),
+        onStyle: setCasualStyle,
+      }}
       onBio={setBio}
       onRest={setRest}
       onPrefs={setPrefs}
