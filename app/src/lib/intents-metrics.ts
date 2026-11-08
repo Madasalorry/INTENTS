@@ -56,6 +56,8 @@ export type Metric = {
   testers: number;
   status: SampleStatus;
   anecdotal: boolean;
+  /** Copy key for the equation/explanation shown under the card. */
+  equation?: string;
 };
 
 export type Table = {
@@ -131,7 +133,7 @@ export function defaultFilters(now = new Date()): DashboardFilters {
     from: dateOnly(now.getTime() - 13 * DAY),
     to: dateOnly(now.getTime()),
     testers: null,
-    includeTestData: false,
+    includeTestData: true,
     viewerIntent: null,
     level: null,
     candidate: {},
@@ -159,7 +161,7 @@ export function parseFilters(source: ParamSource, now = new Date()): DashboardFi
 
   const testers = read(source, "testers");
   if (testers) f.testers = testers.split(",").map((s) => s.trim()).filter((s) => /^[\x21-\x7e]{1,128}$/.test(s)).slice(0, 200);
-  if (read(source, "test") === "1") f.includeTestData = true;
+  if (read(source, "test") === "0") f.includeTestData = false;
   f.viewerIntent = oneOf(read(source, "vintent"), INTENTS) ?? null;
   f.level = oneOf(read(source, "level"), LEVELS) ?? null;
   const hours = Number(read(source, "hours"));
@@ -193,7 +195,7 @@ export function filtersToParams(f: DashboardFilters, now = new Date()): URLSearc
   if (f.from !== d.from) p.set("from", f.from);
   if (f.to !== d.to) p.set("to", f.to);
   if (f.testers?.length) p.set("testers", f.testers.join(","));
-  if (f.includeTestData) p.set("test", "1");
+  if (!f.includeTestData) p.set("test", "0");
   if (f.viewerIntent) p.set("vintent", f.viewerIntent);
   if (f.level) p.set("level", f.level);
   if (f.version) p.set("version", f.version);
@@ -591,15 +593,15 @@ export function buildDashboard(input: BuildInput): Dashboard {
   });
   section("1", [
     ...(input.recentSignups
-      ? [{ ...m("new_signups", "dashMNewSignups", observed("", "", input.recentSignups.count)), vars: { n: input.recentSignups.hours } }]
+      ? [{ ...m("new_signups", "dashMNewSignups", observed("", "", input.recentSignups.count)), vars: { n: input.recentSignups.hours }, equation: "dashEqNewSignups" }]
       : []),
-    m("testers_active", "dashMTestersActive", observed("", "", realTesterSet.size)),
-    m("sign_ins", "dashMSignIns", observed("", "", named("sign_in").length)),
-    m("sign_ins_failed", "dashMSignInsFailed", observed("", "", named("sign_in_failed").length)),
-    m("sessions", "dashMSessions", observed("", "", sessions.size, distinct(sessionsPerTester.keys()))),
-    m("session_length", "dashMSessionLength", summary("", "", ended.map((s) => (s.last - s.start) / MIN), distinct(ended.map((s) => s.user)), "minutes")),
-    m("sessions_per_tester", "dashMSessionsPerTester", summary("", "", [...sessionsPerTester.values()], sessionsPerTester.size, "count")),
-    m("return_rate", "dashMReturnRate", ratio("", "", returning, days.size, days.size)),
+    m("testers_active", "dashMTestersActive", { ...observed("", "", realTesterSet.size), equation: "dashEqTestersActive" }),
+    m("sign_ins", "dashMSignIns", { ...observed("", "", named("sign_in").length), equation: "dashEqSignIns" }),
+    m("sign_ins_failed", "dashMSignInsFailed", { ...observed("", "", named("sign_in_failed").length), equation: "dashEqSignInsFailed" }),
+    m("sessions", "dashMSessions", { ...observed("", "", sessions.size, distinct(sessionsPerTester.keys())), equation: "dashEqSessions" }),
+    m("session_length", "dashMSessionLength", { ...summary("", "", ended.map((s) => (s.last - s.start) / MIN), distinct(ended.map((s) => s.user)), "minutes"), equation: "dashEqSessionLength" }),
+    m("sessions_per_tester", "dashMSessionsPerTester", { ...summary("", "", [...sessionsPerTester.values()], sessionsPerTester.size, "count"), equation: "dashEqSessionsPerTester" }),
+    m("return_rate", "dashMReturnRate", { ...ratio("", "", returning, days.size, days.size), equation: "dashEqReturnRate" }),
   ], [
     table("funnel", "dashTFirstRun", ["dashCTesters", "dashCStepRate", "dashCStepMinutes"], funnelRows),
     table("devices", "dashTDevices", ["dashCSessions"], [...device].map(([label, n]) => ({ label, cells: [observed("", "", n)] }))),
@@ -619,12 +621,12 @@ export function buildDashboard(input: BuildInput): Dashboard {
   const viewsPerSession = new Map<string, number>();
   for (const v of viewed) if (v.e.session) viewsPerSession.set(v.e.session, (viewsPerSession.get(v.e.session) ?? 0) + 1);
   section("2", [
-    m("lists", "dashMLists", observed("", "", lists.length, usersIn(lists.map((l) => l.e)))),
-    m("pool_median", "dashMPoolMedian", summary("", "", pool, pool.length, "count")),
-    m("pool_min", "dashMPoolMin", summary("", "", pool, pool.length, "count", 0)),
-    m("pool_max", "dashMPoolMax", summary("", "", pool, pool.length, "count", 1)),
-    m("pool_under_5", "dashMPoolUnder5", observed("", "", pool.filter((p) => p < 5).length, pool.length)),
-    m("views_per_session", "dashMViewsPerSession", summary("", "", [...viewsPerSession.values()], viewsPerSession.size, "count")),
+    m("lists", "dashMLists", { ...observed("", "", lists.length, usersIn(lists.map((l) => l.e))), equation: "dashEqLists" }),
+    m("pool_median", "dashMPoolMedian", { ...summary("", "", pool, pool.length, "count"), equation: "dashEqPoolMedian" }),
+    m("pool_min", "dashMPoolMin", { ...summary("", "", pool, pool.length, "count", 0), equation: "dashEqPoolMin" }),
+    m("pool_max", "dashMPoolMax", { ...summary("", "", pool, pool.length, "count", 1), equation: "dashEqPoolMax" }),
+    m("pool_under_5", "dashMPoolUnder5", { ...observed("", "", pool.filter((p) => p < 5).length, pool.length), equation: "dashEqPoolUnder5" }),
+    m("views_per_session", "dashMViewsPerSession", { ...summary("", "", [...viewsPerSession.values()], viewsPerSession.size, "count"), equation: "dashEqViewsPerSession" }),
   ], [
     table("empty", "dashTEmpty", ["dashCLists"], [...emptyByReason].map(([label, n]) => ({ label, cells: [observed("", "", n)] }))),
     table("hidden", "dashTHidden", ["dashCProfiles", "dashCShare"], (Object.keys(hidden) as (keyof typeof hidden)[]).map((k) => ({
@@ -679,8 +681,8 @@ export function buildDashboard(input: BuildInput): Dashboard {
     })));
   };
   section("3", [
-    m("profiles_seen", "dashMProfilesSeen", observed("", "", ranked.filter((r) => r.viewed > 0).length)),
-    m("concentration", "dashMConcentration", ratio("", "", ranked.slice(0, topN).reduce((a, r) => a + r.interests, 0), totalInterests, realTesterSet.size)),
+    m("profiles_seen", "dashMProfilesSeen", { ...observed("", "", ranked.filter((r) => r.viewed > 0).length), equation: "dashEqProfilesSeen" }),
+    m("concentration", "dashMConcentration", { ...ratio("", "", ranked.slice(0, topN).reduce((a, r) => a + r.interests, 0), totalInterests, realTesterSet.size), equation: "dashEqConcentration" }),
   ], [
     table("profiles", "dashTProfiles", ["dashCListed", "dashCViewed", "dashCInterests", "dashCPasses", "dashCSkips", "dashCInterestRate"], ranked.slice(0, 60).map((r) => ({
       label: profileLabel(r),
@@ -722,9 +724,9 @@ export function buildDashboard(input: BuildInput): Dashboard {
     poolEffect[b > a ? "up" : b < a ? "down" : "same"] += 1;
   }
   section("4", [
-    m("changes", "dashMCriteriaChanges", observed("", "", changes.length, usersIn(changes))),
-    m("widened", "dashMWidened", observed("", "", widened)),
-    m("narrowed", "dashMNarrowed", observed("", "", narrowed)),
+    m("changes", "dashMCriteriaChanges", { ...observed("", "", changes.length, usersIn(changes)), equation: "dashEqChanges" }),
+    m("widened", "dashMWidened", { ...observed("", "", widened), equation: "dashEqWidened" }),
+    m("narrowed", "dashMNarrowed", { ...observed("", "", narrowed), equation: "dashEqNarrowed" }),
   ], [
     table("fields", "dashTChangedFields", ["dashCChanges"], [...byField].map(([label, n]) => ({ label, cells: [observed("", "", n)] }))),
     table("pool", "dashTPoolEffect", ["dashCChanges"], (["up", "down", "same"] as const).map((k) => ({ label: `dashPool_${k}`, cells: [observed("", "", poolEffect[k])] }))),
@@ -761,14 +763,14 @@ export function buildDashboard(input: BuildInput): Dashboard {
     return a ? `${a.alias} (${a.name})` : id;
   };
   section("5", [
-    m("interests", "dashMInterests", observed("", "", sent.length, sentUsers)),
-    m("first_contact", "dashMFirstContact", observed("", "", sent.filter((r) => r.e.props.reciprocal !== true).length)),
-    m("replies", "dashMReplies", observed("", "", sent.filter((r) => r.e.props.reciprocal === true).length)),
-    m("tokens_spent", "dashMTokensSpent", observed("", "", spends.reduce((a, e) => a + (num(e.props.cost) ?? 0), 0), distinct(spends.map((e) => e.actor)), "tokens")),
-    m("tokens_per_day", "dashMTokensPerDay", perDay("", "", spends.reduce((a, e) => a + (num(e.props.cost) ?? 0), 0), testerDays.size, distinct(spends.map((e) => e.actor)))),
-    m("cap_hits", "dashMCapHits", observed("", "", named("daily_spend_limit_reached").length)),
-    m("unspent_days", "dashMUnspentDays", ratio("", "", unspentDays, testerDays.size, distinct(spends.map((e) => e.actor)))),
-    m("refused", "dashMRefused", observed("", "", rejected.length, distinct(rejected.map((e) => e.actor)))),
+    m("interests", "dashMInterests", { ...observed("", "", sent.length, sentUsers), equation: "dashEqInterests" }),
+    m("first_contact", "dashMFirstContact", { ...observed("", "", sent.filter((r) => r.e.props.reciprocal !== true).length), equation: "dashEqFirstContact" }),
+    m("replies", "dashMReplies", { ...observed("", "", sent.filter((r) => r.e.props.reciprocal === true).length), equation: "dashEqReplies" }),
+    m("tokens_spent", "dashMTokensSpent", { ...observed("", "", spends.reduce((a, e) => a + (num(e.props.cost) ?? 0), 0), distinct(spends.map((e) => e.actor)), "tokens"), equation: "dashEqTokensSpent" }),
+    m("tokens_per_day", "dashMTokensPerDay", { ...perDay("", "", spends.reduce((a, e) => a + (num(e.props.cost) ?? 0), 0), testerDays.size, distinct(spends.map((e) => e.actor))), equation: "dashEqTokensPerDay" }),
+    m("cap_hits", "dashMCapHits", { ...observed("", "", named("daily_spend_limit_reached").length), equation: "dashEqCapHits" }),
+    m("unspent_days", "dashMUnspentDays", { ...ratio("", "", unspentDays, testerDays.size, distinct(spends.map((e) => e.actor))), equation: "dashEqUnspentDays" }),
+    m("refused", "dashMRefused", { ...observed("", "", rejected.length, distinct(rejected.map((e) => e.actor))), equation: "dashEqRefused" }),
   ], [
     table("levels", "dashTLevels", ["dashCInterests", "dashCShare"], levelWords.map((w) => ({
       label: `dashLevel_${w}`,
@@ -788,8 +790,8 @@ export function buildDashboard(input: BuildInput): Dashboard {
   const late = viewed.filter((r) => (r.position ?? 0) > 3);
   const withBand = (rs: Rec[]) => rs.filter((r) => r.ctx?.compat_band);
   section("6", [
-    m("early_high", "dashMEarlyHigh", ratio("", "", withBand(early).filter(cb("high")).length, withBand(early).length, distinct(early.map((r) => r.user)))),
-    m("late_high", "dashMLateHigh", ratio("", "", withBand(late).filter(cb("high")).length, withBand(late).length, distinct(late.map((r) => r.user)))),
+    m("early_high", "dashMEarlyHigh", { ...ratio("", "", withBand(early).filter(cb("high")).length, withBand(early).length, distinct(early.map((r) => r.user))), equation: "dashEqEarlyHigh" }),
+    m("late_high", "dashMLateHigh", { ...ratio("", "", withBand(late).filter(cb("high")).length, withBand(late).length, distinct(late.map((r) => r.user))), equation: "dashEqLateHigh" }),
   ], [
     bandTable("by_compat", "dashTByCompat", "compat_band", BANDS.compat),
     bandTable("relation_again", "dashTByRelation", "intent_relation", BANDS.relation),
@@ -851,9 +853,9 @@ export function buildDashboard(input: BuildInput): Dashboard {
   for (const e of named("unmatch")) unmatchBy.set(str(e.props.reason) ?? "unmatch", (unmatchBy.get(str(e.props.reason) ?? "unmatch") ?? 0) + 1);
   section("7", [
     ...funnelFor("t2t", toTester, true),
-    m("matches", "dashMMatches", observed("", "", matches.length, usersIn(matches))),
-    m("both_wrote", "dashMBothWrote", observed("", "", bothWrote)),
-    m("time_first_message", "dashMTimeToFirstMessage", summary("", "", firstGap, firstGap.length, "minutes")),
+    m("matches", "dashMMatches", { ...observed("", "", matches.length, usersIn(matches)), equation: "dashEqMatches" }),
+    m("both_wrote", "dashMBothWrote", { ...observed("", "", bothWrote), equation: "dashEqBothWrote" }),
+    m("time_first_message", "dashMTimeToFirstMessage", { ...summary("", "", firstGap, firstGap.length, "minutes"), equation: "dashEqTimeFirstMessage" }),
   ], [
     table("demo_funnel", "dashTToDemo", ["dashCInterests"], funnelFor("t2d", toDemo, false).filter((x) => ["t2d_sent", "t2d_expired", "t2d_pending", "t2d_replied"].includes(x.id)).map((x) => ({ label: x.label, cells: [{ ...x, id: "", label: "" }] }))),
     table("unmatches", "dashTUnmatches", ["dashCEvents"], [...unmatchBy].map(([label, n]) => ({ label: `dashUnmatch_${label}`, cells: [observed("", "", n)] }))),
@@ -917,15 +919,15 @@ export function buildDashboard(input: BuildInput): Dashboard {
   }
   const allDwell = exits.map((x) => x.dwell);
   section("9", [
-    m("onboarding_refused", "dashMOnboardingRefused", observed("", "", named("onboarding_failed").length)),
-    m("photo_failures", "dashMPhotoFailures", observed("", "", named("profile_photos_failed").length)),
-    m("client_errors", "dashMClientErrors", observed("", "", named("client_error").length, usersIn(named("client_error")))),
-    m("empty_views", "dashMEmptyViews", observed("", "", named("discover_empty").length + named("inbox_empty").length)),
-    m("sign_outs", "dashMSignOuts", observed("", "", named("sign_out").length)),
-    m("refused_rate", "dashMRefusedRate", summary("", "", refusalRate, refusalRate.length, "percent")),
-    m("dwell_p25", "dashMDwellP25", summary("", "", allDwell, exitUsers, "seconds", 0.25)),
-    m("dwell_p50", "dashMDwellP50", summary("", "", allDwell, exitUsers, "seconds", 0.5)),
-    m("dwell_p75", "dashMDwellP75", summary("", "", allDwell, exitUsers, "seconds", 0.75)),
+    m("onboarding_refused", "dashMOnboardingRefused", { ...observed("", "", named("onboarding_failed").length), equation: "dashEqOnboardingRefused" }),
+    m("photo_failures", "dashMPhotoFailures", { ...observed("", "", named("profile_photos_failed").length), equation: "dashEqPhotoFailures" }),
+    m("client_errors", "dashMClientErrors", { ...observed("", "", named("client_error").length, usersIn(named("client_error"))), equation: "dashEqClientErrors" }),
+    m("empty_views", "dashMEmptyViews", { ...observed("", "", named("discover_empty").length + named("inbox_empty").length), equation: "dashEqEmptyViews" }),
+    m("sign_outs", "dashMSignOuts", { ...observed("", "", named("sign_out").length), equation: "dashEqSignOuts" }),
+    m("refused_rate", "dashMRefusedRate", { ...summary("", "", refusalRate, refusalRate.length, "percent"), equation: "dashEqRefusedRate" }),
+    m("dwell_p25", "dashMDwellP25", { ...summary("", "", allDwell, exitUsers, "seconds", 0.25), equation: "dashEqDwellP25" }),
+    m("dwell_p50", "dashMDwellP50", { ...summary("", "", allDwell, exitUsers, "seconds", 0.5), equation: "dashEqDwellP50" }),
+    m("dwell_p75", "dashMDwellP75", { ...summary("", "", allDwell, exitUsers, "seconds", 0.75), equation: "dashEqDwellP75" }),
   ], [
     table("screens", "dashTScreens", ["dashCViews"], countBy("screen_viewed", "screen", "dashScreen_")),
     table("client_errors", "dashTClientErrors", ["dashCEvents"], countBy("client_error", "category", "dashErrorKind_")),
@@ -948,12 +950,12 @@ export function buildDashboard(input: BuildInput): Dashboard {
   if (noContext > 0) warnings.push(m("warn_no_context", "dashWarnNoContext", observed("", "", noContext)));
   if (input.truncated) warnings.push(m("warn_truncated", "dashWarnTruncated", observed("", "", 1)));
   s0.metrics = [
-    m("events", "dashMEvents", observed("", "", scoped.length, realTesterSet.size)),
-    m("test_data_left_out", "dashMTestDataLeftOut", observed("", "", f.includeTestData ? 0 : testData.length)),
-    m("before_new_fields", "dashMBeforeNewFields", observed("", "", noNewFields)),
-    m("testers", "dashMTesters", observed("", "", realTesterSet.size)),
-    m("no_context", "dashMNoContext", observed("", "", noContext)),
-    m("window_days", "dashMWindowDays", observed("", "", windowDays)),
+    m("events", "dashMEvents", { ...observed("", "", scoped.length, realTesterSet.size), equation: "dashEqEvents" }),
+    m("test_data_left_out", "dashMTestDataLeftOut", { ...observed("", "", testData.length), equation: "dashEqTestDataLeftOut" }),
+    m("before_new_fields", "dashMBeforeNewFields", { ...observed("", "", noNewFields), equation: "dashEqBeforeNewFields" }),
+    m("testers", "dashMTesters", { ...observed("", "", realTesterSet.size), equation: "dashEqTesters" }),
+    m("no_context", "dashMNoContext", { ...observed("", "", noContext), equation: "dashEqNoContext" }),
+    m("window_days", "dashMWindowDays", { ...observed("", "", windowDays), equation: "dashEqWindowDays" }),
     ...retentionMetrics,
     ...warnings,
   ];

@@ -190,6 +190,7 @@ function Tile({ m }: { m: Metric }) {
         {m.testers > 0 ? ` · ${t("dashTestersN", { n: m.testers })}` : ""}
         {m.anecdotal && m.status !== "hidden" ? ` · ${t("dashAnecdotal")}` : ""}
       </p>
+      {m.equation && <p className="mt-1 text-[11px] leading-snug text-muted">{label(m.equation)}</p>}
     </div>
   );
 }
@@ -316,7 +317,7 @@ function FilterSheet({
           </div>
         </fieldset>
         <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" checked={f.includeTestData} onChange={(e) => set({ includeTestData: e.target.checked })} />
+          <input type="checkbox" checked={!f.includeTestData} onChange={(e) => set({ includeTestData: !e.target.checked })} />
           {t("dashFilterTestData")}
         </label>
         <div className="grid grid-cols-2 gap-3">
