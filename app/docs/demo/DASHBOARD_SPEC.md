@@ -14,7 +14,7 @@ Status: **approved 2026-11-01** (all seven recommendations: tester labels with d
 | **Calculated** | number with a "Calculated" tag and **n / d underneath** (e.g. `38% · 5 of 13`) | A rate, share, median or other derivation. The formula is one tap away. |
 | **Not enough data** | "—" and "needs 10" | Denominator under 10: the count is shown, the percentage is not. |
 
-Sample labels follow the approved rules: 10–29 "very small sample", 30–99 "indicative", 100+ none; every metric also shows **how many testers** contribute, and under 5 testers it says "anecdotal". No arrows, no red/green, no ranking words, no generated "insights", no comparison to a target. A collapsible **Reading rules** note sits at the top (counts first, pending is not non-response, correlation is not cause, the compatibility ordering confound).
+Sample labels follow the approved rules: 10–29 "very small sample", 30–99 "indicative", 100+ none; every metric also shows **how many testers** contribute, and under 5 testers it says "anecdotal". No arrows, no red/green, no ranking words, no generated "insights", no comparison to a target. Every metric tile shows a one-line **equation** below the value explaining what it counts (e.g. "sign_in events in the window"). A collapsible **Reading rules** note sits at the top (counts first, pending is not non-response, correlation is not cause, the compatibility ordering confound).
 
 ---
 
@@ -47,7 +47,7 @@ Each section is a card: the **question** (from the spec), tiles and tables, then
 |---|---|---|---|
 | **Date** | UTC from–to; default last 14 days; shortcuts "since last demo seed / reset" | everything | n/a |
 | **Tester** | multi-select "Tester 1 (display name)"; default all real testers | everything with a user | n/a |
-| **Test data** | off (default) / on | everything | tagged `synthetic`, `demo`, `sample` (shown as counts when off) |
+| **Test data** | on (default) / off (hide) | everything | tagged `synthetic`, `demo`, `sample` (count always shown in section 0 regardless of toggle) |
 | **Relationship preference** (viewer's intent) | the six intents | list, view, interest, pass events | counted as "unknown" |
 | **INTENTS weight** | Standard / High / Strong | allocation, interest, response sections | n/a |
 | **Profile characteristics** (the other person) | age band, distance band, gender, has bio, intent relation, **compatibility band**, list (Discover / Inbox) | list, view, interest, pass events | events from before migration 0020 have no context: put in an "unknown" bucket and counted, never silently dropped |
