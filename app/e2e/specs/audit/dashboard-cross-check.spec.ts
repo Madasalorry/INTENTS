@@ -91,18 +91,19 @@ test("what bots do never counts in the tester-to-tester figures", async ({ brows
     expect(firstContactBots, "bots opened interests to testers in this run").toBeGreaterThan(0);
     expect(firstContactTesters).toBeGreaterThan(0);
 
-    // default view: test data left out, so only tester-to-tester interests are in the tester-to-tester funnel
-    const normal = await read("");
-    expect(metricOf(normal, "t2t_sent"), "tester-to-tester first contacts (default view)").toBe(firstContactTesters);
+    // "Hide test data" (test=0): only tester-to-tester interests are in the tester-to-tester funnel.
+    // Since #78 test data is shown by default; this real-testers-only view is the opt-out.
+    const normal = await read("?test=0");
+    expect(metricOf(normal, "t2t_sent"), "tester-to-tester first contacts (test data hidden)").toBe(firstContactTesters);
     expect(metricOf(normal, "matches"), "tester matches (two real accounts)").toBe(await n(`select count(*)::int n from matches where ${real("user_a_id")} and ${real("user_b_id")}`));
     expect(await n(`select count(*)::int n from matches where user_a_id like 'demo-%' or user_b_id like 'demo-%'`), "bots matched with testers in this run").toBeGreaterThan(0);
 
-    // with "include test data" on: the same figure, plus what happens to the bots' openings
-    const withTest = await read("?test=1");
+    // the default view (test data shown, #78): the same figure, plus what happens to the bots' openings
+    const withTest = await read("");
     const total = metricOf(withTest, "t2t_sent");
     expect(metricOf(withTest, "matches"), "tester matches are unchanged by including test data").toBe(metricOf(normal, "matches"));
     if (total !== firstContactTesters) {
-      observe("analytics", `With "include test data" switched on, the tester-to-tester funnel (t2t_sent) counts ${total - firstContactTesters} first contact(s) that were opened by autonomous demo profiles (${total} instead of ${firstContactTesters}), because the funnel is split by who RECEIVED the interest, not by who sent it. The default view is correct. Read the funnel only with test data off.`);
+      observe("analytics", `With test data shown (the default since #78), the tester-to-tester funnel (t2t_sent) counts ${total - firstContactTesters} first contact(s) that were opened by autonomous demo profiles (${total} instead of ${firstContactTesters}), because the funnel is split by who RECEIVED the interest, not by who sent it. Read the funnel with "Hide test data" on.`);
     }
     expect(total, "never fewer than the real ones, never more than real plus bot openings").toBeGreaterThanOrEqual(firstContactTesters);
     expect(total).toBeLessThanOrEqual(firstContactTesters + firstContactBots);

@@ -63,8 +63,9 @@ const mixed = () => [
   ev("tokens_refunded", 6, { user_id: "sample-sam", interest_id: "seed-u9", profile_id: "u9", level: "strong", amount_refunded: 5, synthetic: true }),
 ];
 
-test("dashboard figures ignore test data and say how much was left out", () => {
-  const filters = { ...defaultFilters(new Date("2026-10-30T12:00:00Z")), from: "2026-10-30", to: "2026-10-30" };
+test("with test data hidden, dashboard figures ignore it and say how much there was", () => {
+  // Real testers only (test=0); since #78 test data is shown by default.
+  const filters = { ...defaultFilters(new Date("2026-10-30T12:00:00Z")), from: "2026-10-30", to: "2026-10-30", includeTestData: false };
   const d = buildDashboard({ events: mixed(), seeds: [], testers: [], profiles: [], integrity: null, filters, now: new Date("2026-10-30T12:00:00Z") });
   const get = (section, id) => d.sections.find((x) => x.id === section).metrics.find((m) => m.id === id).value;
   assert.equal(get("0", "events"), 3, "the real send, spend and dismissal");

@@ -269,13 +269,16 @@ test("tester to demo interests never enter the response rates, and unanswered on
 
 // ---------------------------------------------------------------------- filters
 
-test("test data is left out by default, counted, and included only when asked", async () => {
+// #78 (owner): test data is shown by default; "Hide test data" (test=0) shows real testers only.
+// The synthetic count is reported either way (DASHBOARD_SPEC.md, section 0).
+test("test data is shown by default, always counted, and left out only when hidden", async () => {
   const { db, build } = await scenario();
-  const off = await build();
-  const on = await build({ ...defaultFilters(NOW), includeTestData: true });
-  assert.ok(get(off, "0", "test_data_left_out").value > 0);
-  assert.equal(get(on, "0", "test_data_left_out").value, 0);
-  assert.ok(get(on, "0", "events").value > get(off, "0", "events").value);
+  const byDefault = await build();
+  const hidden = await build({ ...defaultFilters(NOW), includeTestData: false });
+  assert.equal(defaultFilters(NOW).includeTestData, true, "shown by default");
+  assert.ok(get(byDefault, "0", "test_data_left_out").value > 0, "counted when shown");
+  assert.equal(get(hidden, "0", "test_data_left_out").value, get(byDefault, "0", "test_data_left_out").value, "same count either way");
+  assert.ok(get(byDefault, "0", "events").value > get(hidden, "0", "events").value, "hiding leaves test data out");
   await db.close();
 });
 
@@ -291,8 +294,9 @@ test("the weight filter keeps only that weight, and the tester filter keeps only
 });
 
 test("a profile-characteristics filter keeps matching events and counts the ones that lack context", async () => {
+  // Real testers only (test data hidden), so the counts are about testers' own events.
   const { db, build, events } = await scenario();
-  const high = await build({ ...defaultFilters(NOW), candidate: { compatBand: "high" } });
+  const high = await build({ ...defaultFilters(NOW), includeTestData: false, candidate: { compatBand: "high" } });
   // t1->t2 and t4->t1 carry the band themselves; t2's reply takes it from the Inbox list it came from.
   assert.equal(get(high, "5", "interests").value, 3);
   assert.equal(get(high, "0", "no_context").value, 0, "every event in this history has a context");
@@ -301,15 +305,15 @@ test("a profile-characteristics filter keeps matching events and counts the ones
   const old = { id: "old-send", name: "interest_sent", user_id: "t3", seq: 99999, created_at: new Date().toISOString(), props: { user_id: "t3", interest_id: "int-old", profile_id: "t4", level: "standard", cost: 1 } };
   const rows = await events();
   const run = (filters) => buildDashboard({ events: [...rows, old], seeds: [], testers: [], profiles: [], integrity: null, filters, now: NOW });
-  const filtered = run({ ...defaultFilters(NOW), candidate: { compatBand: "high" } });
+  const filtered = run({ ...defaultFilters(NOW), includeTestData: false, candidate: { compatBand: "high" } });
   assert.equal(get(filtered, "5", "interests").value, 3, "the old interest does not match, so it is not counted");
   assert.equal(get(filtered, "0", "no_context").value, 1, "and it is reported as skipped, not silently dropped");
   assert.ok(get(filtered, "0", "warn_no_context"));
-  assert.equal(get(run(defaultFilters(NOW)), "5", "interests").value, 6, "with no filter it is counted like any other");
+  assert.equal(get(run({ ...defaultFilters(NOW), includeTestData: false }), "5", "interests").value, 6, "with no filter it is counted like any other");
 
-  const listed = await build({ ...defaultFilters(NOW), candidate: { list: "inbox" } });
+  const listed = await build({ ...defaultFilters(NOW), includeTestData: false, candidate: { list: "inbox" } });
   assert.equal(get(listed, "5", "interests").value, 1, "only t2's reply came from the Inbox");
-  const intent = await build({ ...defaultFilters(NOW), viewerIntent: "relationship" });
+  const intent = await build({ ...defaultFilters(NOW), includeTestData: false, viewerIntent: "relationship" });
   assert.equal(get(intent, "5", "interests").value, 0, "the viewers' intent was dating");
   await db.close();
 });
@@ -403,10 +407,13 @@ test("the events CSV honours the date, tester and test-data filters and keeps th
   const { db, events } = await scenario();
   const all = await events();
   const seeds = [];
-  const keepDefault = eventsInFilters(all, defaultFilters(NOW), seeds);
+  // Hiding test data (test=0) leaves demo events out; the default (#78) keeps them.
+  const realOnly = { ...defaultFilters(NOW), includeTestData: false };
+  const keepDefault = eventsInFilters(all, realOnly, seeds);
   assert.ok(keepDefault.length < all.length, "test data and nothing outside is left out");
   assert.ok(keepDefault.every((e) => !String(e.user_id).startsWith("demo-")));
-  const t4 = eventsInFilters(all, { ...defaultFilters(NOW), testers: ["t4"] }, seeds);
+  assert.ok(eventsInFilters(all, defaultFilters(NOW), seeds).some((e) => String(e.user_id).startsWith("demo-")), "shown by default");
+  const t4 = eventsInFilters(all, { ...realOnly, testers: ["t4"] }, seeds);
   assert.ok(t4.length > 0 && t4.every((e) => (e.subject_id ?? e.user_id) === "t4" || e.props?.user_id === "t4" || e.user_id === "t4"));
   assert.equal(eventsInFilters(all, { ...defaultFilters(NOW), from: "2020-01-01", to: "2020-01-01" }, seeds).length, 0);
   const csv = eventsCsv(keepDefault).split("\n");

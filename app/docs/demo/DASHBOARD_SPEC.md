@@ -62,7 +62,7 @@ Filters live in the URL (owner-only), so a view can be reopened. A panel a filte
 **O** = Observed, **C** = Calculated. "Min" is the smallest denominator for showing a percentage (10).
 
 ### 0 Data quality (always first)
-- **O:** events in window · events left out as test data · events from before the new fields (no context/session) · testers in window · newest event time · demo seeds/resets in window (date, profiles, forced?).
+- **O:** events in window · synthetic (test-data) events in window, shown whichever way the toggle is · events from before the new fields (no context/session) · testers in window · newest event time · demo seeds/resets in window (date, profiles, forced?).
 - **O (pass/fail, with ids):** the nine integrity checks (`integrityProblems`): balance out of range, interest without exactly one spend or sent record, expired without exactly one refund, refund for a non-expired interest, pending both ways, matched without a match, match without an interest each way, match without a created event. These read the *current* tables, so they say so.
 - **C warnings (text, no judgement):** window shorter than 7 days (pending ≠ non-response) · fewer than 5 testers (anecdotal) · "N events had no context for the active filter".
 
@@ -123,7 +123,7 @@ CSV cells starting `= + - @` stay neutralised.
 1. **Pure metrics module** (`intents-metrics.ts`) with the sample-size rules built into every metric; tests from small hand-written event sets, including the "10 / 5 testers" boundaries.
 2. **Server function** with validated filters; owner-only via `requireOwner`; reads the window with the existing indexes. No caching; a window over about 100,000 events asks you to narrow it.
 3. **Page** rebuilt in the sections above, wording in `copy.ts`; the old tiles map into the new sections (the old "Opened, not sent" tile is dropped: since the levels became inline it reads near zero).
-4. **Tests:** testers get 403 on page, data and both CSVs; filters change the right sections and report ignored events; test data is excluded by default and counted; **a demo reset or re-seed leaves every figure unchanged**; funnels count pending separately; CSV rows equal on-screen numbers; the old dashboard tests updated.
+4. **Tests:** testers get 403 on page, data and both CSVs; filters change the right sections and report ignored events; test data is shown by default, can be hidden, and is always counted (#78); **a demo reset or re-seed leaves every figure unchanged**; funnels count pending separately; CSV rows equal on-screen numbers; the old dashboard tests updated.
 5. **Browser check** at 393 × 852, 384 × 824 and 412 × 914 and at 700 px height, no horizontal page scroll, with a database seeded by a scripted tester journey.
 
 Size: one new lib file, one server function, one page rewrite, two CSV routes, about 60 copy keys, no migration.
