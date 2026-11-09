@@ -119,6 +119,27 @@
 }
 
 /*
+ * Calm press and fade for screens (docs/16). Same speed and easing as the rest of the kit:
+ * --motion-duration (seconds, 0 turns it off) and --motion-ease. motion-press shrinks a control to
+ * 98% while it is pressed. motion-fade-in fades a panel in when it appears (a little longer than a
+ * press, 4/3 of the duration). Reduced-motion users get neither.
+ */
+@utility motion-press {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: calc(var(--motion-duration, 0.15) * 1s);
+  transition-timing-function: var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  &:active:not(:disabled) { scale: 0.98; }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: none;
+    &:active:not(:disabled) { scale: 1; }
+  }
+}
+@utility motion-fade-in {
+  animation: kit-fade-in calc(var(--motion-duration, 0.15) * 1.3333 * 1s) var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1)) both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+/*
  * Type scale. Sizes follow --font-size-base and --font-size-display, with fallbacks equal to
  * Tailwind's text-xs..text-5xl, so the live app is unchanged until the playground sets them.
  * --m-scale is a per-module size multiplier (the playground sets it on a module's wrapper).
