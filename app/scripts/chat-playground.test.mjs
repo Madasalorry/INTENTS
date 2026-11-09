@@ -61,5 +61,6 @@ test("only the playground preview imports it", () => {
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith("ChatPlayground.tsx"))
     .filter((f) => /ChatPlayground/.test(readFileSync(f, "utf8")))
     .map((f) => relative(SRC, f));
-  assert.deepEqual(importers, ["components/playground/preview/screens.tsx"]);
+  // The Inbox playground reuses its badge picker and tab bar.
+  assert.deepEqual(importers, ["components/playground/InboxPlayground.tsx", "components/playground/preview/screens.tsx"]);
 });

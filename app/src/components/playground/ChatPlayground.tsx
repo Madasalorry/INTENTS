@@ -27,7 +27,7 @@ import { T, useT } from "@/components/screens";
 import { CARD_CLASS, TopBar, spring, type Variation } from "./DiscoveryPlayground";
 
 type Msg = { id: string; mine: boolean; body: string };
-type Badge = "levelStandard" | "levelHigh" | "levelStrong";
+export type Badge = "levelStandard" | "levelHigh" | "levelStrong";
 
 const CAPTION = "Design Playground only — Chat page, Discovery style";
 const BADGES: Badge[] = ["levelStandard", "levelHigh", "levelStrong"];
@@ -38,7 +38,7 @@ const BADGE_TONE: Record<"them" | "me", string> = {
 const FIELD =
   "min-h-11 w-full rounded-xl border border-line bg-bg px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function BadgePicker({
+export function BadgePicker({
   label,
   value,
   onChange,
@@ -265,7 +265,7 @@ function Composer({ onSend, compact }: { onSend: (body: string) => void; compact
 }
 
 /** The mockup's bottom bar, with icons. */
-function TabBar() {
+export function TabBar({ active = 0 }: { active?: number }) {
   const tabs = [
     { label: "Matches", Icon: Heart },
     { label: "Discover", Icon: Compass },
@@ -280,7 +280,7 @@ function TabBar() {
       {tabs.map(({ label, Icon }, i) => (
         <span
           key={label}
-          className={`grid justify-items-center gap-0.5 ${i === 0 ? "text-ink" : ""}`}
+          className={`grid justify-items-center gap-0.5 ${i === active ? "text-ink" : ""}`}
         >
           <Icon aria-hidden className="size-5" />
           {label}
