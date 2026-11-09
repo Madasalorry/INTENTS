@@ -1,7 +1,7 @@
 // The Radix kit's dim behind sheets and dialogs is a playground token (--overlay-dim). These checks
 // keep the token, the CSS utility and the two overlays in step. Pure file reads.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -102,4 +102,24 @@ test("kit Tabs: the tab pills use the shared press (motion-press), so they follo
   const src = read("src/components/ui/tabs.tsx");
   assert.match(src, /data-\[state=active\]:text-bg motion-press/);
   assert.doesNotMatch(src, /duration-\d+|ease-(in|out)|transition-/, "no fixed speeds");
+});
+
+test("docs/16 says its rules win over the third-party Motion tool files", () => {
+  const doc = read("docs/16_MOTION_RULES.md");
+  assert.match(doc, /This doc wins over the tool files/);
+  assert.match(doc, /Never run `npx` for a package the skill names/);
+  assert.match(doc, /No proactive audits/);
+  assert.doesNotMatch(doc, /not part of this change/);
+});
+
+test("Motion tools, when present: only the free MCP server is configured, and the skill and agent exist together", () => {
+  const root = join(ROOT, "..");
+  const mcpPath = join(root, ".mcp.json");
+  if (existsSync(mcpPath)) {
+    const mcp = JSON.parse(readFileSync(mcpPath, "utf8"));
+    assert.deepEqual(Object.keys(mcp.mcpServers), ["motion"], "no motion-plus server");
+    assert.equal(mcp.mcpServers.motion.url, "https://mcp.motion.dev");
+  }
+  assert.equal(existsSync(join(root, ".claude/skills/motion/SKILL.md")), existsSync(mcpPath), "skill and MCP config come together");
+  assert.equal(existsSync(join(root, ".claude/agents/motion-reviewer.md")), existsSync(mcpPath), "agent and MCP config come together");
 });
