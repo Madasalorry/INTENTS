@@ -104,6 +104,18 @@ export const COPY = {
     previewNote: "This is what they see. Filters stay off this screen. Save on Edit first.",
     editTitle: "Edit your profile",
     editIntro: "{name}. Your filters stay private. Nothing here is locked behind tokens.",
+    // "Recent intent allocations" on You (docs/15 A10, docs/12; owner decision 2026-11-09). Your own
+    // tokens per day, only you see it. Never "Spent", no totals, no comparison, no nudge to allocate more.
+    recentAllocTitle: "Recent intent allocations",
+    recentAllocSub: "Last 7 days. Only you see this.",
+    recentAllocAria: "Your intent allocations over the last 7 days, oldest first: {values}",
+    dayMon: "M",
+    dayTue: "T",
+    dayWed: "W",
+    dayThu: "T",
+    dayFri: "F",
+    daySat: "S",
+    daySun: "S",
     photosHint: "Photos. One is enough. Up to six.",
     addPhoto: "Add photo",
     photoTooLarge: "That photo is too large.",

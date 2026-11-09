@@ -19,6 +19,7 @@ import { exposureContext, listItems } from "@/lib/intents-context";
 import type { Sql } from "@/lib/db";
 import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
 import { matchItem, type MatchRow } from "@/lib/intents-match-view";
+import { recentAllocations } from "@/lib/intents-recent-allocations";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
   allocateInterest,
@@ -947,6 +948,14 @@ export const unmatch = createServerFn({ method: "POST" })
       reason: "unmatch",
     });
     return result;
+  });
+
+/** Your own tokens per UTC day for the last 7 days (docs/15 A10). Only ever the signed-in person's rows. */
+export const getRecentAllocations = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    return { days: await recentAllocations(sql.query.bind(sql), context.userId) };
   });
 
 export const listMatches = createServerFn({ method: "GET" })

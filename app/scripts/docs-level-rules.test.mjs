@@ -62,7 +62,7 @@ test("CLAUDE.md has the fixed rule, says the live app does not do it yet, and re
   assert.match(claude, /Chat match card \(owner decision 2026-11-09/);
   assert.match(claude, /Low = Interested, Medium = Highly interested, High = Strong interest/);
   assert.match(claude, /Built so far: the live Chat card/);
-  assert.match(claude, /Not built yet: the You graph/);
+  assert.match(claude, /Built: the You graph/);
   assert.match(claude, /the final notice should also say that your own recent allocations are shown back to you/);
   assert.match(claude, /The badge words stay locked everywhere else/);
 });

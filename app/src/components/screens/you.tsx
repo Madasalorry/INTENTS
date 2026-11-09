@@ -8,6 +8,8 @@ import { useT } from "./copy-hooks";
 import { Field, GenderSelect, NumberField, SelectField } from "./fields";
 import { SHOW_ME_LABEL } from "./field-labels";
 import { Gallery, PublicProfile, type PublicProfileProps } from "./profile";
+import { RecentAllocations } from "./recent-allocations";
+import type { DayAllocation } from "@/lib/intents-recent-allocations";
 import type { ModuleConfig } from "./modules";
 
 export type YouRest = {
@@ -67,6 +69,8 @@ export type YouViewProps = {
   onRemoveLastPhoto: () => void;
   onSave: () => void;
   casual?: YouCasual;
+  /** Your own last 7 days (docs/15 A10). Shown only here, to you. */
+  recentAllocations?: DayAllocation[];
 };
 
 /** Your own profile: an edit form, and a preview of how others see the card. */
@@ -122,6 +126,7 @@ export function YouView(props: YouViewProps) {
         <p className="type-sm text-muted">
           <T k="editIntro" vars={{ name }} />
         </p>
+        {props.recentAllocations && <RecentAllocations days={props.recentAllocations} />}
         <div>
           <p className="type-sm text-muted">
             <T k="photosHint" />

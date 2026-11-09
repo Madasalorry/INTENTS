@@ -64,6 +64,10 @@ and records one `retention_purge` event with the counts. Safe to repeat.
 
 Both commands use the real operation: a dry run does it and rolls it back, so the counts are exactly what `--yes` will do. Never point them at a database you have not meant to.
 
+## Recent intent allocations (the You graph, 2026-11-09)
+
+The You screen shows your own tokens per UTC day for the last 7 days (docs/15 A10). **Retention check: nothing changes.** It reads only your own `interests` rows (`intents-recent-allocations.ts`), stores nothing new and records no new event. Those rows are already removed when an account is deleted (above), and the 30 and 90 day clean-ups don't touch them. The final notice must say that your own recent allocations are shown back to you (`FINAL-LEGAL-01`); the placeholder is not edited here.
+
 ## The notice text: a placeholder, and what must happen before going public
 
 **2026-11-02: the notice screen shows a 100-word Lorem ipsum placeholder** (`noticeBody` in `src/lib/copy.ts`, version `2026-11-02-placeholder`). The owner supplies the final **privacy notice and terms and conditions**; nobody drafts them here (pin `FINAL-LEGAL-01` in `CLAUDE.md`). The agreement mechanism is unchanged: it records which version a person accepted.

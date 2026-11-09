@@ -5,6 +5,7 @@ import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
   getMe,
+  getRecentAllocations,
   getPerson,
   listRefundNotes,
   dismissRefundNote,
@@ -414,6 +415,14 @@ function You() {
     }
   }
 
+  const [recentAllocations, setRecentAllocations] = useState<{ date: string; tokens: number }[] | undefined>(undefined);
+  useEffect(() => {
+    // Your own last 7 days for "Recent intent allocations" (docs/15 A10). A failure just hides the graph.
+    getRecentAllocations()
+      .then((r) => setRecentAllocations(r.days))
+      .catch(() => setRecentAllocations(undefined));
+  }, []);
+
   useEffect(() => {
     getMe().then((me) => {
       const profile = me.profile;
@@ -493,6 +502,7 @@ function You() {
   return (
     <YouView
       screen={screen}
+      recentAllocations={recentAllocations}
       onScreen={setScreen}
       name={name}
       age={age}

@@ -100,3 +100,26 @@ test("a send over the daily spend cap is refused: nothing spent, nothing stored,
     await Promise.all([sender, a!, b!, c!].map((x) => x.close()));
   }
 });
+
+test("You shows your own recent allocations: today's point is what you spent, and no one else sees it", async ({ browser }) => {
+  const sender = await Tester.create(browser, { label: "Graph" });
+  const [a, b] = await Promise.all([0, 1].map((i) => Tester.create(browser, { label: `Gr${i}` })));
+  try {
+    for (const [recipient, level] of [[a, "standard"], [b, "high"]] as const) {
+      expect(await sender.openInDiscover(recipient!.name)).toBe(true);
+      await sender.choose(level as Level);
+    }
+    await sender.tab("you", { fresh: true });
+    const graph = sender.page.getByTestId("recent-allocations");
+    await expect(graph.getByText(t("recentAllocTitle"), { exact: true })).toBeVisible();
+    await expect(graph.getByText(t("recentAllocSub"), { exact: true })).toBeVisible();
+    // 7 days, oldest first; today (last) is 1 + 3 = 4 and the six days before are 0
+    await expect(graph.getByRole("img")).toHaveAttribute("aria-label", t("recentAllocAria", { values: "0, 0, 0, 0, 0, 0, 4" }));
+    await expect(graph).not.toContainText(/spent/i);
+    // The recipient's own graph shows nothing of the sender's spending.
+    await a!.tab("you", { fresh: true });
+    await expect(a!.page.getByTestId("recent-allocations").getByRole("img")).toHaveAttribute("aria-label", t("recentAllocAria", { values: "0, 0, 0, 0, 0, 0, 0" }));
+  } finally {
+    await Promise.all([sender, a, b].map((x) => x!.close()));
+  }
+});

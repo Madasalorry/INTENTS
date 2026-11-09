@@ -441,3 +441,13 @@ Owner asked for a check of E and F. Found and fixed:
 - **Checked:** before and after screenshots of the live card (`Maya` and `You · Medium`; the old card showed both levels); full suite and lint (see the PR).
 - **Not built yet:** the You graph (the other half of the decision).
 - **Undo:** revert the PR. No migration, no data change.
+
+## 2026-11-09 — You: "Recent intent allocations" graph (built)
+
+- **What:** the second half of the 2026-11-09 decision (docs/15 A10, docs/12). The live You screen (edit side) shows a plain line of **your own tokens per UTC day for the last 7 days**, 0 to 10, labelled "Recent intent allocations" with "Last 7 days. Only you see this." No levels, names, totals, targets or comparison, never "Spent", not a meter.
+- **Data:** `getRecentAllocations` (`intents.functions.ts`, `authMiddleware`, no input) calls `recentAllocations` in the new `lib/intents-recent-allocations.ts`: the sum of `cost` of your own `interests` rows per UTC day (every spend, send or interest back, writes one). Days with nothing are 0. A refund on expiry does not lower the day (as with `daily_spend`). Read-only; no migration, no new event.
+- **Screen:** `components/screens/recent-allocations.tsx` (SVG, design-token colours, weekday initials from copy keys `dayMon`…`daySun`), passed to `YouView` as `recentAllocations`. Copy keys `recentAllocTitle`, `recentAllocSub`, `recentAllocAria`. A failed load just hides the graph.
+- **Retention:** checked, nothing changes (`RETENTION.md`). The final-notice line is a `FINAL-LEGAL-01` item, not written here.
+- **Tests:** `scripts/recent-allocations.test.mjs` (dates and filling, own rows only incl. interest back, outside-window rows ignored, refund does not lower, server reads only `context.userId`, wording and only-on-You); e2e `03-allocation` "You shows your own recent allocations".
+- **Not changed:** costs, caps, scoring, the playground, and `.claude/skills/radix/SKILL.md` (still lists token meters as "never"; the graph is not a meter).
+- **Undo:** revert the PR. No data or migration change.
