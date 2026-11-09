@@ -1,21 +1,9 @@
 import { GENDERS } from "@/lib/intents-profile";
-import type { CopyKey } from "@/lib/copy";
 import { Select } from "@/components/ui";
 import { S } from "./style";
-import { T, useT } from "./copy-context";
-
-export const GENDER_LABEL: Record<string, CopyKey> = {
-  man: "genderMan",
-  woman: "genderWoman",
-  non_binary: "genderNonBinary",
-  prefer_not: "genderPreferNot",
-};
-export const SHOW_ME_LABEL: Record<string, CopyKey> = {
-  everyone: "showMeEveryone",
-  men: "showMeMen",
-  women: "showMeWomen",
-  non_binary: "showMeNonBinary",
-};
+import { T } from "./copy-context";
+import { GENDER_LABEL } from "./field-labels";
+import { useT } from "./copy-hooks";
 
 export function Field({
   label,

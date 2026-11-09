@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { Sheet, SheetClose } from "@/components/ui";
 import { intentLabel } from "@/lib/intents-profile";
 import { S, lookClass } from "./style";
-import { T, useT } from "./copy-context";
+import { T } from "./copy-context";
+import { useT } from "./copy-hooks";
 import { IconSlot } from "./icon-slot";
 import { DEFAULT_MODULES, type ModuleConfig } from "./modules";
 

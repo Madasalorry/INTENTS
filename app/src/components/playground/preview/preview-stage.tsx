@@ -9,7 +9,8 @@ import {
 import { DEVICES, SCREEN_IDS, defaultState, type ScreenId } from "@/lib/playground/types";
 import { MOCK_INBOX } from "@/lib/playground/mock-data";
 import { usePlayground } from "@/lib/playground/store";
-import { DeviceFrame, frameSize } from "./device-frame";
+import { DeviceFrame } from "./device-frame";
+import { frameSize } from "./frame-size";
 import { PreviewProviders, PreviewScreen } from "./screens";
 
 const SCREEN_LABEL: Record<ScreenId, string> = {

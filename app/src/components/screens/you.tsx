@@ -3,8 +3,10 @@ import { INTENTS, INTENT_LABELS, SHOW_ME } from "@/lib/intents-profile";
 import { CASUAL_INTENT, CASUAL_STYLES, CASUAL_STYLE_LABEL } from "@/lib/intents-mode";
 import { Select, Switch, Tabs } from "@/components/ui";
 import { S } from "./style";
-import { T, useT } from "./copy-context";
-import { Field, GenderSelect, NumberField, SHOW_ME_LABEL, SelectField } from "./fields";
+import { T } from "./copy-context";
+import { useT } from "./copy-hooks";
+import { Field, GenderSelect, NumberField, SelectField } from "./fields";
+import { SHOW_ME_LABEL } from "./field-labels";
 import { Gallery, PublicProfile, type PublicProfileProps } from "./profile";
 import type { ModuleConfig } from "./modules";
 

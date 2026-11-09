@@ -23,14 +23,8 @@ import { useId, useState } from "react";
 import { GENDER_LABEL, T, useT } from "@/components/screens";
 import { GENDERS, INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
 import { MOCK_YOU } from "@/lib/playground/mock-data";
-import {
-  CARD_CLASS,
-  SEGMENTS,
-  VariationMenu,
-  arc,
-  spring,
-  type Variation,
-} from "./DiscoveryPlayground";
+import { CARD_CLASS, SEGMENTS, VariationMenu, type Variation } from "./DiscoveryPlayground";
+import { arc, spring } from "./ring-geometry";
 
 const CAPTION = "Design Playground only — Onboarding page, Discovery style";
 const FIELD =

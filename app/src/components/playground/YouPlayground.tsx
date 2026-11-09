@@ -26,10 +26,9 @@ import {
   LevelControl,
   SEGMENTS,
   TopBar,
-  arc,
-  spring,
   type Variation,
 } from "./DiscoveryPlayground";
+import { arc, spring } from "./ring-geometry";
 
 type Mode = "edit" | "preview";
 
