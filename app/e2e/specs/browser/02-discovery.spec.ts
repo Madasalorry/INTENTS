@@ -114,7 +114,7 @@ test("search and filtering: changing 'Who you see' changes the list as the rules
     // 1. age: 25-30 hides the 38-year-old (and everyone older)
     let seq = await change(async () => { await field(t("fieldAgeTo")).fill("30"); });
     let ev = await Events.since(seq, [v.userId]);
-    let changed = ev.one("search_criteria_changed");
+    const changed = ev.one("search_criteria_changed");
     expect(changed.props.fields).toEqual(["ageMax"]);
     expect(changed.props.changes).toEqual({ ageMax: [40, 30] });
     expect(changed.user_id).toBe(v.userId);
