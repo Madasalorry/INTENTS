@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
 import { Select } from "@/components/ui";
 import { S } from "./style";
-import { T, useT } from "./copy-context";
+import { T } from "./copy-context";
+import { useT } from "./copy-hooks";
 import { IconSlot, type IconSlotId } from "./icon-slot";
 import { Field, GenderSelect } from "./fields";
 
 export type Tab = "discover" | "inbox" | "chat" | "you";
-export const TABS: Tab[] = ["discover", "inbox", "chat", "you"];
+const TABS: Tab[] = ["discover", "inbox", "chat", "you"];
 
 export const START_CLASS =
   "mt-10 inline-flex min-h-12 items-center justify-center rounded-[var(--radius-full,9999px)] bg-accent px-6 font-semibold text-accent-ink";

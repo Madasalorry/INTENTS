@@ -1,6 +1,11 @@
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
-import { SAFE_BOTTOM, useOverlayPosition, usePortalContainer, useReturnFocus } from "./portal";
+import {
+  SAFE_BOTTOM,
+  useOverlayPosition,
+  usePortalContainer,
+  useReturnFocus,
+} from "./portal-context";
 
 /**
  * A bottom sheet (Radix Dialog). Opens from the bottom, within thumb reach, and clears the

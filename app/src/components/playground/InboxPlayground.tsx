@@ -26,7 +26,8 @@ import { ConfirmDialog } from "@/components/ui";
 import { DismissedList, ExpressInterest, T, useT } from "@/components/screens";
 import { MOCK_BALANCE, MOCK_INBOX } from "@/lib/playground/mock-data";
 import { BadgePicker, TabBar, type Badge } from "./ChatPlayground";
-import { CARD_CLASS, TopBar, arc, spring, type Variation } from "./DiscoveryPlayground";
+import { CARD_CLASS, TopBar, type Variation } from "./DiscoveryPlayground";
+import { arc, spring } from "./ring-geometry";
 
 const CAPTION = "Design Playground only — Inbox page, Discovery style";
 const BADGE_OF: Record<string, Badge> = {

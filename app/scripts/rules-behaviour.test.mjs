@@ -145,7 +145,7 @@ test("unmatch: closes match and interests, no refund, no notice, no re-match", a
 });
 
 test("scheduled expiry: needs CRON_SECRET, refunds once even when runs overlap", async () => {
-  const { query, sql, account } = await freshDb([["a", 10], ["b", 10], ["c", 10]]);
+  const { sql, account } = await freshDb([["a", 10], ["b", 10], ["c", 10]]);
   await allocateInterest(sql, "a", "b", "strong", at(`${DAY}T12:00:00`));
   await allocateInterest(sql, "a", "c", "standard", at(`${DAY}T12:01:00`));
   const later = at("2026-10-26T00:00:00");

@@ -24,7 +24,8 @@ import { useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/ui";
 import { MOCK_MESSAGES, MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import { T, useT } from "@/components/screens";
-import { CARD_CLASS, TopBar, spring, type Variation } from "./DiscoveryPlayground";
+import { CARD_CLASS, TopBar, type Variation } from "./DiscoveryPlayground";
+import { spring } from "./ring-geometry";
 
 type Msg = { id: string; mine: boolean; body: string };
 export type Badge = "levelStandard" | "levelHigh" | "levelStrong";

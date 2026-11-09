@@ -22,6 +22,7 @@ import { Popover, ToggleGroup, Tooltip } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { usePortalContainer } from "@/components/ui";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
+import { CX, arc, spring } from "./ring-geometry";
 
 export type Variation = "A" | "B";
 type Level = "low" | "medium" | "high";
@@ -52,22 +53,6 @@ export const SEGMENTS = [
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SERIES_A = [8, 62, 54, 54, 80, 62, 88];
 const SERIES_B = [10, 30, 52, 36, 64, 54, 86];
-
-export const spring = { type: "spring", stiffness: 260, damping: 28 } as const;
-const CX = 130;
-
-function polar(r: number, deg: number) {
-  const rad = (deg * Math.PI) / 180;
-  return [CX + r * Math.sin(rad), CX - r * Math.cos(rad)] as const;
-}
-
-/** An arc from one angle to another. `sweep` 1 runs clockwise, 0 counter-clockwise. */
-export function arc(r: number, from: number, to: number, sweep: 0 | 1 = 1) {
-  const [x0, y0] = polar(r, from);
-  const [x1, y1] = polar(r, to);
-  const span = Math.abs(to - from);
-  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${span > 180 ? 1 : 0} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
 
 /**
  * The photo in a circle with the four-segment ring. With `labels`, the four values curve around

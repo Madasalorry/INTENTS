@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import { BASE_URL } from "../../lib/config.mjs";
 import { observe } from "../../lib/checks.ts";
 import { maxSeq, q } from "../../lib/db.ts";
-import { Events } from "../../lib/events.ts";
 import { Tester } from "../../lib/tester.ts";
 
 test("a whole session from sign-in to sign-out: every event is in the right session, in order, and nothing is written after sign-out", async ({ browser }) => {

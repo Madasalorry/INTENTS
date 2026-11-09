@@ -5,6 +5,7 @@
  * Preview: /playground, screen "Kit".
  */
 export * from "./portal";
+export * from "./portal-context";
 export * from "./sheet";
 export * from "./confirm-dialog";
 export * from "./select";

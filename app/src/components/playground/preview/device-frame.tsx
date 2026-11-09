@@ -2,9 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { UiPortalProvider } from "@/components/ui";
 import { backgroundLayerStyle, scopeStyle } from "@/lib/playground/scope";
 import type { DeviceId, PlaygroundState } from "@/lib/playground/types";
-
-/** Black bezel around the screen, in px. */
-export const BEZEL = 10;
+import { BEZEL, frameSize } from "./frame-size";
 
 type Cutout = "island" | "punch" | "notch";
 
@@ -15,10 +13,6 @@ const LOOK: Record<DeviceId, { cutout: Cutout; top: number; bottom: number; radi
   a51: { cutout: "punch", top: 36, bottom: 22, radius: 26 },
   short: { cutout: "notch", top: 30, bottom: 18, radius: 28 },
 };
-
-export function frameSize(width: number, height: number) {
-  return { width: width + BEZEL * 2, height: height + BEZEL * 2 };
-}
 
 function Battery() {
   return (

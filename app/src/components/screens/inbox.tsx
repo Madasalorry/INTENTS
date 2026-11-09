@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui";
 import { S } from "./style";
-import { T, useT } from "./copy-context";
+import { T } from "./copy-context";
+import { useT } from "./copy-hooks";
 import { IconSlot } from "./icon-slot";
 import { ExpressInterest, type LevelChoose } from "./profile";
 

@@ -21,7 +21,8 @@ import { Switch } from "radix-ui";
 import { useId, useState } from "react";
 import { T } from "@/components/screens";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
-import { SEGMENTS, VariationMenu, arc, spring, type Variation } from "./DiscoveryPlayground";
+import { SEGMENTS, VariationMenu, type Variation } from "./DiscoveryPlayground";
+import { arc, spring } from "./ring-geometry";
 
 const CAPTION = "Design Playground only — Landing page, Discovery style";
 
