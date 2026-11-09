@@ -3,7 +3,11 @@ import avatars from "@/lib/demo-avatars.json";
 
 type Avatar = (typeof avatars)[number];
 
-const GENDER_LABEL: Record<string, string> = { man: "Man", woman: "Woman", non_binary: "Non-binary" };
+const GENDER_LABEL: Record<string, string> = {
+  man: "Man",
+  woman: "Woman",
+  non_binary: "Non-binary",
+};
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "man", label: "Men" },
@@ -64,8 +68,17 @@ export function PhotosPanel() {
         ))}
       </ul>
       {chosen ? (
-        <div className="grid grid-cols-[96px_1fr] gap-3 rounded-lg border border-line bg-bg p-3" aria-live="polite">
-          <img src={chosen.file} alt="" width={96} height={120} className="aspect-[4/5] w-24 rounded-md object-cover" />
+        <div
+          className="grid grid-cols-[96px_1fr] gap-3 rounded-lg border border-line bg-bg p-3"
+          aria-live="polite"
+        >
+          <img
+            src={chosen.file}
+            alt=""
+            width={96}
+            height={120}
+            className="aspect-[4/5] w-24 rounded-md object-cover"
+          />
           <dl className="grid content-start gap-0.5 text-xs">
             <dt className="sr-only">Name</dt>
             <dd className="text-sm font-semibold">
@@ -82,7 +95,9 @@ export function PhotosPanel() {
           </dl>
         </div>
       ) : (
-        <p className="text-xs text-muted">{avatars.length} demo profile pictures. Tap one for its details.</p>
+        <p className="text-xs text-muted">
+          {avatars.length} demo profile pictures. Tap one for its details.
+        </p>
       )}
     </div>
   );
