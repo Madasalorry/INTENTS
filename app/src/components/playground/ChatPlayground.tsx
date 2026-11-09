@@ -26,6 +26,8 @@ import { MOCK_MESSAGES, MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import { T, useT } from "@/components/screens";
 import { CARD_CLASS, TopBar, type Variation } from "./DiscoveryPlayground";
 import { spring } from "./ring-geometry";
+import { sectionKey } from "@/lib/playground/section-order";
+import { DesignControls, SectionStack } from "./sections";
 
 type Msg = { id: string; mine: boolean; body: string };
 export type Badge = "levelStandard" | "levelHigh" | "levelStrong";
@@ -306,6 +308,7 @@ export function ChatPlayground() {
   const [editing, setEditing] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"block" | "unmatch" | null>(null);
   const [note, setNote] = useState("");
+  const [design, setDesign] = useState(false);
   const dense = variation === "B";
   const send = (body: string) =>
     setMessages((list) => [...list, { id: `m-${Date.now()}`, mine: true, body }]);
@@ -333,6 +336,11 @@ export function ChatPlayground() {
             onChange={(mine) => setSample({ ...sample, mine })}
           />
         </div>
+        <DesignControls
+          layoutKey={sectionKey("chat", variation)}
+          design={design}
+          onDesign={setDesign}
+        />
       </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -344,51 +352,82 @@ export function ChatPlayground() {
           transition={reduce ? { duration: 0 } : spring}
           className="flex min-h-0 flex-1 flex-col gap-2.5"
         >
-          <MatchCard s={sample} compact={dense} />
-          <Actions
-            onBlock={() => setConfirm("block")}
-            onUnmatch={() => setConfirm("unmatch")}
-            onReport={() => setNote("Report form (mock): nothing was sent.")}
+          <SectionStack
+            layoutKey={sectionKey("chat", variation)}
+            design={design}
+            className="flex min-h-0 flex-1 flex-col gap-2.5"
+            sections={[
+              {
+                id: "match",
+                label: "Match card",
+                node: <MatchCard s={sample} compact={dense} />,
+              },
+              {
+                id: "actions",
+                label: "Block, Unmatch and Report",
+                node: (
+                  <div className="grid gap-2.5">
+                    <Actions
+                      onBlock={() => setConfirm("block")}
+                      onUnmatch={() => setConfirm("unmatch")}
+                      onReport={() => setNote("Report form (mock): nothing was sent.")}
+                    />
+                    <AnimatePresence>
+                      {note && (
+                        <motion.p
+                          role="status"
+                          initial={reduce ? false : { opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          className="text-center type-sm text-muted"
+                        >
+                          {note}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                ),
+              },
+              {
+                id: "messages",
+                label: "Messages",
+                node: (
+                  <ul
+                    aria-label="Messages"
+                    className={`flex flex-1 flex-col justify-end gap-2.5 ${dense ? "type-sm" : ""}`}
+                  >
+                    <AnimatePresence initial={false}>
+                      {messages.map((m) => (
+                        <Bubble
+                          key={m.id}
+                          m={m}
+                          flat={dense}
+                          editing={editing === m.id}
+                          onEdit={() => setEditing(m.id)}
+                          onSave={(body) => {
+                            if (body)
+                              setMessages((list) =>
+                                list.map((x) => (x.id === m.id ? { ...x, body } : x)),
+                              );
+                            setEditing(null);
+                          }}
+                          onRemove={() => {
+                            setMessages((list) => list.filter((x) => x.id !== m.id));
+                            setEditing(null);
+                          }}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </ul>
+                ),
+              },
+              {
+                id: "composer",
+                label: "Message box",
+                node: <Composer onSend={send} compact={dense} />,
+              },
+            ]}
           />
-          <AnimatePresence>
-            {note && (
-              <motion.p
-                role="status"
-                initial={reduce ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="text-center type-sm text-muted"
-              >
-                {note}
-              </motion.p>
-            )}
-          </AnimatePresence>
-          <ul
-            aria-label="Messages"
-            className={`flex flex-1 flex-col justify-end gap-2.5 ${dense ? "type-sm" : ""}`}
-          >
-            <AnimatePresence initial={false}>
-              {messages.map((m) => (
-                <Bubble
-                  key={m.id}
-                  m={m}
-                  flat={dense}
-                  editing={editing === m.id}
-                  onEdit={() => setEditing(m.id)}
-                  onSave={(body) => {
-                    if (body)
-                      setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, body } : x)));
-                    setEditing(null);
-                  }}
-                  onRemove={() => {
-                    setMessages((list) => list.filter((x) => x.id !== m.id));
-                    setEditing(null);
-                  }}
-                />
-              ))}
-            </AnimatePresence>
-          </ul>
-          <Composer onSend={send} compact={dense} />
         </motion.div>
       </AnimatePresence>
       <TabBar />

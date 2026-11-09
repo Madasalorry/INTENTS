@@ -23,6 +23,8 @@ import { useId, useState, type ReactNode } from "react";
 import { usePortalContainer } from "@/components/ui";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import { CX, arc, spring } from "./ring-geometry";
+import { sectionKey } from "@/lib/playground/section-order";
+import { DesignControls, SectionStack } from "./sections";
 
 export type Variation = "A" | "B";
 type Level = "low" | "medium" | "high";
@@ -436,41 +438,64 @@ export function BottomBar() {
 }
 
 /** Variation A: the mockup. Curved ring labels, the thick pill overlapping the card edges, a small chart. */
-export function VariationA() {
+export function VariationA({ design = false }: { design?: boolean }) {
   return (
-    <div className="flex flex-col gap-2">
-      <Ring thin={false} labels />
-      <InfoCard compact={false} />
-      <LevelControl thick />
-      <AllocationChart tall={false} />
-    </div>
+    <SectionStack
+      layoutKey={sectionKey("discovery", "A")}
+      design={design}
+      className="flex flex-col gap-2"
+      sections={[
+        { id: "ring", label: "Photo ring", node: <Ring thin={false} labels /> },
+        { id: "card", label: "Profile card", node: <InfoCard compact={false} /> },
+        { id: "level", label: "Intent level", node: <LevelControl thick /> },
+        { id: "chart", label: "Intent allocation chart", node: <AllocationChart tall={false} /> },
+      ]}
+    />
   );
 }
 
 /** Variation B: the same elements, denser: a thin ring beside its legend, a compact control, a bigger chart. */
-export function VariationB() {
+export function VariationB({ design = false }: { design?: boolean }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-4">
-        <div className="w-2/5 shrink-0">
-          <Ring thin labels={false} />
-        </div>
-        <RingLegend />
-      </div>
-      <InfoCard compact />
-      <LevelControl thick={false} />
-      <AllocationChart tall />
-    </div>
+    <SectionStack
+      layoutKey={sectionKey("discovery", "B")}
+      design={design}
+      className="flex flex-col gap-3"
+      sections={[
+        {
+          id: "ring",
+          label: "Photo ring and legend",
+          node: (
+            <div className="flex items-center gap-4">
+              <div className="w-2/5 shrink-0">
+                <Ring thin labels={false} />
+              </div>
+              <RingLegend />
+            </div>
+          ),
+        },
+        { id: "card", label: "Profile card", node: <InfoCard compact /> },
+        { id: "level", label: "Intent level", node: <LevelControl thick={false} /> },
+        { id: "chart", label: "Intent allocation chart", node: <AllocationChart tall /> },
+      ]}
+    />
   );
 }
 
 /** The wrapper: Variation A on load; the settings icon opens the switch; `motion` animates the change. */
 export function DiscoveryPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
+  const [design, setDesign] = useState(false);
   const reduce = useReducedMotion();
   return (
     <div className="flex min-h-full flex-col gap-2.5 px-[var(--page-padding,1rem)] pb-3 pt-1 text-ink">
-      <TopBar variation={variation} onVariation={setVariation} />
+      <TopBar variation={variation} onVariation={setVariation}>
+        <DesignControls
+          layoutKey={sectionKey("discovery", variation)}
+          design={design}
+          onDesign={setDesign}
+        />
+      </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={variation}
@@ -480,7 +505,7 @@ export function DiscoveryPlayground() {
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.98 }}
           transition={reduce ? { duration: 0 } : spring}
         >
-          {variation === "A" ? <VariationA /> : <VariationB />}
+          {variation === "A" ? <VariationA design={design} /> : <VariationB design={design} />}
         </motion.div>
       </AnimatePresence>
       <BottomBar />

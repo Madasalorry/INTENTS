@@ -29,6 +29,8 @@ import {
   type Variation,
 } from "./DiscoveryPlayground";
 import { arc, spring } from "./ring-geometry";
+import { sectionKey } from "@/lib/playground/section-order";
+import { DesignControls, SectionStack } from "./sections";
 
 type Mode = "edit" | "preview";
 
@@ -319,6 +321,7 @@ export function YouPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [mode, setMode] = useState<Mode>("edit");
   const [saved, setSaved] = useState(false);
+  const [design, setDesign] = useState(false);
   const [profile, setProfile] = useState<Profile>({
     name: MOCK_YOU.name,
     age: String(MOCK_YOU.age ?? ""),
@@ -336,7 +339,13 @@ export function YouPlayground() {
   const t = reduce ? { duration: 0 } : spring;
   return (
     <div className="flex min-h-full flex-col gap-2.5 px-[var(--page-padding,1rem)] pb-3 pt-1 text-ink">
-      <TopBar variation={variation} onVariation={setVariation} caption={CAPTION} />
+      <TopBar variation={variation} onVariation={setVariation} caption={CAPTION}>
+        <DesignControls
+          layoutKey={sectionKey("you", variation)}
+          design={design}
+          onDesign={setDesign}
+        />
+      </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={variation}
@@ -347,65 +356,102 @@ export function YouPlayground() {
           transition={t}
           className="flex flex-col gap-2.5"
         >
-          <Header p={profile} dense={dense} />
-          <ToggleGroup.Root
-            type="single"
-            value={mode}
-            onValueChange={(next) => next && setMode(next as Mode)}
-            aria-label="Edit or preview"
-            className="mx-auto flex gap-1 rounded-full border border-line bg-surface p-1"
-          >
-            {(["edit", "preview"] as const).map((m) => (
-              <ToggleGroup.Item
-                key={m}
-                value={m}
-                className="min-h-11 rounded-full px-5 type-sm capitalize data-[state=on]:bg-ink data-[state=on]:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {m}
-              </ToggleGroup.Item>
-            ))}
-          </ToggleGroup.Root>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={mode}
-              initial={reduce ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
-              transition={t}
-            >
-              {mode === "edit" ? (
-                <EditForm p={profile} set={set} dense={dense} />
-              ) : (
-                <Preview p={profile} dense={dense} />
-              )}
-            </motion.div>
-          </AnimatePresence>
-          <div className="grid gap-1">
-            <p className="type-sm text-muted">Intent strength</p>
-            <LevelControl thick={!dense} label="Intent strength (playground mock)" />
-          </div>
-          <motion.button
-            type="button"
-            whileTap={reduce ? undefined : { scale: 0.98 }}
-            onClick={() => setSaved(true)}
-            className="min-h-12 rounded-full bg-gradient-to-r from-violet-700 to-violet-600 px-4 font-medium text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            Save
-          </motion.button>
-          <AnimatePresence>
-            {saved && (
-              <motion.p
-                role="status"
-                initial={reduce ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={t}
-                className="text-center type-sm text-muted"
-              >
-                Saved (mock: nothing was stored).
-              </motion.p>
-            )}
-          </AnimatePresence>
+          <SectionStack
+            layoutKey={sectionKey("you", variation)}
+            design={design}
+            className="flex flex-col gap-2.5"
+            sections={[
+              {
+                id: "header",
+                label: "Photo and name",
+                node: <Header p={profile} dense={dense} />,
+              },
+              {
+                id: "mode",
+                label: "Edit or preview",
+                node: (
+                  <ToggleGroup.Root
+                    type="single"
+                    value={mode}
+                    onValueChange={(next) => next && setMode(next as Mode)}
+                    aria-label="Edit or preview"
+                    className="mx-auto flex gap-1 rounded-full border border-line bg-surface p-1"
+                  >
+                    {(["edit", "preview"] as const).map((m) => (
+                      <ToggleGroup.Item
+                        key={m}
+                        value={m}
+                        className="min-h-11 rounded-full px-5 type-sm capitalize data-[state=on]:bg-ink data-[state=on]:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        {m}
+                      </ToggleGroup.Item>
+                    ))}
+                  </ToggleGroup.Root>
+                ),
+              },
+              {
+                id: "form",
+                label: mode === "edit" ? "Profile form" : "Profile preview",
+                node: (
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={mode}
+                      initial={reduce ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                      transition={t}
+                    >
+                      {mode === "edit" ? (
+                        <EditForm p={profile} set={set} dense={dense} />
+                      ) : (
+                        <Preview p={profile} dense={dense} />
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                ),
+              },
+              {
+                id: "level",
+                label: "Intent strength",
+                node: (
+                  <div className="grid gap-1">
+                    <p className="type-sm text-muted">Intent strength</p>
+                    <LevelControl thick={!dense} label="Intent strength (playground mock)" />
+                  </div>
+                ),
+              },
+              {
+                id: "save",
+                label: "Save",
+                node: (
+                  <div className="grid gap-2.5">
+                    <motion.button
+                      type="button"
+                      whileTap={reduce ? undefined : { scale: 0.98 }}
+                      onClick={() => setSaved(true)}
+                      className="min-h-12 rounded-full bg-gradient-to-r from-violet-700 to-violet-600 px-4 font-medium text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    >
+                      Save
+                    </motion.button>
+                    <AnimatePresence>
+                      {saved && (
+                        <motion.p
+                          role="status"
+                          initial={reduce ? false : { opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={t}
+                          className="text-center type-sm text-muted"
+                        >
+                          Saved (mock: nothing was stored).
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </motion.div>
       </AnimatePresence>
       <BottomBar />

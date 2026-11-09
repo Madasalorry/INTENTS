@@ -25,6 +25,8 @@ import { GENDERS, INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
 import { MOCK_YOU } from "@/lib/playground/mock-data";
 import { CARD_CLASS, SEGMENTS, VariationMenu, type Variation } from "./DiscoveryPlayground";
 import { arc, spring } from "./ring-geometry";
+import { sectionKey } from "@/lib/playground/section-order";
+import { DesignControls, SectionStack } from "./sections";
 
 const CAPTION = "Design Playground only — Onboarding page, Discovery style";
 const FIELD =
@@ -196,6 +198,7 @@ export function OnboardingPlayground() {
   const [dir, setDir] = useState(1);
   const [f, setF] = useState<Form>({ name: "", age: "", city: "", gender: "", intent: "dating" });
   const [showError, setShowError] = useState(false);
+  const [design, setDesign] = useState(false);
   const [tried, setTried] = useState(false);
   const [note, setNote] = useState("");
   const set = (patch: Partial<Form>) => {
@@ -279,6 +282,11 @@ export function OnboardingPlayground() {
               Clear the form
             </button>
           </div>
+          <DesignControls
+            layoutKey={sectionKey("onboarding", variation)}
+            design={design}
+            onDesign={setDesign}
+          />
         </VariationMenu>
       </div>
       <AnimatePresence mode="wait" initial={false}>
@@ -292,58 +300,96 @@ export function OnboardingPlayground() {
           className={`flex flex-1 flex-col ${dense ? "gap-2" : "gap-3"}`}
         >
           {dense ? (
-            <>
-              <Intro compact />
-              <About f={f} set={set} dense />
-              <Looking f={f} set={set} />
-              {errorLine}
-              <button type="button" onClick={submit} className={PILL}>
-                <T k="onboardingSubmit" />
-              </button>
-              {noteLine}
-            </>
+            <SectionStack
+              layoutKey={sectionKey("onboarding", "B")}
+              design={design}
+              className="flex flex-col gap-2"
+              sections={[
+                { id: "intro", label: "Intro", node: <Intro compact /> },
+                { id: "about", label: "About you", node: <About f={f} set={set} dense /> },
+                { id: "looking", label: "Looking for", node: <Looking f={f} set={set} /> },
+                {
+                  id: "submit",
+                  label: "Message and Start browsing",
+                  node: (
+                    <div className="grid gap-2">
+                      {errorLine}
+                      <button type="button" onClick={submit} className={PILL}>
+                        <T k="onboardingSubmit" />
+                      </button>
+                      {noteLine}
+                    </div>
+                  ),
+                },
+              ]}
+            />
           ) : (
-            <>
-              <Intro compact={false} />
-              <AnimatePresence mode="wait" initial={false} custom={dir}>
-                <motion.div
-                  key={step}
-                  initial={reduce ? false : { opacity: 0, x: 24 * dir }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 * dir }}
-                  transition={t}
-                  className="grid gap-3"
-                >
-                  {step === 0 && <About f={f} set={set} dense={false} />}
-                  {step === 1 && <Looking f={f} set={set} />}
-                  {step === 2 && <Review f={f} />}
-                </motion.div>
-              </AnimatePresence>
-              {errorLine}
-              <div className="mt-auto flex items-center justify-between gap-3">
-                {step > 0 ? (
-                  <button type="button" onClick={() => go((step - 1) as Step)} className={GHOST}>
-                    <T k="back" />
-                  </button>
-                ) : (
-                  <span />
-                )}
-                {step < 2 ? (
-                  <button
-                    type="button"
-                    onClick={() => go((step + 1) as Step)}
-                    className={`${PILL} flex-1`}
-                  >
-                    <T k="discoverNext" />
-                  </button>
-                ) : (
-                  <button type="button" onClick={submit} className={`${PILL} flex-1`}>
-                    <T k="onboardingSubmit" />
-                  </button>
-                )}
-              </div>
-              {noteLine}
-            </>
+            <SectionStack
+              layoutKey={sectionKey("onboarding", "A")}
+              design={design}
+              className="flex flex-1 flex-col gap-3"
+              sections={[
+                { id: "intro", label: "Intro", node: <Intro compact={false} /> },
+                {
+                  id: "steps",
+                  label: "The current step",
+                  node: (
+                    <div className="grid gap-3">
+                      <AnimatePresence mode="wait" initial={false} custom={dir}>
+                        <motion.div
+                          key={step}
+                          initial={reduce ? false : { opacity: 0, x: 24 * dir }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 * dir }}
+                          transition={t}
+                          className="grid gap-3"
+                        >
+                          {step === 0 && <About f={f} set={set} dense={false} />}
+                          {step === 1 && <Looking f={f} set={set} />}
+                          {step === 2 && <Review f={f} />}
+                        </motion.div>
+                      </AnimatePresence>
+                      {errorLine}
+                    </div>
+                  ),
+                },
+                {
+                  id: "nav",
+                  label: "Back and Next",
+                  node: (
+                    <div className="mt-auto grid gap-3">
+                      <div className="flex items-center justify-between gap-3">
+                        {step > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => go((step - 1) as Step)}
+                            className={GHOST}
+                          >
+                            <T k="back" />
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                        {step < 2 ? (
+                          <button
+                            type="button"
+                            onClick={() => go((step + 1) as Step)}
+                            className={`${PILL} flex-1`}
+                          >
+                            <T k="discoverNext" />
+                          </button>
+                        ) : (
+                          <button type="button" onClick={submit} className={`${PILL} flex-1`}>
+                            <T k="onboardingSubmit" />
+                          </button>
+                        )}
+                      </div>
+                      {noteLine}
+                    </div>
+                  ),
+                },
+              ]}
+            />
           )}
         </motion.div>
       </AnimatePresence>

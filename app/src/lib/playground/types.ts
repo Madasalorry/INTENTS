@@ -67,7 +67,15 @@ export const playgroundSchema = z.object({
     basePaletteId: z.string().default("warm-paper"),
   }),
   /** Layout Agent: module order and per-module settings. */
-  layout: z.object({ modules: z.array(moduleSchema) }),
+  /**
+   * Layout Agent: module order and per-module settings, plus the saved order of the draggable
+   * sections on each redesign screen (keyed "screen:variation", see section-order.ts). An older save
+   * without `screens` loads with none, so every screen opens in its default order.
+   */
+  layout: z.object({
+    modules: z.array(moduleSchema),
+    screens: z.record(z.string(), z.array(z.string())).default({}),
+  }),
   /** Typography Agent: copy edits (by key) and whether click-to-edit is on. */
   type: z.object({
     copy: z.partialRecord(z.enum(copyKeys), z.string()),
@@ -98,7 +106,7 @@ export function defaultState(): PlaygroundState {
       paletteId: LIVE_PALETTE_ID,
       basePaletteId: LIVE_PALETTE_ID,
     },
-    layout: { modules: DEFAULT_MODULES.map((config) => ({ ...config })) },
+    layout: { modules: DEFAULT_MODULES.map((config) => ({ ...config })), screens: {} },
     type: { copy: {}, editing: false },
     icons: {
       setId: LIVE_ICONS.setId,
