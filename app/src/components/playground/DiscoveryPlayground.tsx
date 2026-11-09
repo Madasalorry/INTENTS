@@ -338,8 +338,11 @@ function AllocationChart({ tall }: { tall: boolean }) {
   );
 }
 
-/** The top bar. The gear opens the playground-only variation switch (Radix Popover and Tooltip). */
-export function TopBar({
+/**
+ * The settings gear: it opens the playground-only variation switch (Radix Popover and Tooltip), plus
+ * any extra settings passed as children. Used by the top bar and by screens without one.
+ */
+export function VariationMenu({
   variation,
   onVariation,
   caption = "Design Playground only — Discovery mockup",
@@ -353,61 +356,81 @@ export function TopBar({
 }) {
   const container = usePortalContainer();
   return (
+    <Tooltip.Provider delayDuration={200}>
+      <Popover.Root>
+        <Tooltip.Root>
+          <Tooltip.Trigger asChild>
+            <Popover.Trigger
+              aria-label="Settings: choose the layout variation (playground)"
+              className="grid size-11 place-items-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Settings aria-hidden className="size-6" />
+            </Popover.Trigger>
+          </Tooltip.Trigger>
+          <Tooltip.Portal container={container}>
+            <Tooltip.Content
+              side="bottom"
+              align="end"
+              collisionPadding={8}
+              sideOffset={6}
+              className="z-50 rounded-lg bg-ink px-2 py-1 type-xs text-bg"
+            >
+              Layout variation
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+        <Popover.Portal container={container}>
+          <Popover.Content
+            align="end"
+            sideOffset={6}
+            className="z-50 grid gap-2 rounded-2xl border border-line bg-surface p-3 text-ink shadow-2xl"
+          >
+            <p className="type-xs text-muted">{caption}</p>
+            <ToggleGroup.Root
+              type="single"
+              value={variation}
+              onValueChange={(next) => next && onVariation(next as Variation)}
+              aria-label="Discovery layout variation"
+              className="flex gap-1 rounded-full border border-line p-1"
+            >
+              {(["A", "B"] as const).map((v) => (
+                <ToggleGroup.Item
+                  key={v}
+                  value={v}
+                  className="min-h-11 flex-1 rounded-full px-4 type-sm data-[state=on]:bg-ink data-[state=on]:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Variation {v}
+                </ToggleGroup.Item>
+              ))}
+            </ToggleGroup.Root>
+            {children}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </Tooltip.Provider>
+  );
+}
+
+/** The top bar: a user icon, the app name and the settings gear (see VariationMenu). */
+export function TopBar({
+  variation,
+  onVariation,
+  caption,
+  children,
+}: {
+  variation: Variation;
+  onVariation: (v: Variation) => void;
+  caption?: string;
+  /** Extra playground-only settings shown under the variation switch. */
+  children?: ReactNode;
+}) {
+  return (
     <header className="flex items-center justify-between px-1">
       <User aria-hidden className="size-6 text-muted" />
       <h1 className="font-sans text-2xl font-semibold tracking-wide text-ink">INTENTS</h1>
-      <Tooltip.Provider delayDuration={200}>
-        <Popover.Root>
-          <Tooltip.Root>
-            <Tooltip.Trigger asChild>
-              <Popover.Trigger
-                aria-label="Settings: choose the layout variation (playground)"
-                className="grid size-11 place-items-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <Settings aria-hidden className="size-6" />
-              </Popover.Trigger>
-            </Tooltip.Trigger>
-            <Tooltip.Portal container={container}>
-              <Tooltip.Content
-                side="bottom"
-                align="end"
-                collisionPadding={8}
-                sideOffset={6}
-                className="z-50 rounded-lg bg-ink px-2 py-1 type-xs text-bg"
-              >
-                Layout variation
-              </Tooltip.Content>
-            </Tooltip.Portal>
-          </Tooltip.Root>
-          <Popover.Portal container={container}>
-            <Popover.Content
-              align="end"
-              sideOffset={6}
-              className="z-50 grid gap-2 rounded-2xl border border-line bg-surface p-3 text-ink shadow-2xl"
-            >
-              <p className="type-xs text-muted">{caption}</p>
-              <ToggleGroup.Root
-                type="single"
-                value={variation}
-                onValueChange={(next) => next && onVariation(next as Variation)}
-                aria-label="Discovery layout variation"
-                className="flex gap-1 rounded-full border border-line p-1"
-              >
-                {(["A", "B"] as const).map((v) => (
-                  <ToggleGroup.Item
-                    key={v}
-                    value={v}
-                    className="min-h-11 flex-1 rounded-full px-4 type-sm data-[state=on]:bg-ink data-[state=on]:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    Variation {v}
-                  </ToggleGroup.Item>
-                ))}
-              </ToggleGroup.Root>
-              {children}
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
-      </Tooltip.Provider>
+      <VariationMenu variation={variation} onVariation={onVariation} caption={caption}>
+        {children}
+      </VariationMenu>
     </header>
   );
 }
