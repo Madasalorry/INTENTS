@@ -83,7 +83,7 @@ Two screens, same content. Nothing is locked behind tokens.
 
 ### Match & chat
 - [ ] Mutual interest (any level combination) creates a match
-- [ ] Match screen shows both badges
+- [ ] Match screen shows only your own level (Low, Medium or High) and never the other person's (owner decision 2026-11-09)
 - [ ] Minimal text chat
 - [ ] Either side can unmatch quietly
 - [ ] No aggressive re-engagement prompts
