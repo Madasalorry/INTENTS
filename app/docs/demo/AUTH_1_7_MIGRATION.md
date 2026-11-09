@@ -1,9 +1,11 @@
 # better-auth 1.6 → 1.7 migration plan
 
-Status: **planned, not started** (2026-11-03). Today the app runs `better-auth` 1.6.33. Why we
-haven't upgraded yet, and when to: root `README.md`, "`better-auth` security advisories, deferred".
-In short, none of the flagged advisories applies to this app as configured, and 1.7 changes the
-OAuth sign-in that the Grok preview depends on.
+Status: **done 2026-11-09** (`better-auth` ~1.7.15). Option 1 below was taken: the broker still
+sees `/api/auth/oauth2/callback/<id>`. `src/lib/auth/legacy-callback.ts` sets each Grok
+provider's `callbackPath` to that address (`keepLegacyCallback`, used in `server.ts`) and
+`routes/api/auth/$.ts` forwards requests arriving there to the core `/api/auth/callback/<id>`
+(`forwardLegacyCallback`). Covered by `scripts/legacy-callback.test.mjs`. The manual Grok
+live-preview popup check below still has to be done by hand.
 
 ## What 1.7 changes for us
 

@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { emailAllowed, isEmailAuthPath, isEmailSendPath, requestEmail } from "@/lib/auth/allowlist";
+import { forwardLegacyCallback } from "@/lib/auth/legacy-callback";
 import { auth } from "@/lib/auth/server";
 
 // Demo allowlist (DEMO_ALLOWED_EMAIL): refuse email sign-up and sign-in for
 // anyone else before Better Auth creates an account or a session. Any other
 // session (e.g. an older one) is still refused by requireUserId.
 async function guardedPost(request: Request): Promise<Response> {
+  const legacy = forwardLegacyCallback(request);
+  if (legacy) return auth.handler(legacy);
   const pathname = new URL(request.url).pathname;
   if (isEmailSendPath(pathname)) {
     // Reset and verification mail go only to allowed addresses. The reply is the
@@ -50,7 +53,7 @@ async function noteSignIn(name: string, props: Record<string, unknown>) {
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
-      GET: ({ request }) => auth.handler(request),
+      GET: ({ request }) => auth.handler(forwardLegacyCallback(request) ?? request),
       POST: ({ request }) => guardedPost(request),
     },
   },
