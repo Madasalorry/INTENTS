@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { UiPortalProvider } from "@/components/ui";
 import { backgroundLayerStyle, scopeStyle } from "@/lib/playground/scope";
+import { tierColorVars } from "@/lib/playground/tier-colors";
 import type { DeviceId, PlaygroundState } from "@/lib/playground/types";
 import { BEZEL, frameSize } from "./frame-size";
 
@@ -108,6 +109,8 @@ export function DeviceFrame({
         height: size.height,
         borderRadius: look.radius + BEZEL,
         padding: BEZEL,
+        // Design Playground only: the intent-level colours, live from the store.
+        ...tierColorVars(state.tierColors),
       }}
     >
       <div
