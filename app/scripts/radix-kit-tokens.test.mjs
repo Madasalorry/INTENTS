@@ -97,3 +97,9 @@ test("docs/16 says the motion package is installed and points to the shared Moti
   assert.match(doc, /--motion-ease/);
   assert.doesNotMatch(doc, /package isn't installed/);
 });
+
+test("kit Tabs: the tab pills use the shared press (motion-press), so they follow the Motion settings", () => {
+  const src = read("src/components/ui/tabs.tsx");
+  assert.match(src, /data-\[state=active\]:text-bg motion-press/);
+  assert.doesNotMatch(src, /duration-\d+|ease-(in|out)|transition-/, "no fixed speeds");
+});

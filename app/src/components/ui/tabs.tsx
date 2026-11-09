@@ -6,7 +6,9 @@ export type TabItem<V extends string> = { value: V; label: ReactNode; content: R
 
 /**
  * Switch between views on one screen (Radix Tabs), for example Edit / Preview on You. Same
- * pill look as today (`S.tab`, `S.tabOn`, `S.tabOff`). Arrow keys move between tabs.
+ * pill look as today (`S.tab`, `S.tabOn`, `S.tabOff`). Arrow keys move between tabs. A tab
+ * shrinks to 98% while pressed and eases between its two looks (`motion-press`, the Motion
+ * settings, off under reduced motion).
  *
  * Not for the bottom bar: that is navigation between screens, not tabs. No counts, dots or
  * "new" markers on tabs (docs/15 A1, A5). Labels come in as props.
@@ -34,7 +36,7 @@ export function Tabs<V extends string>({
           <RadixTabs.Trigger
             key={item.value}
             value={item.value}
-            className={`${S.tab} ${S.tabOff} data-[state=active]:bg-ink data-[state=active]:text-bg`}
+            className={`${S.tab} ${S.tabOff} data-[state=active]:bg-ink data-[state=active]:text-bg motion-press`}
           >
             {item.label}
           </RadixTabs.Trigger>
