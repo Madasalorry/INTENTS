@@ -33,6 +33,7 @@ import { KitScreen } from "./kit-screen";
 import { DiscoveryPlayground } from "../DiscoveryPlayground";
 import { ChatPlayground } from "../ChatPlayground";
 import { InboxPlayground } from "../InboxPlayground";
+import { LandingPlayground } from "../LandingPlayground";
 import { YouPlayground } from "../YouPlayground";
 import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
@@ -113,6 +114,7 @@ export function PreviewScreen({
   if (screen === "you-redesign") return <YouPlayground />;
   if (screen === "chat-redesign") return <ChatPlayground />;
   if (screen === "inbox-redesign") return <InboxPlayground />;
+  if (screen === "landing-redesign") return <LandingPlayground />;
 
   return (
     <AppShell
