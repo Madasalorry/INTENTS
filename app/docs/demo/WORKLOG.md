@@ -308,3 +308,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Checked in a browser:** default (`kit-rise-in`, 0.3 s), speed 0 (0 s), and reduced motion (`none`), on both the Sheet and the ConfirmDialog; each opens, closes with Escape and is removed.
 - **Tests:** one more test in `scripts/radix-kit-tokens.test.mjs`.
 - **Rollback:** revert the PR, or set Transition speed to 0 in the saved design.
+
+## 2026-11-09 — Playground "Discovery" mockup (playground only, owner exception)
+
+- **What:** a new **Discovery** screen in the playground (`components/playground/DiscoveryPlayground.tsx`, wired like the Kit screen: `SCREEN_IDS`, the tab label, `screens.tsx`). It draws the owner's mockup in two layouts: **Variation A** (default; large four-segment ring, thick LOW / MEDIUM / HIGH pill under the card, small chart) and **Variation B** (thin ring and legend, compact control, larger chart). A Radix ToggleGroup switches them; `motion` (AnimatePresence, a spring, a sliding thumb) animates it, and reduced motion is honoured. Mock data only: no fetching, no scoring, nothing reads or writes the app.
+- **Owner exception:** the mockup shows compatibility percentages and a ring (docs/15 A8), a LOW / MEDIUM / HIGH scale instead of the three locked badge words (A6), and a percentage chart (A6, A8). The owner supplied the mockup as the spec, so it is built as drawn, **for the playground only**. It cannot be adopted into the live app without a new product decision and a change to `docs/15`, which was **not** edited. The file header and an on-screen line say "Design Playground only — Discovery mockup".
+- **Outside `components/playground/`:** `lib/playground/types.ts` (one screen id), `package.json` and the lockfile (`motion`). The live app (`routes/index.tsx`), services and token logic are untouched.
+- **Deviation from the brief:** there is no `DesignPlaygroundDemo`; the playground root is `PlaygroundPage`, which also holds the editor, export and Save to GitHub. Discovery is a tab, not a replacement, and the playground still opens on Discover. "Opens on Variation A" applies when the Discovery tab is opened.
