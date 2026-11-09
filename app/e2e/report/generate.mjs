@@ -11,6 +11,7 @@ import { execSync } from "node:child_process";
 import { APP_ROOT, BASE_URL, databaseUrl } from "../lib/config.mjs";
 
 const OUT = join(APP_ROOT, "e2e", ".out");
+// eslint-disable-next-line no-control-regex -- strips terminal colour codes
 const strip = (s = "") => s.replace(/\u001b\[[0-9;]*m/g, "");
 
 // ---------------------------------------------------------------- read results
