@@ -31,6 +31,7 @@ import {
 import { usePlayground } from "@/lib/playground/store";
 import { KitScreen } from "./kit-screen";
 import { DiscoveryPlayground } from "../DiscoveryPlayground";
+import { ChatPlayground } from "../ChatPlayground";
 import { YouPlayground } from "../YouPlayground";
 import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
@@ -109,6 +110,7 @@ export function PreviewScreen({
   if (screen === "kit") return <KitScreen />;
   if (screen === "discovery") return <DiscoveryPlayground />;
   if (screen === "you-redesign") return <YouPlayground />;
+  if (screen === "chat-redesign") return <ChatPlayground />;
 
   return (
     <AppShell
