@@ -23,6 +23,8 @@ import { T } from "@/components/screens";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import { SEGMENTS, VariationMenu, type Variation } from "./DiscoveryPlayground";
 import { arc, spring } from "./ring-geometry";
+import { sectionKey } from "@/lib/playground/section-order";
+import { DesignControls, SectionStack } from "./sections";
 
 const CAPTION = "Design Playground only — Landing page, Discovery style";
 
@@ -120,47 +122,105 @@ function StartArea({
   );
 }
 
+type Parts = { checking: boolean; onStart: () => void; note: string; design: boolean };
+
 /** Variation A: a large ring above, then name, headline, line and Start, stacked from the bottom. */
-function VariationA(props: { checking: boolean; onStart: () => void; note: string }) {
+function VariationA(props: Parts) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-end text-center">
-      <HeroRing size="15rem" thin={false} />
-      <p className="mt-8 font-display type-sm tracking-[0.2em] text-muted">
-        <T k="appName" />
-      </p>
-      <h1 className="mt-3 font-display type-4xl leading-[1.05]">
-        <T k="landingTitle" />
-      </h1>
-      <p className="mt-4 max-w-sm type-lg text-muted">
-        <T k="landingBody" />
-      </p>
-      <div className="w-full">
-        <StartArea {...props} />
-      </div>
-    </div>
+    <SectionStack
+      layoutKey={sectionKey("landing", "A")}
+      design={props.design}
+      className="flex flex-1 flex-col items-center justify-end text-center"
+      sections={[
+        { id: "ring", label: "Photo ring", node: <HeroRing size="15rem" thin={false} /> },
+        {
+          id: "name",
+          label: "App name",
+          node: (
+            <p className="mt-8 font-display type-sm tracking-[0.2em] text-muted">
+              <T k="appName" />
+            </p>
+          ),
+        },
+        {
+          id: "headline",
+          label: "Headline",
+          node: (
+            <h1 className="mt-3 font-display type-4xl leading-[1.05]">
+              <T k="landingTitle" />
+            </h1>
+          ),
+        },
+        {
+          id: "line",
+          label: "Line",
+          node: (
+            <p className="mt-4 max-w-sm type-lg text-muted">
+              <T k="landingBody" />
+            </p>
+          ),
+        },
+        {
+          id: "start",
+          label: "Start",
+          node: (
+            <div className="w-full">
+              <StartArea checking={props.checking} onStart={props.onStart} note={props.note} />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
 /** Variation B: left-aligned and denser: a small ring beside the name, then the same text. */
-function VariationB(props: { checking: boolean; onStart: () => void; note: string }) {
+function VariationB(props: Parts) {
   return (
-    <div className="flex flex-1 flex-col justify-end">
-      <div className="flex items-center gap-4">
-        <div className="w-24 shrink-0">
-          <HeroRing size="6rem" thin />
-        </div>
-        <p className="font-display type-sm tracking-[0.2em] text-muted">
-          <T k="appName" />
-        </p>
-      </div>
-      <h1 className="mt-5 font-display type-3xl leading-[1.05]">
-        <T k="landingTitle" />
-      </h1>
-      <p className="mt-3 max-w-sm text-muted">
-        <T k="landingBody" />
-      </p>
-      <StartArea {...props} />
-    </div>
+    <SectionStack
+      layoutKey={sectionKey("landing", "B")}
+      design={props.design}
+      className="flex flex-1 flex-col justify-end"
+      sections={[
+        {
+          id: "brand",
+          label: "Ring and app name",
+          node: (
+            <div className="flex items-center gap-4">
+              <div className="w-24 shrink-0">
+                <HeroRing size="6rem" thin />
+              </div>
+              <p className="font-display type-sm tracking-[0.2em] text-muted">
+                <T k="appName" />
+              </p>
+            </div>
+          ),
+        },
+        {
+          id: "headline",
+          label: "Headline",
+          node: (
+            <h1 className="mt-5 font-display type-3xl leading-[1.05]">
+              <T k="landingTitle" />
+            </h1>
+          ),
+        },
+        {
+          id: "line",
+          label: "Line",
+          node: (
+            <p className="mt-3 max-w-sm text-muted">
+              <T k="landingBody" />
+            </p>
+          ),
+        },
+        {
+          id: "start",
+          label: "Start",
+          node: <StartArea checking={props.checking} onStart={props.onStart} note={props.note} />,
+        },
+      ]}
+    />
   );
 }
 
@@ -169,9 +229,11 @@ export function LandingPlayground() {
   const switchId = useId();
   const [variation, setVariation] = useState<Variation>("A");
   const [checking, setChecking] = useState(false);
+  const [design, setDesign] = useState(false);
   const [note, setNote] = useState("");
   const props = {
     checking,
+    design,
     note,
     onStart: () => setNote("Start (mock): this would open sign-in. Nothing was sent."),
   };
@@ -192,6 +254,11 @@ export function LandingPlayground() {
               <Switch.Thumb className="block size-6 translate-x-[3px] rounded-full bg-muted transition-transform data-[state=checked]:translate-x-[23px] data-[state=checked]:bg-accent-ink motion-reduce:transition-none" />
             </Switch.Root>
           </div>
+          <DesignControls
+            layoutKey={sectionKey("landing", variation)}
+            design={design}
+            onDesign={setDesign}
+          />
         </VariationMenu>
       </div>
       <AnimatePresence mode="wait" initial={false}>
