@@ -5,7 +5,7 @@ import { BASE_URL } from "../../lib/config.mjs";
 import { observe, verifySend } from "../../lib/checks.ts";
 import { maxSeq, q } from "../../lib/db.ts";
 import { account, Events, interestRow, ms } from "../../lib/events.ts";
-import { BADGE, COST } from "../../lib/rules.ts";
+import { ANY_BADGE, BADGE, COST, TIER } from "../../lib/rules.ts";
 import { Tester } from "../../lib/tester.ts";
 
 /** Sender S taps `level` on R's card in Discover and the full five-way check runs. */
@@ -107,13 +107,15 @@ test("interest received, opened, answered with interest back: a match, a convers
     expect(order, "match events are written in order").toEqual([...order].sort((a, b) => a - b));
     ev.none("tokens_refunded"); // no refund on match
 
-    // ---- both see the match in Chat, each with their own badge and the other's
+    // ---- both see the match in Chat: only their own level (as Low / Medium / High), never the other's
     await sender.tab("chat", { fresh: true });
-    await expect(sender.page.getByText(`${recip.name} · ${BADGE.standard}`)).toBeVisible();
-    await expect(sender.page.getByText(`You · ${BADGE.high}`)).toBeVisible();
+    await expect(sender.page.getByText(`You · ${TIER.high}`)).toBeVisible();
+    await expect(sender.page.getByText(recip.name, { exact: true })).toBeVisible();
+    await expect(sender.page.getByText(ANY_BADGE), "the other person's level is not shown").toHaveCount(0);
     await recip.tab("chat", { fresh: true });
-    await expect(recip.page.getByText(`${sender.name} · ${BADGE.high}`)).toBeVisible();
-    await expect(recip.page.getByText(`You · ${BADGE.standard}`)).toBeVisible();
+    await expect(recip.page.getByText(`You · ${TIER.standard}`)).toBeVisible();
+    await expect(recip.page.getByText(sender.name, { exact: true })).toBeVisible();
+    await expect(recip.page.getByText(ANY_BADGE), "the other person's level is not shown").toHaveCount(0);
 
     // ---- messages: first flag, lengths, ordering, no body in analytics
     const msgSeq = await maxSeq();

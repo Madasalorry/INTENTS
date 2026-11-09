@@ -18,6 +18,7 @@ import { contextRows, discoverRows, dismissedRows, inboxRows, touchLastActive } 
 import { exposureContext, listItems } from "@/lib/intents-context";
 import type { Sql } from "@/lib/db";
 import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
+import { matchItem, type MatchRow } from "@/lib/intents-match-view";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
   allocateInterest,
@@ -952,19 +953,13 @@ export const listMatches = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
-    const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
-    const rows = await sql<{
-      id: string;
-      other_id: string;
-      display_name: string;
-      my_level: InterestLevel;
-      their_level: InterestLevel;
-    }>`
+    // Each person sees only their own level (owner decision 2026-11-09), so the other person's level
+    // is not selected at all. See intents-match-view.ts.
+    const rows = await sql<MatchRow>`
       select m.id,
         case when m.user_a_id = ${context.userId} then m.user_b_id else m.user_a_id end as other_id,
         case when m.user_a_id = ${context.userId} then pb.display_name else pa.display_name end as display_name,
-        case when m.user_a_id = ${context.userId} then m.level_a else m.level_b end as my_level,
-        case when m.user_a_id = ${context.userId} then m.level_b else m.level_a end as their_level
+        case when m.user_a_id = ${context.userId} then m.level_a else m.level_b end as my_level
       from matches m
       join profiles pa on pa.user_id = m.user_a_id
       join profiles pb on pb.user_id = m.user_b_id
@@ -977,15 +972,7 @@ export const listMatches = createServerFn({ method: "GET" })
         )
       order by m.created_at desc
     `;
-    return {
-      items: rows.map((row) => ({
-        id: row.id,
-        other_id: row.other_id,
-        display_name: row.display_name,
-        my_badge: badgeWord(row.my_level, viewerMode),
-        their_badge: badgeWord(row.their_level, viewerMode),
-      })),
-    };
+    return { items: rows.map(matchItem) };
   });
 
 export const listMessages = createServerFn({ method: "GET" })

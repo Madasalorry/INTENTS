@@ -100,8 +100,7 @@ export const MOCK_MATCH: ChatMatchView = {
   id: "match-1",
   other_id: "mock-1",
   display_name: "Maya",
-  their_badge: "Interested",
-  my_badge: "Highly interested",
+  my_tier: "medium",
 };
 
 export const MOCK_MESSAGES: ChatMessageView[] = [
