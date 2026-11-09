@@ -20,6 +20,7 @@ const SCREEN_LABEL: Record<ScreenId, string> = {
   chat: "Chat",
   you: "You",
   kit: "Kit",
+  discovery: "Discovery",
 };
 
 /** What the live app looks like today: warm paper, default modules, no icons, original wording. */

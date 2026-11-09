@@ -30,6 +30,7 @@ import {
 } from "@/lib/playground/mock-data";
 import { usePlayground } from "@/lib/playground/store";
 import { KitScreen } from "./kit-screen";
+import { DiscoveryPlayground } from "../DiscoveryPlayground";
 import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
 /**
@@ -105,6 +106,7 @@ export function PreviewScreen({
   if (screen === "landing") return <LandingView checking={false} framed />;
   if (screen === "onboarding") return <MockOnboarding />;
   if (screen === "kit") return <KitScreen />;
+  if (screen === "discovery") return <DiscoveryPlayground />;
 
   return (
     <AppShell
