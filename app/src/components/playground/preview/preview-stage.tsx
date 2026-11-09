@@ -21,6 +21,7 @@ const SCREEN_LABEL: Record<ScreenId, string> = {
   you: "You",
   kit: "Kit",
   discovery: "Discovery",
+  "you-redesign": "You (redesign)",
 };
 
 /** What the live app looks like today: warm paper, default modules, no icons, original wording. */

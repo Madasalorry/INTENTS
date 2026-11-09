@@ -23,7 +23,7 @@ import { useId, useState } from "react";
 import { usePortalContainer } from "@/components/ui";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 
-type Variation = "A" | "B";
+export type Variation = "A" | "B";
 type Level = "low" | "medium" | "high";
 
 const SARAH = {
@@ -42,7 +42,7 @@ const SARAH = {
 };
 
 /** The mockup's four ring segments, as degrees clockwise from the top. */
-const SEGMENTS = [
+export const SEGMENTS = [
   { id: "compat", label: "Compatibility", value: 92, from: -50, to: 54, colour: "#7cc7ff" },
   { id: "lifestyle", label: "Lifestyle", value: 91, from: 60, to: 124, colour: "#8f8cff" },
   { id: "interests", label: "Interests", value: 94, from: 130, to: 230, colour: "#a96bff" },
@@ -53,7 +53,7 @@ const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SERIES_A = [8, 62, 54, 54, 80, 62, 88];
 const SERIES_B = [10, 30, 52, 36, 64, 54, 86];
 
-const spring = { type: "spring", stiffness: 260, damping: 28 } as const;
+export const spring = { type: "spring", stiffness: 260, damping: 28 } as const;
 const CX = 130;
 
 function polar(r: number, deg: number) {
@@ -62,7 +62,7 @@ function polar(r: number, deg: number) {
 }
 
 /** An arc from one angle to another. `sweep` 1 runs clockwise, 0 counter-clockwise. */
-function arc(r: number, from: number, to: number, sweep: 0 | 1 = 1) {
+export function arc(r: number, from: number, to: number, sweep: 0 | 1 = 1) {
   const [x0, y0] = polar(r, from);
   const [x1, y1] = polar(r, to);
   const span = Math.abs(to - from);
@@ -186,9 +186,12 @@ function RingLegend() {
   );
 }
 
+/** The card look shared with the You playground: rounded surface, line border. */
+export const CARD_CLASS = "rounded-[var(--radius-md,1rem)] border border-line bg-surface text-ink";
+
 function InfoCard({ compact }: { compact: boolean }) {
   return (
-    <section className="rounded-[var(--radius-md,1rem)] border border-line bg-surface p-3.5 text-ink">
+    <section className={`${CARD_CLASS} p-3.5`}>
       <h2 className="font-sans text-[1.6rem] font-medium leading-tight">
         {SARAH.name}, {SARAH.age}
       </h2>
@@ -214,7 +217,13 @@ function InfoCard({ compact }: { compact: boolean }) {
 }
 
 /** LOW / MEDIUM / HIGH as a Radix ToggleGroup, with a sliding thumb. `thick` is Variation A. */
-function LevelControl({ thick }: { thick: boolean }) {
+export function LevelControl({
+  thick,
+  label = "Intent level (playground mock)",
+}: {
+  thick: boolean;
+  label?: string;
+}) {
   const [level, setLevel] = useState<Level>("medium");
   const group = useId();
   const reduce = useReducedMotion();
@@ -223,7 +232,7 @@ function LevelControl({ thick }: { thick: boolean }) {
       type="single"
       value={level}
       onValueChange={(next) => next && setLevel(next as Level)}
-      aria-label="Intent level (playground mock)"
+      aria-label={label}
       className={`relative grid grid-cols-3 items-center rounded-full bg-gradient-to-r from-violet-700 to-violet-600 p-1 text-white shadow-lg ${thick ? "-mx-4 min-h-12" : "mx-auto min-h-12 w-3/4"}`}
     >
       {(["low", "medium", "high"] as const).map((value) => (
@@ -330,12 +339,14 @@ function AllocationChart({ tall }: { tall: boolean }) {
 }
 
 /** The top bar. The gear opens the playground-only variation switch (Radix Popover and Tooltip). */
-function TopBar({
+export function TopBar({
   variation,
   onVariation,
+  caption = "Design Playground only — Discovery mockup",
 }: {
   variation: Variation;
   onVariation: (v: Variation) => void;
+  caption?: string;
 }) {
   const container = usePortalContainer();
   return (
@@ -371,7 +382,7 @@ function TopBar({
               sideOffset={6}
               className="z-50 grid gap-2 rounded-2xl border border-line bg-surface p-3 text-ink shadow-2xl"
             >
-              <p className="type-xs text-muted">Design Playground only — Discovery mockup</p>
+              <p className="type-xs text-muted">{caption}</p>
               <ToggleGroup.Root
                 type="single"
                 value={variation}
@@ -397,7 +408,7 @@ function TopBar({
   );
 }
 
-function BottomBar() {
+export function BottomBar() {
   return (
     <nav
       aria-label="Mock navigation"
