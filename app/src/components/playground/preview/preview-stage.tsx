@@ -13,6 +13,9 @@ import { DeviceFrame } from "./device-frame";
 import { frameSize } from "./frame-size";
 import { PreviewProviders, PreviewScreen } from "./screens";
 
+/** Design Playground only: the redesign screens sit on their own line of pills, below the originals. */
+const isRevised = (id: ScreenId) => id === "discovery" || id.endsWith("-redesign");
+
 const SCREEN_LABEL: Record<ScreenId, string> = {
   landing: "Landing",
   onboarding: "Onboarding",
@@ -203,25 +206,35 @@ export function PreviewStage({ className = "" }: { className?: string }) {
         aria-label="Preview"
         className={`${className} flex min-h-0 min-w-0 flex-col gap-2 max-lg:contents lg:h-full`}
       >
-        <div role="tablist" aria-label="Screen" className="flex flex-wrap gap-1 lg:justify-center">
-          {SCREEN_IDS.map((id, index) => (
-            <button
-              key={id}
-              ref={(el) => {
-                tabRefs.current[id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`preview-tab-${id}`}
-              aria-selected={screen === id}
-              aria-controls="preview-frame"
-              tabIndex={screen === id ? 0 : -1}
-              onClick={() => go(id)}
-              onKeyDown={(event) => onTabKey(event, index)}
-              className={chip(screen === id)}
+        <div role="tablist" aria-label="Screen" className="grid gap-1">
+          {[false, true].map((revised) => (
+            <div
+              key={revised ? "revised" : "original"}
+              role="presentation"
+              className="flex flex-wrap gap-1 lg:justify-center"
             >
-              {SCREEN_LABEL[id]}
-            </button>
+              {SCREEN_IDS.map((id, index) =>
+                isRevised(id) !== revised ? null : (
+                  <button
+                    key={id}
+                    ref={(el) => {
+                      tabRefs.current[id] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`preview-tab-${id}`}
+                    aria-selected={screen === id}
+                    aria-controls="preview-frame"
+                    tabIndex={screen === id ? 0 : -1}
+                    onClick={() => go(id)}
+                    onKeyDown={(event) => onTabKey(event, index)}
+                    className={chip(screen === id)}
+                  >
+                    {SCREEN_LABEL[id]}
+                  </button>
+                ),
+              )}
+            </div>
           ))}
         </div>
 
@@ -240,7 +253,11 @@ export function PreviewStage({ className = "" }: { className?: string }) {
               ))}
             </select>
           </label>
-          <div role="radiogroup" aria-label="Device" className="hidden gap-1 lg:flex lg:flex-wrap">
+          <div
+            role="radiogroup"
+            aria-label="Device"
+            className="hidden w-full gap-1 lg:flex lg:flex-wrap lg:justify-center"
+          >
             {DEVICES.map((item) => (
               <button
                 key={item.id}
