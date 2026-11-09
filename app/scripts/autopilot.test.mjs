@@ -30,6 +30,18 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+/**
+ * "An hour from now" for a bot run, with the accounts' allowance day moved to that moment's UTC day.
+ * Accounts are seeded with the real clock's day, so a run an hour later that crosses midnight UTC
+ * would roll the daily allowance over and break the balance and spend assertions. Aligning the day
+ * keeps every test independent of the time of day it runs at.
+ */
+async function soon(query, ms = HOUR) {
+  const now = new Date(Date.now() + ms);
+  await query(`update token_accounts set day_key = $1`, [now.toISOString().slice(0, 10)]);
+  return now;
+}
+
 async function freshDb() {
   const db = new PGlite();
   for (const file of readdirSync(join(ROOT, "migrations")).filter((f) => f.endsWith(".sql")).sort()) {
@@ -182,7 +194,7 @@ test("opening: a bot opens to a tester it could be shown to, at a real cost, onc
   const { query, sql } = await seeded();
   await addTester(query, "tester-1");
   await setBot(query, "demo-14", { levels: { standard: 0, high: 1, strong: 0 } }); // Mia: nsa, shows everyone
-  const now = new Date(Date.now() + HOUR);
+  const now = await soon(query);
 
   const first = await runAutopilot(sql, { testerId: "tester-1", now });
   assert.equal(first.opened, 1);
@@ -217,7 +229,7 @@ test("opening: never more than the cap pending for one tester", async () => {
   const { query, sql } = await seeded();
   await addTester(query, "tester-1");
   for (const id of ["demo-2", "demo-4", "demo-6", "demo-10", "demo-12", "demo-14"]) await setBot(query, id);
-  const now = new Date(Date.now() + HOUR);
+  const now = await soon(query);
   await runAutopilot(sql, { testerId: "tester-1", now });
   await runAutopilot(sql, { testerId: "tester-1", now });
   const pending = (await query(`select count(*)::int as n from interests where recipient_id = 'tester-1' and status = 'pending'`))[0].n;
@@ -226,7 +238,7 @@ test("opening: never more than the cap pending for one tester", async () => {
 
 test("opening: follows the normal Discover rules (show me, deal-breaker, block, report, pass, dismissal, distance, age)", async () => {
   const { query, sql } = await seeded();
-  const now = new Date(Date.now() + HOUR);
+  const now = await soon(query);
   const opens = async (tester) => (await runAutopilot(sql, { testerId: tester, now })).opened;
 
   // Show me: demo-1 Tom is a man who shows women; demo-2 Priya shows men.
@@ -266,7 +278,7 @@ test("opening: never targets demo or sample profiles, and a passive profile neve
   await setBot(query, "demo-14");
   await setBot(query, "demo-2");
   await query(`update profiles set autopilot = null where user_id = 'demo-14'`); // passive again
-  const result = await runAutopilot(sql, { now: new Date(Date.now() + HOUR) });
+  const result = await runAutopilot(sql, { now: await soon(query) });
   assert.deepEqual(result, { opened: 0, matched: 0, dismissed: 0 });
   assert.equal((await query(`select count(*)::int as n from interests where sender_id like 'demo-%'`))[0].n, 0);
 });
@@ -278,7 +290,7 @@ test("allowance: a bot cannot spend past 10 a day, resets at UTC midnight, and n
   const { query, sql } = await seeded();
   await setBot(query, "demo-14", { levels: { standard: 0, high: 0, strong: 1 } }); // 5 each
   for (let i = 1; i <= 6; i++) await addTester(query, `t-${i}`);
-  const now = new Date(Date.now() + HOUR);
+  const now = await soon(query);
   const opened = (await runAutopilot(sql, { now })).opened;
   assert.equal(opened, 2, "two Strong interests use the whole allowance");
   assert.deepEqual(await account(query, "demo-14"), { balance: 0, daily_spend: 10 });
@@ -297,7 +309,7 @@ test("allowance: when the wanted level is too dear it drops to one it can pay fo
   await setBot(query, "demo-14", { levels: { standard: 0, high: 0, strong: 1 } });
   await addTester(query, "t-1");
   await query(`update token_accounts set balance = 2, daily_spend = 8 where user_id = 'demo-14'`);
-  assert.equal((await runAutopilot(sql, { testerId: "t-1", now: new Date(Date.now() + HOUR) })).opened, 1);
+  assert.equal((await runAutopilot(sql, { testerId: "t-1", now: await soon(query) })).opened, 1);
   const sent = await interestsFrom(query, "demo-14");
   assert.equal(sent[0].level, "standard");
   assert.deepEqual(await account(query, "demo-14"), { balance: 1, daily_spend: 9 });
@@ -307,7 +319,7 @@ test("expiry: an unanswered bot interest expires after 7 days and the bot is ref
   const { query, sql } = await seeded();
   await setBot(query, "demo-14", { levels: { standard: 0, high: 1, strong: 0 } });
   await addTester(query, "t-1");
-  const now = new Date(Date.now() + HOUR);
+  const now = await soon(query);
   await runAutopilot(sql, { testerId: "t-1", now });
   assert.deepEqual(await account(query, "demo-14"), { balance: 7, daily_spend: 3 });
 
@@ -327,9 +339,11 @@ test("a second interest to a pending recipient is still a 409 for an autonomous 
   const { query, sql } = await seeded();
   await setBot(query, "demo-14");
   await addTester(query, "t-1");
-  await runAutopilot(sql, { testerId: "t-1", now: new Date(Date.now() + HOUR) });
+  const now = await soon(query);
+  await runAutopilot(sql, { testerId: "t-1", now });
   const before = await account(query, "demo-14");
-  const again = await allocateInterest(sql, "demo-14", "t-1", "standard");
+  // The same moment the bot ran at: another clock would roll the allowance over.
+  const again = await allocateInterest(sql, "demo-14", "t-1", "standard", now);
   assert.equal(again.ok, false);
   assert.equal(again.code, 409);
   assert.deepEqual(await account(query, "demo-14"), before, "a refused attempt spends nothing");
@@ -365,7 +379,7 @@ test("answer: dismiss. The pair is hidden both ways and a send between them is r
   await setBot(query, "demo-18", { initiate: 0, reply: { match: 0, dismiss: 1 } });
   await addTester(query, "t-1", { intent: "relationship" });
   assert.equal((await allocateInterest(sql, "t-1", "demo-18", "high")).ok, true);
-  const done = await runAutopilot(sql, { testerId: "t-1", now: new Date(Date.now() + HOUR) });
+  const done = await runAutopilot(sql, { testerId: "t-1", now: await soon(query) });
   assert.equal(done.dismissed, 1);
   assert.equal((await query(`select status from interests where sender_id = 't-1'`))[0].status, "dismissed");
   assert.deepEqual(await account(query, "t-1"), { balance: 7, daily_spend: 3 }, "no refund on a dismissal");
@@ -394,7 +408,7 @@ test("answer: a bot that cannot afford a reply leaves the interest alone and wri
   await addTester(query, "t-1", { intent: "relationship" });
   await allocateInterest(sql, "t-1", "demo-18", "standard");
   await query(`update token_accounts set balance = 0, daily_spend = 10 where user_id = 'demo-18'`);
-  const done = await runAutopilot(sql, { testerId: "t-1", now: new Date(Date.now() + HOUR) });
+  const done = await runAutopilot(sql, { testerId: "t-1", now: await soon(query) });
   assert.equal(done.matched, 0);
   assert.equal((await query(`select status from interests where sender_id = 't-1'`))[0].status, "pending");
   assert.equal((await query(`select count(*)::int as n from events where name = 'interest_rejected'`))[0].n, 0);
@@ -406,7 +420,7 @@ test("answer: only what the bot could see in its own Inbox gets an answer (block
   await addTester(query, "t-1", { intent: "relationship" });
   await allocateInterest(sql, "t-1", "demo-18", "standard");
   await query(`insert into blocks (blocker_id, blocked_id) values ('demo-18', 't-1')`);
-  const done = await runAutopilot(sql, { testerId: "t-1", now: new Date(Date.now() + HOUR) });
+  const done = await runAutopilot(sql, { testerId: "t-1", now: await soon(query) });
   assert.deepEqual(done, { opened: 0, matched: 0, dismissed: 0 });
 });
 
