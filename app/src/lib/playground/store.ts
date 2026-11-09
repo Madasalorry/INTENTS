@@ -7,11 +7,14 @@ import { DEFAULT_MODULES } from "@/components/screens";
 import { LIVE_PALETTE_ID } from "../live-design";
 import { DEFAULT_TOKENS } from "./tokens";
 import {
+  DEFAULT_TIER_COLORS,
   defaultState,
+  hexColorSchema,
   playgroundSchema,
   type BackgroundState,
   type DeviceId,
   type PlaygroundState,
+  type PresetId,
   type ScreenId,
 } from "./types";
 
@@ -51,6 +54,10 @@ export type PlaygroundActions = {
   // UX (UX Agent)
   acknowledge: (id: string) => void;
   unacknowledge: (id: string) => void;
+  // Design Playground only: intent-level colours and layout preset
+  setTierColor: (tier: keyof PlaygroundState["tierColors"], hex: string) => void;
+  resetTierColors: () => void;
+  setPreset: (id: PresetId) => void;
   // Whole state
   resetAll: () => void;
   importState: (value: unknown) => boolean;
@@ -59,8 +66,9 @@ export type PlaygroundActions = {
 export type PlaygroundStore = PlaygroundState & PlaygroundActions;
 
 function dataOf(store: PlaygroundStore): PlaygroundState {
-  const { version, view, theme, layout, type, icons, ux } = store;
-  return { version, view, theme, layout, type, icons, ux };
+  const { version, view, theme, layout, type, icons, ux, tierColors, preset } = store;
+  // Design Playground only: tierColors and preset are saved, exported and reset with the rest.
+  return { version, view, theme, layout, type, icons, ux, tierColors, preset };
 }
 
 export const usePlayground = create<PlaygroundStore>()(
@@ -156,6 +164,15 @@ export const usePlayground = create<PlaygroundStore>()(
         ),
       unacknowledge: (id) =>
         set((s) => ({ ux: { acknowledged: s.ux.acknowledged.filter((item) => item !== id) } })),
+
+      // Design Playground only
+      setTierColor: (tier, hex) => {
+        // Ignore anything that is not a six-digit hex colour, so the stored value stays valid.
+        if (!hexColorSchema.safeParse(hex).success) return;
+        set((s) => ({ tierColors: { ...s.tierColors, [tier]: hex } }));
+      },
+      resetTierColors: () => set({ tierColors: { ...DEFAULT_TIER_COLORS } }),
+      setPreset: (id) => set({ preset: id }),
 
       resetAll: () => set(defaultState()),
       importState: (value) => {

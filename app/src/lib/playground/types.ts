@@ -33,6 +33,21 @@ export type DeviceId = (typeof DEVICES)[number]["id"];
 
 export const BACKGROUND_SIZES = ["cover", "contain", "auto"] as const;
 
+/** Design Playground only: the layout presets the preview can switch between. */
+export const PRESET_IDS = ["classic", "compact", "spacious"] as const;
+export type PresetId = (typeof PRESET_IDS)[number];
+
+/** Design Playground only: a six-digit hex colour, such as #1a2b3c. */
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const hexColorSchema = z.string().regex(HEX_COLOR);
+
+/** Design Playground only: colours for the Low, Medium and High intent levels. */
+export const DEFAULT_TIER_COLORS = {
+  low: "#94a3b8",
+  medium: "#f59e0b",
+  high: "#e11d48",
+} as const;
+
 const moduleSchema = z.object({
   id: z.enum(MODULE_IDS),
   visible: z.boolean(),
@@ -91,6 +106,12 @@ export const playgroundSchema = z.object({
   }),
   /** UX Agent: warnings the user chose to keep. */
   ux: z.object({ acknowledged: z.array(z.string()) }),
+  /** Design Playground only: the colour of each intent level. Old saves load with the defaults. */
+  tierColors: z
+    .object({ low: hexColorSchema, medium: hexColorSchema, high: hexColorSchema })
+    .default({ ...DEFAULT_TIER_COLORS }),
+  /** Design Playground only: the active layout preset. Old saves load as "classic". */
+  preset: z.enum(PRESET_IDS).default("classic"),
 });
 
 export type PlaygroundState = z.infer<typeof playgroundSchema>;
@@ -115,6 +136,9 @@ export function defaultState(): PlaygroundState {
       strokeWidth: LIVE_ICONS.strokeWidth,
     },
     ux: { acknowledged: [] },
+    // Design Playground only
+    tierColors: { ...DEFAULT_TIER_COLORS },
+    preset: "classic",
   };
 }
 
