@@ -21,6 +21,7 @@ import {
   MOCK_BALANCE,
   MOCK_INBOX,
   MOCK_MATCH,
+  MOCK_ALLOCATIONS,
   MOCK_MESSAGES,
   MOCK_NOTES,
   MOCK_ONBOARDING,
@@ -250,6 +251,7 @@ function MockYou({ modules }: { modules: Modules }) {
   const [casualStyle, setCasualStyle] = useState<string | null>(null);
   return (
     <YouView
+      allocations={MOCK_ALLOCATIONS}
       screen={screen}
       onScreen={setScreen}
       name={MOCK_YOU.name}

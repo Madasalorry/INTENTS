@@ -2,6 +2,7 @@ import { LIVE_PALETTE_ID } from "@/lib/live-design";
 import { PALETTES } from "@/lib/playground/palettes";
 import { usePlayground } from "@/lib/playground/store";
 import { COLOR_TOKENS } from "@/lib/playground/tokens";
+import { TierColorsButton } from "./tier-colors";
 import { BackgroundEditor } from "./theme/background-editor";
 import { ColourEditor } from "./theme/colour-editor";
 
@@ -44,6 +45,11 @@ export function ThemePanel() {
 
   return (
     <div>
+      {/* Design Playground only */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted">Intent level colours</p>
+        <TierColorsButton />
+      </div>
       <Heading>Palettes</Heading>
       <div role="group" aria-label="Palettes" className="grid grid-cols-2 gap-2">
         {PALETTES.map((palette) => {

@@ -18,6 +18,7 @@ import { contextRows, discoverRows, dismissedRows, inboxRows, touchLastActive } 
 import { exposureContext, listItems } from "@/lib/intents-context";
 import type { Sql } from "@/lib/db";
 import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
+import { loadAllocations } from "@/lib/intents-allocations";
 import { matchItem, type MatchRow } from "@/lib/intents-match-view";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
 import {
@@ -947,6 +948,17 @@ export const unmatch = createServerFn({ method: "POST" })
       reason: "unmatch",
     });
     return result;
+  });
+
+/**
+ * Your own tokens per day for the last 7 days (the graph on You). No input at all: the person is the
+ * signed-in user, so nobody can ask for someone else's. See intents-allocations.ts.
+ */
+export const listAllocations = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    return loadAllocations(sql.query.bind(sql), context.userId);
   });
 
 export const listMatches = createServerFn({ method: "GET" })

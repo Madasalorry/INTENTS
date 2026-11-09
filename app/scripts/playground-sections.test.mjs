@@ -28,7 +28,7 @@ test("the store has set and reset actions, and the module actions keep the saved
 });
 
 test("SectionStack: layout-neutral when design mode is off; a handle, drag and arrow keys when on; announced", () => {
-  const src = read("components/playground/sections.tsx");
+  const src = read("components/playground/sections.tsx") + read("components/playground/DraggableModule.tsx");
   assert.match(src, /className="contents"/);
   assert.match(src, /Reorder\.Group/);
   assert.match(src, /Reorder\.Item/);

@@ -12,6 +12,7 @@ import {
   listInbox,
   listDismissed,
   listMatches,
+  listAllocations,
   listMessages,
   flagMessage,
   reciprocate,
@@ -60,7 +61,10 @@ export const Route = createFileRoute("/")({ component: Home });
 const iconSet = getIconSet(LIVE_ICONS.setId);
 const overrides: Record<string, string | undefined> = LIVE_ICONS.overrides;
 const renderIcon = (slot: IconSlotId) =>
-  iconSet.render(slot, overrides[slot], { size: LIVE_ICONS.size, strokeWidth: LIVE_ICONS.strokeWidth });
+  iconSet.render(slot, overrides[slot], {
+    size: LIVE_ICONS.size,
+    strokeWidth: LIVE_ICONS.strokeWidth,
+  });
 
 function Home() {
   const { user, isPending } = useCurrentUserState();
@@ -158,8 +162,12 @@ function App() {
       }}
       userSlot={<UserButton />}
     >
-      {tab === "discover" && <Discover balance={balance} onSpent={refreshMe} onMatched={() => setTab("chat")} />}
-      {tab === "inbox" && <Inbox balance={balance} onMatched={() => setTab("chat")} onSpent={refreshMe} />}
+      {tab === "discover" && (
+        <Discover balance={balance} onSpent={refreshMe} onMatched={() => setTab("chat")} />
+      )}
+      {tab === "inbox" && (
+        <Inbox balance={balance} onMatched={() => setTab("chat")} onSpent={refreshMe} />
+      )}
       {tab === "chat" && <Chat />}
       {tab === "you" && <You />}
     </AppShell>
@@ -304,7 +312,10 @@ function OtherProfile({
 
   async function choose(level: "standard" | "high" | "strong") {
     // Wait for it (its failure is ignored) so the balance it records is read before the spend.
-    if (!interestId) await noteChoiceOpened({ data: { profileId: userId, position, list } }).catch(() => undefined);
+    if (!interestId)
+      await noteChoiceOpened({ data: { profileId: userId, position, list } }).catch(
+        () => undefined,
+      );
     const result = interestId
       ? await reciprocate({ data: { interestId, level, position } })
       : await sendInterest({ data: { recipientId: userId, level, position, list } });
@@ -377,7 +388,16 @@ function You() {
   const [age, setAge] = useState<number | null>(null);
   const [city, setCity] = useState("");
   const [note, setNote] = useState("");
-  const [rest, setRest] = useState<YouRest>({ heightCm: null, kids: "", smoking: "", drinking: "", prompts: [], gender: "", interests: [] });
+  const [allocations, setAllocations] = useState<Awaited<ReturnType<typeof listAllocations>>>();
+  const [rest, setRest] = useState<YouRest>({
+    heightCm: null,
+    kids: "",
+    smoking: "",
+    drinking: "",
+    prompts: [],
+    gender: "",
+    interests: [],
+  });
   const [interestsText, setInterestsText] = useState("");
   const [prefs, setPrefs] = useState<YouPrefs>({
     ageMin: 25,
@@ -443,6 +463,9 @@ function You() {
       setPhotos(Array.isArray(profile.photos) ? profile.photos : []);
       syncMode(profile);
     });
+    listAllocations()
+      .then(setAllocations)
+      .catch(() => setAllocations(undefined));
   }, []);
 
   function setPrompt(index: number, prompt: { question: string; answer: string }) {
@@ -492,6 +515,7 @@ function You() {
 
   return (
     <YouView
+      allocations={allocations}
       screen={screen}
       onScreen={setScreen}
       name={name}
@@ -508,7 +532,13 @@ function You() {
       onPrefs={setPrefs}
       onInterestsText={(value) => {
         setInterestsText(value);
-        setRest({ ...rest, interests: value.split(",").map((item) => item.trim()).filter(Boolean) });
+        setRest({
+          ...rest,
+          interests: value
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+        });
       }}
       onPrompt={setPrompt}
       onPickPhoto={pickPhoto}
@@ -609,7 +639,9 @@ function Inbox({
   const [reporting, setReporting] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState<Awaited<ReturnType<typeof listDismissed>>["items"]>([]);
+  const [dismissed, setDismissed] = useState<Awaited<ReturnType<typeof listDismissed>>["items"]>(
+    [],
+  );
 
   useEffect(() => {
     listInbox().then((result) => setItems(result.items));
@@ -648,10 +680,18 @@ function Inbox({
     );
   }
 
-  async function reply(interestId: string, level: "standard" | "high" | "strong", position: number) {
+  async function reply(
+    interestId: string,
+    level: "standard" | "high" | "strong",
+    position: number,
+  ) {
     const result = await reciprocate({ data: { interestId, level, position } });
     if (!result.ok) {
-      setNote(result.error === "daily_spend_cap" || result.error === "insufficient_balance" ? t("notEnoughToday") : t("didNotSend"));
+      setNote(
+        result.error === "daily_spend_cap" || result.error === "insufficient_balance"
+          ? t("notEnoughToday")
+          : t("didNotSend"),
+      );
       return;
     }
     // A reply spends tokens: refresh the balance before moving on, so the header is right.
@@ -659,7 +699,8 @@ function Inbox({
     onMatched();
   }
 
-  const drop = (interestId: string) => setItems((current) => current.filter((row) => row.interest_id !== interestId));
+  const drop = (interestId: string) =>
+    setItems((current) => current.filter((row) => row.interest_id !== interestId));
 
   return (
     <div className="space-y-4">
@@ -677,7 +718,9 @@ function Inbox({
           }}
           onReply={(level) => reply(item.interest_id, level, index + 1)}
           onDismiss={async () => {
-            const result = await dismissInterest({ data: { interestId: item.interest_id, position: index + 1, list: "inbox" } });
+            const result = await dismissInterest({
+              data: { interestId: item.interest_id, position: index + 1, list: "inbox" },
+            });
             if (result.ok) {
               dismissNow(item);
               drop(item.interest_id);
@@ -710,7 +753,9 @@ function Inbox({
 function Chat() {
   const [matches, setMatches] = useState<Awaited<ReturnType<typeof listMatches>>["items"]>([]);
   const [active, setActive] = useState<string | null>(null);
-  const [messages, setMessages] = useState<{ id: string; sender_id: string; body: string; flagged?: boolean }[]>([]);
+  const [messages, setMessages] = useState<
+    { id: string; sender_id: string; body: string; flagged?: boolean }[]
+  >([]);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -773,7 +818,9 @@ function Chat() {
       onFlag={async (messageId) => {
         const result = await flagMessage({ data: { messageId } });
         if (!result.ok) return;
-        setMessages((rows) => rows.map((row) => (row.id === messageId ? { ...row, flagged: true } : row)));
+        setMessages((rows) =>
+          rows.map((row) => (row.id === messageId ? { ...row, flagged: true } : row)),
+        );
         setNote(t("flaggedNote"));
       }}
       onSend={async () => {

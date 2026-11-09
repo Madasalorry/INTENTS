@@ -10,90 +10,15 @@
  *
  * Radix Switch for the mode, `motion` Reorder for the drag; reduced motion is honoured.
  */
-import { GripVertical } from "lucide-react";
-import { Reorder, useDragControls, useReducedMotion } from "motion/react";
+import { Reorder, useReducedMotion } from "motion/react";
 import { Switch } from "radix-ui";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { moveId, resolveOrder } from "@/lib/playground/section-order";
 import { usePlayground } from "@/lib/playground/store";
+import { DraggableModule } from "./DraggableModule";
 import { spring } from "./ring-geometry";
 
 export type Section = { id: string; label: string; node: ReactNode };
-
-function Handle({
-  label,
-  index,
-  total,
-  onMove,
-  controls,
-}: {
-  label: string;
-  index: number;
-  total: number;
-  onMove: (delta: -1 | 1) => void;
-  controls: ReturnType<typeof useDragControls>;
-}) {
-  const hint = useId();
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      onMove(-1);
-    } else if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-      event.preventDefault();
-      onMove(1);
-    }
-  };
-  return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        aria-label={`Move ${label}, ${index + 1} of ${total}`}
-        aria-describedby={hint}
-        onPointerDown={(event) => controls.start(event)}
-        onKeyDown={onKey}
-        className="grid min-h-11 min-w-11 cursor-grab touch-none place-items-center rounded-xl text-muted active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        <GripVertical aria-hidden className="size-5" />
-      </button>
-      <span className="type-xs text-muted">{label}</span>
-      <span id={hint} className="sr-only">
-        Drag to move, or press the up and down arrow keys.
-      </span>
-    </div>
-  );
-}
-
-function DesignItem({
-  section,
-  index,
-  total,
-  onMove,
-}: {
-  section: Section;
-  index: number;
-  total: number;
-  onMove: (delta: -1 | 1) => void;
-}) {
-  const controls = useDragControls();
-  return (
-    <Reorder.Item
-      as="div"
-      value={section.id}
-      dragListener={false}
-      dragControls={controls}
-      className="relative rounded-2xl outline-dashed outline-1 outline-offset-2 outline-accent/50"
-    >
-      <Handle
-        label={section.label}
-        index={index}
-        total={total}
-        onMove={onMove}
-        controls={controls}
-      />
-      {section.node}
-    </Reorder.Item>
-  );
-}
 
 /** The sections of one screen and variation, in their saved order. */
 export function SectionStack({
@@ -134,6 +59,10 @@ export function SectionStack({
     const label = byId.get(id)?.label ?? id;
     setAnnounce(`${label} moved to position ${next.indexOf(id) + 1} of ${next.length}`);
   };
+  const announceOrder = (id: string) => {
+    const label = byId.get(id)?.label ?? id;
+    setAnnounce(`${label} dropped at position ${order.indexOf(id) + 1} of ${order.length}`);
+  };
   return (
     <>
       <Reorder.Group
@@ -145,13 +74,17 @@ export function SectionStack({
         className={className}
       >
         {ordered.map((s, i) => (
-          <DesignItem
+          <DraggableModule
             key={s.id}
-            section={s}
+            id={s.id}
+            label={s.label}
+            onDragEnd={() => announceOrder(s.id)}
             index={i}
             total={ordered.length}
             onMove={(d) => move(s.id, d)}
-          />
+          >
+            {s.node}
+          </DraggableModule>
         ))}
       </Reorder.Group>
       <p role="status" aria-live="polite" className="sr-only">

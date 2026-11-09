@@ -4,7 +4,9 @@ import { CASUAL_INTENT, CASUAL_STYLES, CASUAL_STYLE_LABEL } from "@/lib/intents-
 import { Select, Switch, Tabs } from "@/components/ui";
 import { S } from "./style";
 import { T } from "./copy-context";
+import { RecentAllocations } from "./allocations";
 import { useT } from "./copy-hooks";
+import type { Allocations } from "@/lib/intents-allocations";
 import { Field, GenderSelect, NumberField, SelectField } from "./fields";
 import { SHOW_ME_LABEL } from "./field-labels";
 import { Gallery, PublicProfile, type PublicProfileProps } from "./profile";
@@ -58,6 +60,8 @@ export type YouViewProps = {
   interestsText: string;
   note: string;
   modules?: ModuleConfig[];
+  /** Your own tokens per day, last 7 days (private; shown on the edit view only). */
+  allocations?: Allocations;
   onBio: (value: string) => void;
   onRest: (rest: YouRest) => void;
   onPrefs: (prefs: YouPrefs) => void;
@@ -257,6 +261,9 @@ export function YouView(props: YouViewProps) {
             })),
           ]}
         />
+        {props.allocations && (
+          <RecentAllocations tokens={props.allocations.tokens} max={props.allocations.max} />
+        )}
         <button type="button" className={`${S.primary} motion-press`} onClick={props.onSave}>
           <T k="save" />
         </button>
