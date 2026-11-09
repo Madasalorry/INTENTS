@@ -131,4 +131,4 @@ Discover and inbox order do not decide matches.
 ## Status
 LOCKED — 2026-10-15. Match rules are part of the MVP contract.  
 Changes require a new Gate.
-Revised 2026-11-09 by owner (Chat match card): the match screen no longer shows both badges. Each person sees only their own level, as Low, Medium or High; the other person's level is hidden from both sides. The Inbox badge (before a reply) is unchanged. The server should not send the other person's level to the client once this is built.   This revision is the Gate for this change.  
+Revised 2026-11-09 by owner (Chat match card): the match screen no longer shows both badges. Each person sees only their own level, as Low, Medium or High; the other person's level is hidden from both sides. The Inbox badge (before a reply) is unchanged. Built 2026-11-09: the server no longer selects or sends the other person's level (`intents-match-view.ts`), so it cannot reach the browser.   This revision is the Gate for this change.  

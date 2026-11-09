@@ -60,6 +60,9 @@ const GROUP_RULES: { group: CopyGroupId; prefixes: string[]; keys?: string[] }[]
     prefixes: ["chat", "match"],
     keys: [
       "youBadgeLine",
+      "tierLow",
+      "tierMedium",
+      "tierHigh",
       "unmatch",
       "flagged",
       "flag",

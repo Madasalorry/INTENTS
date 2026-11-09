@@ -10,12 +10,13 @@ export type ChatMatchView = {
   id: string;
   other_id: string;
   display_name: string;
-  their_badge: string;
-  my_badge: string;
+  /** Your own level only. The other person's level is never sent (docs/13, owner decision 2026-11-09). */
+  my_tier: "low" | "medium" | "high";
 };
+const TIER_KEY = { low: "tierLow", medium: "tierMedium", high: "tierHigh" } as const;
 export type ChatMessageView = { id: string; sender_id: string; body: string; flagged?: boolean };
 
-/** An open match: who, both badge words, the messages, and the box to write in. */
+/** An open match: who, your own level as Low / Medium / High, the messages, and the box to write in. */
 export function ChatCard({
   current,
   messages,
@@ -53,11 +54,9 @@ export function ChatCard({
       <p className="type-sm text-muted">
         <T k="matchSub" />
       </p>
-      <p className="mt-3 type-sm">
-        {current?.display_name} · {current?.their_badge}
-      </p>
+      <p className="mt-3 type-sm">{current?.display_name}</p>
       <p className="type-sm">
-        <T k="youBadgeLine" vars={{ badge: current?.my_badge ?? "" }} />
+        <T k="youBadgeLine" vars={{ badge: current ? t(TIER_KEY[current.my_tier]) : "" }} />
       </p>
       <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1 type-sm text-muted" onClick={() => setConfirmBlock(true)}>
         <IconSlot slot="safety" />

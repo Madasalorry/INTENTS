@@ -536,6 +536,11 @@ export const COPY = {
     matchTitle: "It’s a match",
     matchSub: "You both expressed interest.",
     youBadgeLine: "You · {badge}",
+    // Your own level on the Chat match card, as a tier (owner decision 2026-11-09, docs/12 "Match").
+    // Low = Interested, Medium = Highly interested, High = Strong interest. Never shown to the other person.
+    tierLow: "Low",
+    tierMedium: "Medium",
+    tierHigh: "High",
     unmatch: "Unmatch",
     chatRemoved: "Chat removed.",
     // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.

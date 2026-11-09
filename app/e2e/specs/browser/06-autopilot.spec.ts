@@ -12,7 +12,7 @@ import { botPerformedRecipientEvent, exportedEvents, expectedSynthetic, pickBot,
 import { observe, verifySend } from "../../lib/checks.ts";
 import { maxSeq, q } from "../../lib/db.ts";
 import { account, Events, interestRow } from "../../lib/events.ts";
-import { BADGE, COST, DAILY_SPEND_CAP } from "../../lib/rules.ts";
+import { ANY_BADGE, BADGE, COST, DAILY_SPEND_CAP, TIER } from "../../lib/rules.ts";
 import { Tester } from "../../lib/tester.ts";
 
 let saved: Awaited<ReturnType<typeof silenceBots>> = [];
@@ -144,10 +144,11 @@ test("a tester opens to a bot that answers with interest back: a real match, a s
     await tick(); await tick();
     expect(await q(`select 1 from matches where user_a_id=$1 or user_b_id=$1`, [tester.userId])).toHaveLength(1);
 
-    // what the tester sees: the match, each badge, an empty conversation that stays empty
+    // what the tester sees: the match, only their own level (never the bot's), an empty conversation that stays empty
     await tester.tab("chat", { fresh: true });
-    await expect(tester.page.getByText(`${bot.name} · ${BADGE.standard}`)).toBeVisible();
-    await expect(tester.page.getByText(`You · ${BADGE.high}`)).toBeVisible();
+    await expect(tester.page.getByText(bot.name, { exact: true })).toBeVisible();
+    await expect(tester.page.getByText(`You · ${TIER.high}`)).toBeVisible();
+    await expect(tester.page.getByText(ANY_BADGE), "the bot's level is not shown").toHaveCount(0);
     expect((await q(`select 1 from messages where match_id=$1`, [match.id])).length, "a bot never writes").toBe(0);
     const box = tester.page.getByPlaceholder(t("messagePlaceholder"));
     await box.fill("Hello bot");
