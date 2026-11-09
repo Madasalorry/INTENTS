@@ -98,7 +98,7 @@ export function YouView(props: YouViewProps) {
             value: "preview",
             label: "preview",
             content: (
-              <div className="space-y-4">
+              <div className="space-y-4 motion-fade-in">
                 <PublicProfile {...card} />
                 <p className="type-sm text-muted">
                   <T k="previewNote" />
@@ -113,7 +113,7 @@ export function YouView(props: YouViewProps) {
 
   function editForm() {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 motion-fade-in">
         <h2 className="font-display type-3xl">
           <T k="editTitle" />
         </h2>
@@ -126,14 +126,14 @@ export function YouView(props: YouViewProps) {
           </p>
           <Gallery photos={photos} name={name || t("youFallbackName")} />
           <div className="mt-2 flex gap-[var(--space-sm,0.5rem)]">
-            <label className="min-h-11 flex-1 cursor-pointer rounded-[var(--radius-full,9999px)] bg-surface px-4 py-2 text-center type-sm">
+            <label className="min-h-11 flex-1 cursor-pointer rounded-[var(--radius-full,9999px)] bg-surface px-4 py-2 text-center type-sm motion-press">
               <T k="addPhoto" />
               <input type="file" accept="image/*" className="hidden" onChange={props.onPickPhoto} />
             </label>
             {photos.length > 0 && (
               <button
                 type="button"
-                className="min-h-11 rounded-[var(--radius-full,9999px)] px-4 type-sm text-muted"
+                className="min-h-11 rounded-[var(--radius-full,9999px)] px-4 type-sm text-muted motion-press"
                 onClick={props.onRemoveLastPhoto}
               >
                 <T k="removeLastPhoto" />
@@ -255,10 +255,10 @@ export function YouView(props: YouViewProps) {
             })),
           ]}
         />
-        <button type="button" className={S.primary} onClick={props.onSave}>
+        <button type="button" className={`${S.primary} motion-press`} onClick={props.onSave}>
           <T k="save" />
         </button>
-        {note && <p className="type-sm text-muted">{note}</p>}
+        {note && <p className="type-sm text-muted motion-fade-in">{note}</p>}
       </div>
     );
   }

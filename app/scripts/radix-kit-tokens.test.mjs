@@ -73,3 +73,27 @@ test("open and close motion: both overlays and panels use it, it follows the mot
     assert.match(src, /kit-rise/, `${file} panel`);
   }
 });
+
+test("You screen: press and fade use the shared utilities (the Motion tokens), with no fixed speeds, and reduced motion turns them off", () => {
+  const css = read("src/styles.css");
+  for (const name of ["motion-press", "motion-fade-in"]) {
+    const start = css.indexOf(`@utility ${name}`);
+    assert.ok(start >= 0, name);
+    const block = css.slice(start, css.indexOf("\n}\n", start));
+    assert.match(block, /var\(--motion-duration, 0\.15\)/, `${name} follows --motion-duration`);
+    assert.match(block, /var\(--motion-ease, cubic-bezier\(0\.4, 0, 0\.2, 1\)\)/, `${name} follows --motion-ease`);
+    assert.match(block, /prefers-reduced-motion: reduce/, `${name} honours reduced motion`);
+  }
+  const you = read("src/components/screens/you.tsx");
+  assert.match(you, /motion-press/);
+  assert.match(you, /motion-fade-in/);
+  assert.doesNotMatch(you, /duration-\d+|ease-(in|out|linear)|starting:/, "no fixed speeds or easings in the screen");
+});
+
+test("docs/16 says the motion package is installed and points to the shared Motion settings", () => {
+  const doc = read("docs/16_MOTION_RULES.md");
+  assert.match(doc, /package \*\*is installed\*\*/);
+  assert.match(doc, /--motion-duration/);
+  assert.match(doc, /--motion-ease/);
+  assert.doesNotMatch(doc, /package isn't installed/);
+});
