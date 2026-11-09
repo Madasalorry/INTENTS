@@ -148,3 +148,6 @@ export const MOCK_YOU = {
 
 export const MOCK_BALANCE = 7;
 export const MOCK_NOTES = [{ id: "n1", text: refundNote("Sam", 3) }];
+
+/** Sample tokens per day for the You graph preview (last 7 days, today last). */
+export const MOCK_ALLOCATIONS = { tokens: [2, 5, 0, 7, 3, 6, 4], max: 10 };

@@ -541,6 +541,12 @@ export const COPY = {
     tierLow: "Low",
     tierMedium: "Medium",
     tierHigh: "High",
+    // The private 7-day graph on You (owner decision 2026-11-09, docs/15 A10). "Spent" stays banned.
+    allocationsTitle: "Recent intent allocations",
+    allocationsNote: "Last 7 days. Only you see this.",
+    allocationsSummary: "Your intent allocations over the last 7 days, oldest first: {values}",
+    allocationsToday: "Today",
+    allocationsDaysAgo: "{n}d",
     unmatch: "Unmatch",
     chatRemoved: "Chat removed.",
     // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.

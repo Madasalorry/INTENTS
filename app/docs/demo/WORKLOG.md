@@ -441,3 +441,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Checked:** before and after screenshots of the live card (`Maya` and `You · Medium`; the old card showed both levels); full suite and lint (see the PR).
 - **Not built yet:** the You graph (the other half of the decision).
 - **Undo:** revert the PR. No migration, no data change.
+
+## 2026-11-09 — Live You graph: your own recent intent allocations (built)
+
+- **What:** the second live build of the 2026-11-09 decision (docs/12, 15 A10). The You screen (Edit view, not Preview) shows a plain line of your own tokens per UTC day for the last 7 days, oldest first, today last, scale 0 to 10, titled "Recent intent allocations". No levels, names, totals, targets or comparison; never the word "Spent"; not a meter.
+- **Server:** `listAllocations` (`intents.functions.ts`) takes no input and reads only `context.userId`; the query lives in `lib/intents-allocations.ts` (sums `interests.cost` by UTC day for the sender, zero-fills missing days, clamps to 0..10).
+- **Data:** no migration. `interests` rows are already removed on account deletion (`intents-retention.ts`).
+- **Privacy:** the final notice should say your recent allocations are shown back to you (reminder in CLAUDE.md REVIEW-PUBLIC-01). No wording drafted here.
+- **Undo:** revert the PR.
