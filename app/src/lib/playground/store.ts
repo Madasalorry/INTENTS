@@ -36,6 +36,10 @@ export type PlaygroundActions = {
   moveModule: (id: ModuleId, toIndex: number) => void;
   updateModule: (id: ModuleId, patch: Partial<ModuleConfig>) => void;
   resetModules: () => void;
+  /** The order of the draggable sections on a redesign screen (key from section-order.ts). */
+  setSectionOrder: (key: string, ids: string[]) => void;
+  /** Back to the default order for one screen and variation, or for all of them. */
+  resetSectionOrder: (key?: string) => void;
   // Copy (Typography Agent)
   setCopy: (key: CopyKey, text: string | null) => void;
   resetCopy: () => void;
@@ -79,7 +83,14 @@ export const usePlayground = create<PlaygroundStore>()(
           },
         })),
       resetTokens: () =>
-        set((s) => ({ theme: { ...s.theme, tokens: { ...DEFAULT_TOKENS }, paletteId: LIVE_PALETTE_ID, basePaletteId: LIVE_PALETTE_ID } })),
+        set((s) => ({
+          theme: {
+            ...s.theme,
+            tokens: { ...DEFAULT_TOKENS },
+            paletteId: LIVE_PALETTE_ID,
+            basePaletteId: LIVE_PALETTE_ID,
+          },
+        })),
       setBackground: (patch) =>
         set((s) => ({ theme: { ...s.theme, background: { ...s.theme.background, ...patch } } })),
       setPaletteId: (paletteId) =>
@@ -87,7 +98,7 @@ export const usePlayground = create<PlaygroundStore>()(
           theme: { ...s.theme, paletteId, basePaletteId: paletteId ?? s.theme.basePaletteId },
         })),
 
-      setModules: (modules) => set({ layout: { modules } }),
+      setModules: (modules) => set((s) => ({ layout: { ...s.layout, modules } })),
       moveModule: (id, toIndex) =>
         set((s) => {
           const list = [...s.layout.modules];
@@ -95,13 +106,28 @@ export const usePlayground = create<PlaygroundStore>()(
           if (from < 0) return s;
           const [item] = list.splice(from, 1);
           list.splice(Math.max(0, Math.min(toIndex, list.length)), 0, item);
-          return { layout: { modules: list } };
+          return { layout: { ...s.layout, modules: list } };
         }),
       updateModule: (id, patch) =>
         set((s) => ({
-          layout: { modules: s.layout.modules.map((m) => (m.id === id ? { ...m, ...patch } : m)) },
+          layout: {
+            ...s.layout,
+            modules: s.layout.modules.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+          },
         })),
-      resetModules: () => set({ layout: { modules: DEFAULT_MODULES.map((m) => ({ ...m })) } }),
+      resetModules: () =>
+        set((s) => ({ layout: { ...s.layout, modules: DEFAULT_MODULES.map((m) => ({ ...m })) } })),
+      setSectionOrder: (key, ids) =>
+        set((s) => ({
+          layout: { ...s.layout, screens: { ...s.layout.screens, [key]: [...ids] } },
+        })),
+      resetSectionOrder: (key) =>
+        set((s) => {
+          if (key === undefined) return { layout: { ...s.layout, screens: {} } };
+          const screens = { ...s.layout.screens };
+          delete screens[key];
+          return { layout: { ...s.layout, screens } };
+        }),
 
       setCopy: (key, text) =>
         set((s) => {

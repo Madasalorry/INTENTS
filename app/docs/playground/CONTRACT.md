@@ -11,6 +11,9 @@ Run by the dev server already on http://127.0.0.1:8080 (HMR). Do not start anoth
 - UX policy: **warn only**. Never block or silently change anything. Each finding may offer a one-click fix.
 - Sidebar order is fixed: modules, colours and images, copy and fonts, icons, RGB and size.
 
+## Redesign screens (Discovery, You, Chat, Inbox, Landing, Onboarding)
+- Each is a self-contained playground screen with Variation A (default) and B, built from sections. All sections are drag-and-drop in design mode (settings gear, "Drag sections to reorder"); the order is saved in `layout.screens["<screen>:<variation>"]` and exported with the design. New screens should use `SectionStack` from `components/playground/sections.tsx` rather than rendering their parts directly. Navigation chrome stays fixed.
+
 ## Architecture
 - Real screens: `src/components/screens/*` (props-driven; the live `src/routes/index.tsx` uses them too). **Do not edit** (ask in your report if you need a change).
 - State: `src/lib/playground/{types,store,tokens}.ts` (zod schema, one zustand store persisted as `intents.playground.v1`, token registry). **Do not edit.** Read via `usePlayground`, write via its actions.

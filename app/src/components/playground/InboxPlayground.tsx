@@ -28,6 +28,8 @@ import { MOCK_BALANCE, MOCK_INBOX } from "@/lib/playground/mock-data";
 import { BadgePicker, TabBar, type Badge } from "./ChatPlayground";
 import { CARD_CLASS, TopBar, type Variation } from "./DiscoveryPlayground";
 import { arc, spring } from "./ring-geometry";
+import { sectionKey } from "@/lib/playground/section-order";
+import { DesignControls, SectionStack } from "./sections";
 
 const CAPTION = "Design Playground only — Inbox page, Discovery style";
 const BADGE_OF: Record<string, Badge> = {
@@ -226,6 +228,7 @@ export function InboxPlayground() {
   const [dismissed, setDismissed] = useState<Person[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [blocking, setBlocking] = useState<Person | null>(null);
+  const [design, setDesign] = useState(false);
   const [note, setNote] = useState("");
   const dense = variation === "B";
   const remove = (p: Person) => {
@@ -275,6 +278,11 @@ export function InboxPlayground() {
             Bring everyone back
           </button>
         </div>
+        <DesignControls
+          layoutKey={sectionKey("inbox", variation)}
+          design={design}
+          onDesign={setDesign}
+        />
       </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -286,59 +294,80 @@ export function InboxPlayground() {
           transition={reduce ? { duration: 0 } : spring}
           className="flex flex-col gap-3"
         >
-          <AnimatePresence initial={false}>
-            {note && (
-              <motion.p
-                role="status"
-                initial={reduce ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="text-center type-sm text-muted"
-              >
-                {note}
-              </motion.p>
-            )}
-          </AnimatePresence>
-          {people.length === 0 ? (
-            <p className="py-6 text-center text-muted">
-              <T k="inboxEmpty" />
-            </p>
-          ) : (
-            <ul
-              aria-label="Received interests"
-              className={`flex flex-col ${dense ? "gap-2" : "gap-3"}`}
-            >
-              <AnimatePresence initial={false}>
-                {people.map((p) => (
-                  <InterestCard
-                    key={p.id}
-                    p={p}
-                    dense={dense}
-                    open={openId === p.id}
-                    onToggle={() => setOpenId(openId === p.id ? null : p.id)}
-                    actions={{
-                      onReply: () => {
-                        setNote(`Matched with ${p.name} (mock): it would open in Chat.`);
-                        remove(p);
-                      },
-                      onDismiss: () => {
-                        setDismissed((list) => [...list, p]);
-                        setNote("");
-                        remove(p);
-                      },
-                      onBlock: () => setBlocking(p),
-                      onReport: () => setNote("Report form (mock): nothing was sent."),
-                    }}
+          <SectionStack
+            layoutKey={sectionKey("inbox", variation)}
+            design={design}
+            className="flex flex-col gap-3"
+            sections={[
+              {
+                id: "list",
+                label: "Received interests",
+                node: (
+                  <div className="flex flex-col gap-3">
+                    <AnimatePresence initial={false}>
+                      {note && (
+                        <motion.p
+                          role="status"
+                          initial={reduce ? false : { opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          className="text-center type-sm text-muted"
+                        >
+                          {note}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                    {people.length === 0 ? (
+                      <p className="py-6 text-center text-muted">
+                        <T k="inboxEmpty" />
+                      </p>
+                    ) : (
+                      <ul
+                        aria-label="Received interests"
+                        className={`flex flex-col ${dense ? "gap-2" : "gap-3"}`}
+                      >
+                        <AnimatePresence initial={false}>
+                          {people.map((p) => (
+                            <InterestCard
+                              key={p.id}
+                              p={p}
+                              dense={dense}
+                              open={openId === p.id}
+                              onToggle={() => setOpenId(openId === p.id ? null : p.id)}
+                              actions={{
+                                onReply: () => {
+                                  setNote(`Matched with ${p.name} (mock): it would open in Chat.`);
+                                  remove(p);
+                                },
+                                onDismiss: () => {
+                                  setDismissed((list) => [...list, p]);
+                                  setNote("");
+                                  remove(p);
+                                },
+                                onBlock: () => setBlocking(p),
+                                onReport: () => setNote("Report form (mock): nothing was sent."),
+                              }}
+                            />
+                          ))}
+                        </AnimatePresence>
+                      </ul>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                id: "dismissed",
+                label: "Dismissed list",
+                node: (
+                  <DismissedList
+                    items={dismissed.map((p) => ({
+                      interest_id: p.id,
+                      sender: { profile_id: p.id, display_name: p.name, age: p.age, city: p.city },
+                    }))}
                   />
-                ))}
-              </AnimatePresence>
-            </ul>
-          )}
-          <DismissedList
-            items={dismissed.map((p) => ({
-              interest_id: p.id,
-              sender: { profile_id: p.id, display_name: p.name, age: p.age, city: p.city },
-            }))}
+                ),
+              },
+            ]}
           />
         </motion.div>
       </AnimatePresence>

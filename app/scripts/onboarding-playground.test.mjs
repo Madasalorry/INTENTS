@@ -55,7 +55,11 @@ test("it uses Radix (ToggleGroup, Switch) and motion with reduced motion honoure
 test("no sign-in, saving or fetching; the only product import is the read-only profile constants", () => {
   assert.doesNotMatch(code, /fetch\(|createServerFn|useQuery|@\/lib\/auth|navigate\(/);
   const imports = [...code.matchAll(/from "(@\/lib\/[^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports.sort(), ["@/lib/intents-profile", "@/lib/playground/mock-data"]);
+  assert.deepEqual(imports.sort(), [
+    "@/lib/intents-profile",
+    "@/lib/playground/mock-data",
+    "@/lib/playground/section-order",
+  ]);
 });
 
 test("only the playground preview imports it", () => {
