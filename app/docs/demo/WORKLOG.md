@@ -315,3 +315,8 @@ Owner asked for a check of E and F. Found and fixed:
 - **Owner exception:** the mockup shows compatibility percentages and a ring (docs/15 A8), a LOW / MEDIUM / HIGH scale instead of the three locked badge words (A6), and a percentage chart (A6, A8). The owner supplied the mockup as the spec, so it is built as drawn, **for the playground only**. It cannot be adopted into the live app without a new product decision and a change to `docs/15`, which was **not** edited. The file header and an on-screen line say "Design Playground only — Discovery mockup".
 - **Outside `components/playground/`:** `lib/playground/types.ts` (one screen id), `package.json` and the lockfile (`motion`). The live app (`routes/index.tsx`), services and token logic are untouched.
 - **Deviation from the brief:** there is no `DesignPlaygroundDemo`; the playground root is `PlaygroundPage`, which also holds the editor, export and Save to GitHub. Discovery is a tab, not a replacement, and the playground still opens on Discover. "Opens on Variation A" applies when the Discovery tab is opened.
+
+## 2026-11-09 — Playground opens on the Discovery screen
+
+- **What:** the playground's default screen is now `discovery` (Variation A), not `discover` (`defaultState()` in `lib/playground/types.ts`). A first visit, and "Reset all", open on the Discovery tab. A browser that already has a saved playground keeps its own last screen. The live app is untouched; "Compare with live" and the tests do not depend on the default screen.
+- **Undo:** change the one word back to `"discover"`.

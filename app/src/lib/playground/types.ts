@@ -86,7 +86,7 @@ export type BackgroundState = PlaygroundState["theme"]["background"];
 export function defaultState(): PlaygroundState {
   return {
     version: 1,
-    view: { screen: "discover", device: "iphone15pro" },
+    view: { screen: "discovery", device: "iphone15pro" },
     theme: {
       tokens: { ...DEFAULT_TOKENS },
       background: { image: null, size: "cover", position: "center", opacity: 1 },
