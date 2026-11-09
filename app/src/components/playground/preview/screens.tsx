@@ -34,6 +34,7 @@ import { DiscoveryPlayground } from "../DiscoveryPlayground";
 import { ChatPlayground } from "../ChatPlayground";
 import { InboxPlayground } from "../InboxPlayground";
 import { LandingPlayground } from "../LandingPlayground";
+import { OnboardingPlayground } from "../OnboardingPlayground";
 import { YouPlayground } from "../YouPlayground";
 import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
@@ -115,6 +116,7 @@ export function PreviewScreen({
   if (screen === "chat-redesign") return <ChatPlayground />;
   if (screen === "inbox-redesign") return <InboxPlayground />;
   if (screen === "landing-redesign") return <LandingPlayground />;
+  if (screen === "onboarding-redesign") return <OnboardingPlayground />;
 
   return (
     <AppShell
