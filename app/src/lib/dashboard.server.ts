@@ -5,7 +5,7 @@
 import type { Sql } from "@/lib/db";
 import { integrityProblems } from "@/lib/intents-integrity";
 import { NOTICE_VERSION } from "@/lib/intents-notice";
-import { countRecentSignups } from "@/lib/intents-signups";
+import { countRecentSignups, countBetaSignups } from "@/lib/intents-signups";
 import { buildDashboard, type DashboardFilters, type MetricEvent, type ProfileInfo, type Seed, type TesterInfo } from "@/lib/intents-metrics";
 
 /** More events than this and the window is too big to compute on request: the most recent are kept. */
@@ -72,5 +72,6 @@ export async function loadDashboard(sql: Sql, filters: DashboardFilters, now = n
     integrityProblems(sql.query.bind(sql)),
   ]);
   const recentSignups = { hours: filters.hours, count: await countRecentSignups(sql.query.bind(sql), filters.hours, now) };
-  return buildDashboard({ events, seeds, resets, newFieldsSince, retention, recentSignups, testers, profiles, integrity, filters, now, truncated });
+  const betaSignups = await countBetaSignups(sql.query.bind(sql));
+  return buildDashboard({ events, seeds, resets, newFieldsSince, retention, recentSignups, betaSignups, testers, profiles, integrity, filters, now, truncated });
 }

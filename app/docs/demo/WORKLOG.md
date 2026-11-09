@@ -343,3 +343,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **What it means for sessions:** Claude Code asks for approval before using a project MCP server; the skill appears as `/motion` and the agent as `motion-reviewer`. `motion-reviewer` and MotionScore audits need Motion+ and are expected to be refused (`docs/16` section 3).
 - **Tests:** `scripts/radix-kit-tokens.test.mjs` (docs/16 section 8; only the free server is configured; the skill, agent and MCP config come together). Not run: the full suite.
 - **Undo:** delete `.mcp.json`, `.claude/skills/motion/` and `.claude/agents/motion-reviewer.md`; docs/16 section 8 can stay.
+
+## 2026-11-09 — Dashboard tester count from beta sign-ups (rebased replacement for PR #77)
+
+- **What:** the number behind the dashboard's "anecdotal under 5 testers" warning, the percentage thresholds and the Testers and Events tiles is now the count of distinct real accounts that signed up during the whole beta (ignores the date window and filters), not the accounts seen in the window. "Testers active" is unchanged. Docs record that `CRON_SECRET` is set (owner-confirmed 2026-11-04) and that the demo is a closed group of friends with no tester cap. No migration, product rule or scoring change.
+- **Rebased on current main:** #77 conflicted with #78 (equation lines) on the same dashboard lines; both are kept. The Testers tile's explanation text (`dashEqTesters`) now says it counts sign-ups over the whole beta; before, it still said "at least one event in the window", which would have been wrong after the change.
+- **Open for the owner (unchanged from the review):** the "anecdotal" label now depends on sign-ups, not on the people whose events are in a table, so a window with 2 active people can look less anecdotal once 8 have signed up. The alternative is the smaller of the two numbers. Chosen: the sign-up count, as the owner asked. The count includes the owner's own account.
+- **Tests:** `scripts/signups-tile.test.mjs` (the sign-up count tests from #77 plus one that the Testers explanation matches). Checked: signups, dashboard, demo-dashboard and copy tests (29 pass). Not checked in a live browser with real data.

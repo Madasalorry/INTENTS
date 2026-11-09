@@ -331,7 +331,7 @@ export const COPY = {
     dashEqEvents: "Events in the window that match the active filters",
     dashEqTestDataLeftOut: "Synthetic events in the window (demo, sample, sim-*), regardless of the test-data toggle",
     dashEqBeforeNewFields: "Events from before migration 0020 (no session, account type or context)",
-    dashEqTesters: "Distinct real tester accounts with at least one event in the window",
+    dashEqTesters: "Distinct real accounts that signed up during the whole beta (ignores the date window and the filters)",
     dashEqNoContext: "Events skipped because a context filter was active but the event had no context",
     dashEqWindowDays: "Calendar days covered by the from and to dates",
     dashEqNewSignups: "Counted from now, ignoring the date window and tester filter",

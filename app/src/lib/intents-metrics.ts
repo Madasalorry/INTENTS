@@ -356,6 +356,8 @@ export type BuildInput = {
   retention?: { lastPurgeAt: string | null; withoutAgreement: number | null };
   /** New sign-ups in the last `hours` hours (counted from now, ignoring the date window and tester filter). */
   recentSignups?: { hours: number; count: number };
+  /** Distinct real accounts that have signed up over the whole beta (ignores filters). The tester count behind thresholds and labels. */
+  betaSignups?: number;
   testers: TesterInfo[];
   profiles: ProfileInfo[];
   integrity: IntegrityProblem[] | null;
@@ -515,6 +517,8 @@ export function buildDashboard(input: BuildInput): Dashboard {
 
   // ====================================================== 0 data quality
   const realTesterSet = realUsers(scoped);
+  // Tester count for labels and thresholds = accounts that signed up (whole beta), not accounts seen in the window.
+  const betaTesters = input.betaSignups ?? realTesterSet.size;
   const markers = evs.filter((e) => (e.name === "demo_seeded" || e.name === "demo_reset") && inWindow(e));
   // Events written before migration 0020 have no session, account type or context. When the time it
   // was applied is unknown, an event that names a person but has no account type stands in for it.
@@ -631,7 +635,7 @@ export function buildDashboard(input: BuildInput): Dashboard {
     table("empty", "dashTEmpty", ["dashCLists"], [...emptyByReason].map(([label, n]) => ({ label, cells: [observed("", "", n)] }))),
     table("hidden", "dashTHidden", ["dashCProfiles", "dashCShare"], (Object.keys(hidden) as (keyof typeof hidden)[]).map((k) => ({
       label: `dashReason_${k}`,
-      cells: [observed("", "", hidden[k]), ratio("", "", hidden[k], hiddenTotal, realTesterSet.size)],
+      cells: [observed("", "", hidden[k]), ratio("", "", hidden[k], hiddenTotal, betaTesters)],
     }))),
     table("endings", "dashTEndings", ["dashCViews", "dashCShare", "dashCDwell"], exitReasons.map((r) => {
       const rows = exits.filter((x) => x.exit === r);
@@ -682,11 +686,11 @@ export function buildDashboard(input: BuildInput): Dashboard {
   };
   section("3", [
     m("profiles_seen", "dashMProfilesSeen", { ...observed("", "", ranked.filter((r) => r.viewed > 0).length), equation: "dashEqProfilesSeen" }),
-    m("concentration", "dashMConcentration", { ...ratio("", "", ranked.slice(0, topN).reduce((a, r) => a + r.interests, 0), totalInterests, realTesterSet.size), equation: "dashEqConcentration" }),
+    m("concentration", "dashMConcentration", { ...ratio("", "", ranked.slice(0, topN).reduce((a, r) => a + r.interests, 0), totalInterests, betaTesters), equation: "dashEqConcentration" }),
   ], [
     table("profiles", "dashTProfiles", ["dashCListed", "dashCViewed", "dashCInterests", "dashCPasses", "dashCSkips", "dashCInterestRate"], ranked.slice(0, 60).map((r) => ({
       label: profileLabel(r),
-      cells: [observed("", "", r.listed), observed("", "", r.viewed), observed("", "", r.interests), observed("", "", r.passes), observed("", "", r.skips), ratio("", "", r.interests, r.viewed, realTesterSet.size)],
+      cells: [observed("", "", r.listed), observed("", "", r.viewed), observed("", "", r.interests), observed("", "", r.passes), observed("", "", r.skips), ratio("", "", r.interests, r.viewed, betaTesters)],
     }))),
     bandTable("by_relation", "dashTByRelation", "intent_relation", BANDS.relation),
     bandTable("by_age", "dashTByAge", "candidate_age_band", BANDS.age),
@@ -946,14 +950,14 @@ export function buildDashboard(input: BuildInput): Dashboard {
     if (withoutAgreement) warnings.push(m("warn_no_agreement", "dashWarnNoAgreement", observed("", "", withoutAgreement)));
   }
   if (windowDays < 7) warnings.push(m("warn_short", "dashWarnShortWindow", observed("", "", windowDays)));
-  if (realTesterSet.size < MIN_TESTERS) warnings.push(m("warn_few_testers", "dashWarnFewTesters", observed("", "", realTesterSet.size)));
+  if (betaTesters < MIN_TESTERS) warnings.push(m("warn_few_testers", "dashWarnFewTesters", observed("", "", betaTesters)));
   if (noContext > 0) warnings.push(m("warn_no_context", "dashWarnNoContext", observed("", "", noContext)));
   if (input.truncated) warnings.push(m("warn_truncated", "dashWarnTruncated", observed("", "", 1)));
   s0.metrics = [
-    m("events", "dashMEvents", { ...observed("", "", scoped.length, realTesterSet.size), equation: "dashEqEvents" }),
+    m("events", "dashMEvents", { ...observed("", "", scoped.length, betaTesters), equation: "dashEqEvents" }),
     m("test_data_left_out", "dashMTestDataLeftOut", { ...observed("", "", testData.length), equation: "dashEqTestDataLeftOut" }),
     m("before_new_fields", "dashMBeforeNewFields", { ...observed("", "", noNewFields), equation: "dashEqBeforeNewFields" }),
-    m("testers", "dashMTesters", { ...observed("", "", realTesterSet.size), equation: "dashEqTesters" }),
+    m("testers", "dashMTesters", { ...observed("", "", betaTesters), equation: "dashEqTesters" }),
     m("no_context", "dashMNoContext", { ...observed("", "", noContext), equation: "dashEqNoContext" }),
     m("window_days", "dashMWindowDays", { ...observed("", "", windowDays), equation: "dashEqWindowDays" }),
     ...retentionMetrics,
