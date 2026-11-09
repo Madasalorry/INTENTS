@@ -414,8 +414,9 @@ export function YouPlayground() {
     setSaved(false);
   };
   const t = reduce ? { duration: 0 } : spring;
+  // Design Playground only: the main horizontal padding follows the layout preset.
   return (
-    <div className="flex min-h-full flex-col gap-2.5 px-[var(--page-padding,1rem)] pb-3 pt-1 text-ink">
+    <div className="flex min-h-full flex-col gap-2.5 px-[var(--preset-pad,var(--page-padding,1rem))] pb-3 pt-1 text-ink">
       <TopBar variation={variation} onVariation={setVariation} caption={CAPTION}>
         <DesignControls
           layoutKey={sectionKey("you", variation)}
@@ -433,10 +434,11 @@ export function YouPlayground() {
           transition={t}
           className="flex flex-col gap-2.5"
         >
+          {/* Design Playground only: the section gap (A and B) follows the layout preset. */}
           <SectionStack
             layoutKey={sectionKey("you", variation)}
             design={design}
-            className="flex flex-col gap-2.5"
+            className="flex flex-col gap-[var(--preset-gap,0.625rem)]"
             sections={[
               {
                 id: "header",

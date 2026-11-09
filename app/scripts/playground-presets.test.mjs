@@ -29,3 +29,9 @@ test("the Discovery screen reads the tier colours and the layout preset gap", ()
   assert.match(src, /--tier-low/);
   assert.match(src, /--preset-gap/);
 });
+
+test("the You screen reads the layout preset gap and padding", () => {
+  const src = read("components/playground/YouPlayground.tsx");
+  assert.match(src, /--preset-gap/);
+  assert.match(src, /--preset-pad/);
+});
