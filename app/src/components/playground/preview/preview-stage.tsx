@@ -25,6 +25,7 @@ const SCREEN_LABEL: Record<ScreenId, string> = {
   "chat-redesign": "Chat (redesign)",
   "inbox-redesign": "Inbox (redesign)",
   "landing-redesign": "Landing (redesign)",
+  "onboarding-redesign": "Onboarding (redesign)",
 };
 
 /** What the live app looks like today: warm paper, default modules, no icons, original wording. */
