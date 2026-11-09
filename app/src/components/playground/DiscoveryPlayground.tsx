@@ -19,7 +19,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Settings, User } from "lucide-react";
 import { Popover, ToggleGroup, Tooltip } from "radix-ui";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { usePortalContainer } from "@/components/ui";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 
@@ -343,10 +343,13 @@ export function TopBar({
   variation,
   onVariation,
   caption = "Design Playground only — Discovery mockup",
+  children,
 }: {
   variation: Variation;
   onVariation: (v: Variation) => void;
   caption?: string;
+  /** Extra playground-only settings shown under the variation switch. */
+  children?: ReactNode;
 }) {
   const container = usePortalContainer();
   return (
@@ -400,6 +403,7 @@ export function TopBar({
                   </ToggleGroup.Item>
                 ))}
               </ToggleGroup.Root>
+              {children}
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>

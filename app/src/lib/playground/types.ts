@@ -15,6 +15,7 @@ export const SCREEN_IDS = [
   "kit",
   "discovery",
   "you-redesign",
+  "chat-redesign",
 ] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
