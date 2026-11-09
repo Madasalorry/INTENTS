@@ -12,11 +12,11 @@
  * changed here: tap a message to edit or remove it, send new ones, and use the settings icon to
  * rename the person and pick your own level (Low, Medium or High).
  *
- * Owner exception (2026-11-09), playground only: the card hides the other person's level and shows
- * your own as Low, Medium or High instead of a badge word. docs/13 says both people see both badges
- * at a match, and the badge words are locked (docs/12, docs/15 A6), so this must be settled in those
- * docs before it can go live. Rules kept: no costs or numbers, Block / Unmatch / Report are quiet and
- * ask before ending anything (docs/15 A11). The glow and gradients are decoration; they never mark a message as "read" or "seen".
+ * Settled by owner decision 2026-11-09 (docs/12, 13 and 15): the match card hides the other person's
+ * level and shows only your own, as Low, Medium or High, instead of a badge word. The badge words stay
+ * locked everywhere else. The live app does not do this yet; this screen shows the settled rule. Rules
+ * kept: no costs or numbers, Block / Unmatch / Report are quiet and ask before ending anything
+ * (docs/15 A11). The glow and gradients are decoration; they never mark a message as "read" or "seen".
  * Reuses the Discovery pieces (spring, card class, top bar). Controls are Radix; transitions use `motion`.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";

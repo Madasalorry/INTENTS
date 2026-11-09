@@ -32,13 +32,13 @@ test("the app's own wording goes through T / useT, so the Copy panel edits it", 
   assert.match(source, /<T k=\{key\} \/>/);
 });
 
-test("the card hides the other person's level and shows only your own as Low, Medium or High (owner exception)", () => {
+test("the card hides the other person's level and shows only your own as Low, Medium or High (settled 2026-11-09)", () => {
   assert.doesNotMatch(source, /s\.theirs|\btheirs\b|Their badge/, "no received level anywhere");
   assert.match(source, /levelStandard:\s*"Low",\s*levelHigh:\s*"Medium",\s*levelStrong:\s*"High"/);
   assert.match(source, /TIER\[s\.mine\]/);
   assert.match(source, /words=\{TIER\}/, "the sample editor offers the tiers");
-  assert.match(source, /Owner exception \(2026-11-09\)/, "the exception is written in the file");
-  assert.match(source, /docs\/13/);
+  assert.match(source, /Settled by owner decision 2026-11-09/, "the decision is written in the file");
+  assert.match(source, /docs\/12, 13 and 15/, "the header names the docs that settle it");
 });
 
 test("no costs, balances, read receipts or numbers; Block and Unmatch ask first", () => {

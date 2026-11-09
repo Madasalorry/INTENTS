@@ -10,8 +10,8 @@
  * The ring is a plain decorative ring with no numbers (docs/15 A8: no compatibility scores). The
  * LOW / MEDIUM / HIGH control follows the owner's Discovery exception: playground only, not
  * adoptable into the live app without a product decision (see docs/demo/WORKLOG.md, 2026-11-09).
- * The "Recent intent allocations" graph (your own last 7 days) is a second owner exception, also
- * playground only: see the note above that component.
+ * The "Recent intent allocations" graph (your own last 7 days) is settled by owner decision 2026-11-09
+ * (docs/12 and docs/15 A10); see the note above that component. The live app does not have it yet.
  *
  * It reuses the Discovery pieces (spring, arc, ring geometry, card class, level control, top bar,
  * bottom bar). Wording is playground sample text, not app wording, so it is not in `copy.ts`.
@@ -325,9 +325,9 @@ const RECENT_LABELS = ["6d", "5d", "4d", "3d", "2d", "1d", "Today"];
 
 /**
  * A graph of your last 7 days of allocations: tokens allocated each day, so you can see your own
- * rhythm. Private to you (the sender's own view, docs/15 A10); nobody else sees it. Owner exception
- * (2026-11-09), playground only: docs/15 bans meters for tokens and the word "Spent", so a graph of
- * allocations must be settled in the docs before it can go live. The wording avoids "spent".
+ * rhythm. Private to you (the sender's own view, docs/15 A10); nobody else sees it. Settled by owner
+ * decision 2026-11-09 (docs/15 A10, docs/12): a plain line of tokens per day, 0 to the daily limit of
+ * 10, with no levels, names, totals or comparison, and never the word "Spent".
  */
 function RecentAllocations({ dense }: { dense: boolean }) {
   const w = 320;

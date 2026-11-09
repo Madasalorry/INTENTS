@@ -11,13 +11,15 @@
 1. Never show token counts, percentages, or “spent their last tokens” to the recipient.
 2. Never imply a reply is owed. Interest is information, not a debt.
 3. Never use auction, rank, or pay language: no Maximum, Gold, Boost, Top, Bid, Spent.
-4. Sender sees costs. Recipient sees only the three badge words.
+4. Sender sees costs. Recipient sees only the three badge words. (One exception, owner decision 2026-11-09: on the Chat match card each person sees only their own level, as Low, Medium or High; see "Match" below.)
 5. Empty states stay calm. No FOMO, no countdown pressure, no “they’re waiting”.
 6. Safety actions are quiet. The other person is not told they were blocked or reported.
 7. One idea per screen. Short sentences. No cleverness that hides the mechanic.
 
 **Locked badge words (do not A/B until a scheduled test):**  
 Interested · Highly interested · Strong interest
+
+**Low / Medium / High (owner decision 2026-11-09):** the only other level words. They are used **only** for your own level on the Chat match card (Low = Interested, Medium = Highly interested, High = Strong interest). They never replace the badge words in the sender's level picker, the Inbox or the Dismissed list, and they are never shown to the other person.
 
 ---
 
@@ -135,7 +137,7 @@ Do not say they ignored you. Do not say they saw it.
 
 **Title:** It’s a match  
 **Sub:** You both expressed interest.  
-Show both badges by name. No “they went Strong” commentary.  
+Show only **your own** level, as Low, Medium or High (line: “You · {tier}”). Never show the other person’s level, and never comment on it. (Revised 2026-11-09 by owner: this replaces “Show both badges by name”.)  
 **Button:** Say hello  
 **Secondary:** Later
 
@@ -172,3 +174,4 @@ Boost, Super, Rose, Gold, Premium visibility, Maximum interest, Top 5%, Spent X 
 
 ## Status
 Draft. Reply “lock” or name lines to change.
+Revised 2026-11-09 by owner: Chat match card shows only your own level as Low / Medium / High (see "Match" and the note under the locked badge words). The 7-day graph on You (docs/15 A10) is labelled "Recent intent allocations"; "Spent" stays banned and must not appear in or near it.  

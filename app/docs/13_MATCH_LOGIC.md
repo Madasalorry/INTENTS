@@ -40,7 +40,7 @@ Only one state at a time.
 2. B opens the profile, sees only the badge, and chooses Express interest back.
 3. B spends their own tokens (1, 3, or 5). This counts against B’s daily cap of 10.
 4. System creates the match immediately.
-5. Both see “It’s a match” and both badges.
+5. Both see “It’s a match”. Each person sees **only their own level**, as Low, Medium or High (Low = Interested, Medium = Highly interested, High = Strong interest). **Nobody sees the other person’s level**, before or after the match, in Chat or anywhere else on the match screen. (The Inbox is unchanged: before a reply, the recipient sees the sender’s badge word.)
 6. Chat opens. Either person may message first. Neither is prompted to hurry.
 
 A’s original tokens stay spent. B’s tokens stay spent. A match is not a refund.
@@ -131,3 +131,4 @@ Discover and inbox order do not decide matches.
 ## Status
 LOCKED — 2026-10-15. Match rules are part of the MVP contract.  
 Changes require a new Gate.
+Revised 2026-11-09 by owner (Chat match card): the match screen no longer shows both badges. Each person sees only their own level, as Low, Medium or High; the other person's level is hidden from both sides. The Inbox badge (before a reply) is unchanged. The server should not send the other person's level to the client once this is built.   This revision is the Gate for this change.  

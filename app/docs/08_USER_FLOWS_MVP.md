@@ -70,7 +70,7 @@
 ## 4. Mutual Match & Conversation
 
 1. Both sides have expressed interest (any level).
-2. Match screen appears for both: “It’s a match” + both badges shown.
+2. Match screen appears for both: “It’s a match”. Each person sees only their own level (Low, Medium or High), never the other person’s (owner decision 2026-11-09).
 3. Minimal conversation surface opens (text only in MVP).
 4. Either person can unmatch at any time.
 5. If conversation goes quiet, no aggressive re-engagement prompts.
