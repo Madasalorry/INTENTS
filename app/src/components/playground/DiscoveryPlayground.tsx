@@ -21,6 +21,7 @@ import { Settings, User } from "lucide-react";
 import { Popover, ToggleGroup, Tooltip } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { usePortalContainer } from "@/components/ui";
+import { DEFAULT_TIER_COLORS } from "@/lib/playground/types";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import { CX, arc, spring } from "./ring-geometry";
 import { sectionKey } from "@/lib/playground/section-order";
@@ -28,6 +29,13 @@ import { DesignControls, SectionStack } from "./sections";
 
 export type Variation = "A" | "B";
 type Level = "low" | "medium" | "high";
+
+// Design Playground only: each level's colour as a CSS variable, with the store default as fallback.
+const TIER_VAR: Record<Level, string> = {
+  low: `var(--tier-low, ${DEFAULT_TIER_COLORS.low})`,
+  medium: `var(--tier-medium, ${DEFAULT_TIER_COLORS.medium})`,
+  high: `var(--tier-high, ${DEFAULT_TIER_COLORS.high})`,
+};
 
 const SARAH = {
   name: "Sarah",
@@ -229,10 +237,15 @@ export function LevelControl({
           className="relative z-10 min-h-11 rounded-full px-2 font-medium uppercase tracking-wide focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {level === value && (
+            // Design Playground only: the thumb takes the level's tier colour (live from the Tier colours popover).
             <motion.span
               layoutId={`thumb-${group}`}
               transition={reduce ? { duration: 0 } : spring}
-              className="absolute inset-y-0 inset-x-3 -z-10 rounded-full bg-gradient-to-b from-orange-400 to-rose-500 shadow-[0_0_18px_rgba(251,113,133,.65)]"
+              style={{
+                backgroundColor: TIER_VAR[value],
+                boxShadow: `0 0 18px color-mix(in srgb, ${TIER_VAR[value]} 65%, transparent)`,
+              }}
+              className="absolute inset-y-0 inset-x-3 -z-10 rounded-full"
             />
           )}
           {value}
@@ -443,7 +456,7 @@ export function VariationA({ design = false }: { design?: boolean }) {
     <SectionStack
       layoutKey={sectionKey("discovery", "A")}
       design={design}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-[var(--preset-gap,0.5rem)]"
       sections={[
         { id: "ring", label: "Photo ring", node: <Ring thin={false} labels /> },
         { id: "card", label: "Profile card", node: <InfoCard compact={false} /> },
@@ -460,7 +473,7 @@ export function VariationB({ design = false }: { design?: boolean }) {
     <SectionStack
       layoutKey={sectionKey("discovery", "B")}
       design={design}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-[var(--preset-gap,0.75rem)]"
       sections={[
         {
           id: "ring",
@@ -487,8 +500,9 @@ export function DiscoveryPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [design, setDesign] = useState(false);
   const reduce = useReducedMotion();
+  // Design Playground only: the main horizontal padding follows the layout preset.
   return (
-    <div className="flex min-h-full flex-col gap-2.5 px-[var(--page-padding,1rem)] pb-3 pt-1 text-ink">
+    <div className="flex min-h-full flex-col gap-2.5 px-[var(--preset-pad,var(--page-padding,1rem))] pb-3 pt-1 text-ink">
       <TopBar variation={variation} onVariation={setVariation}>
         <DesignControls
           layoutKey={sectionKey("discovery", variation)}

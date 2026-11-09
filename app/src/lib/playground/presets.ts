@@ -10,6 +10,8 @@ export const PRESETS: { id: PresetId; label: string; gap: string; pad: string }[
 
 /** The variables the preview frame sets, so screens can read `var(--preset-gap)` and `var(--preset-pad)`. */
 export function presetVars(id: PresetId): CSSProperties {
+  // Classic sets nothing, so each screen keeps its own spacing exactly as before.
+  if (id === "classic") return {};
   const p = PRESETS.find((x) => x.id === id) ?? PRESETS[0];
   return { "--preset-gap": p.gap, "--preset-pad": p.pad } as CSSProperties;
 }

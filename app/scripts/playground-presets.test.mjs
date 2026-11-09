@@ -23,3 +23,9 @@ test("the switcher is a Radix ToggleGroup with a motion layout highlight and kee
   assert.match(src, /setPreset/);
   assert.match(src, /^\/\/ Design Playground only/);
 });
+
+test("the Discovery screen reads the tier colours and the layout preset gap", () => {
+  const src = read("components/playground/DiscoveryPlayground.tsx");
+  assert.match(src, /--tier-low/);
+  assert.match(src, /--preset-gap/);
+});
