@@ -10,6 +10,8 @@
  * The ring is a plain decorative ring with no numbers (docs/15 A8: no compatibility scores). The
  * LOW / MEDIUM / HIGH control follows the owner's Discovery exception: playground only, not
  * adoptable into the live app without a product decision (see docs/demo/WORKLOG.md, 2026-11-09).
+ * The "Recent intent allocations" graph (your own last 7 days) is a second owner exception, also
+ * playground only: see the note above that component.
  *
  * It reuses the Discovery pieces (spring, arc, ring geometry, card class, level control, top bar,
  * bottom bar). Wording is playground sample text, not app wording, so it is not in `copy.ts`.
@@ -317,6 +319,81 @@ function Header({ p, dense }: { p: Profile; dense: boolean }) {
   );
 }
 
+/** Your own allocations over the last 7 days. Sample numbers, one point per day, 0 to the daily limit of 10. */
+const RECENT_ALLOCATIONS = [2, 5, 0, 7, 3, 6, 4];
+const RECENT_LABELS = ["6d", "5d", "4d", "3d", "2d", "1d", "Today"];
+
+/**
+ * A graph of your last 7 days of allocations: tokens allocated each day, so you can see your own
+ * rhythm. Private to you (the sender's own view, docs/15 A10); nobody else sees it. Owner exception
+ * (2026-11-09), playground only: docs/15 bans meters for tokens and the word "Spent", so a graph of
+ * allocations must be settled in the docs before it can go live. The wording avoids "spent".
+ */
+function RecentAllocations({ dense }: { dense: boolean }) {
+  const w = 320;
+  const h = dense ? 64 : 96;
+  const left = 22;
+  const max = 10;
+  const x = (i: number) => left + (i * (w - left - 8)) / (RECENT_ALLOCATIONS.length - 1);
+  const y = (v: number) => 6 + ((max - v) * (h - 6)) / max;
+  const line = RECENT_ALLOCATIONS.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <section className={`${CARD_CLASS} px-4 pb-2 pt-3`}>
+      <h3 className="font-semibold">Recent intent allocations</h3>
+      <p className="type-xs text-muted">Last 7 days. Only you see this.</p>
+      <svg
+        viewBox={`0 0 ${w} ${h + 18}`}
+        className="mt-1 w-full"
+        role="img"
+        aria-label={`Your intent allocations over the last 7 days, oldest first: ${RECENT_ALLOCATIONS.join(", ")}`}
+      >
+        {[0, 5, 10].map((tick) => (
+          <g key={tick}>
+            <line
+              x1={left}
+              x2={w - 8}
+              y1={y(tick)}
+              y2={y(tick)}
+              stroke="var(--color-line, #313849)"
+              strokeWidth=".6"
+            />
+            <text
+              x={left - 4}
+              y={y(tick) + 3}
+              textAnchor="end"
+              fontSize="8"
+              fill="var(--color-muted, #a6adc2)"
+            >
+              {tick}
+            </text>
+          </g>
+        ))}
+        <polygon
+          points={`${line} ${x(RECENT_ALLOCATIONS.length - 1)},${h} ${left},${h}`}
+          fill="#8f8cff"
+          opacity=".14"
+        />
+        <polyline points={line} fill="none" stroke="#8f8cff" strokeWidth="1.8" />
+        {RECENT_ALLOCATIONS.map((v, i) => (
+          <circle key={RECENT_LABELS[i]} cx={x(i)} cy={y(v)} r="2.6" fill="#8f8cff" />
+        ))}
+        {RECENT_LABELS.map((label, i) => (
+          <text
+            key={label}
+            x={x(i)}
+            y={h + 13}
+            textAnchor={i === RECENT_LABELS.length - 1 ? "end" : "middle"}
+            fontSize="8.5"
+            fill="var(--color-muted, #a6adc2)"
+          >
+            {label}
+          </text>
+        ))}
+      </svg>
+    </section>
+  );
+}
+
 export function YouPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [mode, setMode] = useState<Mode>("edit");
@@ -419,6 +496,11 @@ export function YouPlayground() {
                     <LevelControl thick={!dense} label="Intent strength (playground mock)" />
                   </div>
                 ),
+              },
+              {
+                id: "allocations",
+                label: "Recent intent allocations",
+                node: <RecentAllocations dense={dense} />,
               },
               {
                 id: "save",

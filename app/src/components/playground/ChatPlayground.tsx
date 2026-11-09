@@ -2,7 +2,7 @@
  * Design Playground only — Chat page, Discovery style.
  *
  * A mock-data redesign of the Chat page in the visual language of the Discovery mockup: a dark
- * "It's a match" card with both badge words, quiet Block / Unmatch / Report actions, glowing
+ * "It's a match" card, quiet Block / Unmatch / Report actions, glowing
  * message bubbles and a glowing composer. Variation A follows the mockup and is the default;
  * Variation B is a denser layout of the same elements. Nothing here saves, fetches or reads the
  * app: edits live in this component's state and are lost on reload.
@@ -10,11 +10,13 @@
  * Editable in the playground two ways: the app's own wording (match title, actions, composer) goes
  * through `T` / `useT`, so the sidebar's Copy and fonts panel edits it; and the sample itself can be
  * changed here: tap a message to edit or remove it, send new ones, and use the settings icon to
- * rename the person and pick the two badge words (the three locked words only).
+ * rename the person and pick your own level (Low, Medium or High).
  *
- * Rules kept: both badge words are shown on a match (docs/13: "Both see It's a match and both
- * badges"), no costs or numbers, Block / Unmatch / Report are quiet and ask before ending anything
- * (docs/15 A11). The glow and gradients are decoration; they never mark a message as "read" or "seen".
+ * Owner exception (2026-11-09), playground only: the card hides the other person's level and shows
+ * your own as Low, Medium or High instead of a badge word. docs/13 says both people see both badges
+ * at a match, and the badge words are locked (docs/12, docs/15 A6), so this must be settled in those
+ * docs before it can go live. Rules kept: no costs or numbers, Block / Unmatch / Report are quiet and
+ * ask before ending anything (docs/15 A11). The glow and gradients are decoration; they never mark a message as "read" or "seen".
  * Reuses the Discovery pieces (spring, card class, top bar). Controls are Radix; transitions use `motion`.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -45,10 +47,13 @@ export function BadgePicker({
   label,
   value,
   onChange,
+  words,
 }: {
   label: string;
   value: Badge;
   onChange: (b: Badge) => void;
+  /** Show these words instead of the badge words (for example Low, Medium, High). */
+  words?: Record<Badge, string>;
 }) {
   const t = useT();
   return (
@@ -67,7 +72,7 @@ export function BadgePicker({
             value={b}
             className="min-h-11 rounded-full border border-line px-3 type-xs data-[state=on]:border-transparent data-[state=on]:bg-ink data-[state=on]:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {t(b)}
+            {words ? words[b] : t(b)}
           </ToggleGroup.Item>
         ))}
       </ToggleGroup.Root>
@@ -75,11 +80,17 @@ export function BadgePicker({
   );
 }
 
-type Sample = { name: string; theirs: Badge; mine: Badge };
+type Sample = { name: string; mine: Badge };
 
-/** The "It's a match" card: title, line, both badge words, and the photo. */
+/** Your own level as a tier. The other person's level is not shown on this screen. */
+const TIER: Record<Badge, string> = {
+  levelStandard: "Low",
+  levelHigh: "Medium",
+  levelStrong: "High",
+};
+
+/** The "It's a match" card: title, line, the person, your own level as a tier, and the photo. */
 function MatchCard({ s, compact }: { s: Sample; compact: boolean }) {
-  const t = useT();
   return (
     <section className={`${CARD_CLASS} flex items-start justify-between gap-3 p-3.5`}>
       <div className="min-w-0">
@@ -96,19 +107,15 @@ function MatchCard({ s, compact }: { s: Sample; compact: boolean }) {
         >
           <span aria-hidden className="size-2 rounded-full bg-sky-400" />
           <span className="font-medium">{s.name}</span>
-          <span aria-hidden className="text-muted">
-            ·
-          </span>
-          <span className={`rounded-full px-2.5 py-0.5 type-sm ${BADGE_TONE.them}`}>
-            {t(s.theirs)}
-          </span>
         </p>
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span aria-hidden className="size-2 rounded-full bg-rose-400" />
           <span className="font-medium">
             <T k="youBadgeLine" vars={{ badge: "" }} />
           </span>
-          <span className={`rounded-full px-2.5 py-0.5 type-sm ${BADGE_TONE.me}`}>{t(s.mine)}</span>
+          <span className={`rounded-full px-2.5 py-0.5 type-sm ${BADGE_TONE.me}`}>
+            {TIER[s.mine]}
+          </span>
         </p>
       </div>
       <img
@@ -299,8 +306,7 @@ export function ChatPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [sample, setSample] = useState<Sample>({
     name: "Charlotte",
-    theirs: "levelStrong",
-    mine: "levelStrong",
+    mine: "levelHigh",
   });
   const [messages, setMessages] = useState<Msg[]>(
     MOCK_MESSAGES.map((m) => ({ id: m.id, mine: m.sender_id === "me", body: m.body })),
@@ -326,12 +332,8 @@ export function ChatPlayground() {
             />
           </label>
           <BadgePicker
-            label="Their badge"
-            value={sample.theirs}
-            onChange={(theirs) => setSample({ ...sample, theirs })}
-          />
-          <BadgePicker
-            label="Your badge"
+            label="Your level"
+            words={TIER}
             value={sample.mine}
             onChange={(mine) => setSample({ ...sample, mine })}
           />

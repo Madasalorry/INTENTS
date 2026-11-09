@@ -47,3 +47,15 @@ test("only the playground preview imports it", () => {
     .map((f) => relative(SRC, f));
   assert.deepEqual(importers, ["components/playground/preview/screens.tsx"]);
 });
+
+test("the 7-day allocations graph: a draggable section, sample data only, calm wording (owner exception)", () => {
+  assert.match(source, /Recent intent allocations/);
+  assert.match(source, /id: "allocations"/);
+  assert.match(source, /RECENT_ALLOCATIONS = \[/);
+  assert.match(source, /RECENT_LABELS = \["6d", "5d", "4d", "3d", "2d", "1d", "Today"\]/);
+  assert.match(source, /role="img"/);
+  assert.match(source, /Only you see this/);
+  assert.match(source, /second owner exception/);
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(code, /\bspent\b|\bSpent\b|balance/, "no banned word");
+});
