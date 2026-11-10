@@ -493,3 +493,9 @@ Owner asked for a check of E and F. Found and fixed:
 - **Server:** `listMatches` selects the other person's first photo; `matchItem` adds `photo`. Still never the other person's level (`match-view` tests updated for the new key).
 - **Not adopted:** the playground's glowing gradient bubbles (not design tokens) and `motion` (docs/16: Discover ring only).
 - **Tests:** `scripts/chat-redesign-live.test.mjs`.
+
+## 2026-11-10 — Live Landing: redesigned (fourth redesign screen)
+
+- **What:** the signed-out Landing is centred, with a purely decorative ring on top (four equal accent segments, no labels, no data, hidden from screen readers), then the INTENTS eyebrow, title, line and a full-width Start pill. Wording unchanged (same copy keys).
+- **Not adopted:** the playground's sample photo inside the ring (no one is signed in yet, so there is no photo to show) and `motion` (docs/16: Discover ring only).
+- **Tests:** `scripts/landing-redesign-live.test.mjs`.

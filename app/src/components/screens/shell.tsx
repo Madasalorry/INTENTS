@@ -11,7 +11,38 @@ export type Tab = "discover" | "inbox" | "chat" | "you";
 const TABS: Tab[] = ["discover", "inbox", "chat", "you"];
 
 export const START_CLASS =
-  "mt-10 inline-flex min-h-12 items-center justify-center rounded-[var(--radius-full,9999px)] bg-accent px-6 font-semibold text-accent-ink";
+  "mt-10 inline-flex min-h-12 w-full items-center justify-center rounded-[var(--radius-full,9999px)] bg-accent px-6 font-semibold text-accent-ink";
+
+/**
+ * The Landing ring (redesign, owner 2026-11-10): purely decorative. Four equal accent segments, no
+ * labels, no data and no motion (docs/16 allows `motion` on the Discover ring only).
+ */
+function LandingRing() {
+  const arc = (from: number, to: number) => {
+    const p = (d: number) => {
+      const r = (d * Math.PI) / 180;
+      return `${(130 + 88 * Math.sin(r)).toFixed(2)} ${(130 - 88 * Math.cos(r)).toFixed(2)}`;
+    };
+    return `M ${p(from)} A 88 88 0 0 1 ${p(to)}`;
+  };
+  return (
+    <svg viewBox="0 0 260 260" aria-hidden className="mx-auto size-40">
+      <circle cx="130" cy="130" r="88" fill="none" stroke="var(--color-line)" strokeWidth="14" opacity=".45" />
+      {[0, 1, 2, 3].map((i) => (
+        <path
+          key={i}
+          d={arc(-41 + i * 90, 41 + i * 90)}
+          fill="none"
+          stroke="var(--color-accent)"
+          strokeOpacity={1 - i * 0.16}
+          strokeWidth="14"
+          strokeLinecap="round"
+        />
+      ))}
+      <circle cx="130" cy="130" r="62" fill="var(--color-surface)" />
+    </svg>
+  );
+}
 
 /** The signed-out screen. `start` draws the Start control; the live app passes a router link. */
 export function LandingView({
@@ -26,15 +57,16 @@ export function LandingView({
   const label = <T k="landingStart" />;
   return (
     <main
-      className={`mx-auto flex w-full max-w-md flex-col justify-end px-6 pb-16 pt-20 ${framed ? "flex-1" : "min-h-screen"}`}
+      className={`mx-auto flex w-full max-w-md flex-col justify-end px-6 pb-16 pt-20 text-center ${framed ? "flex-1" : "min-h-screen"}`}
     >
-      <p className="font-display type-sm tracking-[0.2em] text-muted">
+      <LandingRing />
+      <p className="mt-8 font-display type-sm tracking-[0.2em] text-muted">
         <T k="appName" />
       </p>
       <h1 className="font-display type-5xl mt-4 leading-[1.05]">
         <T k="landingTitle" />
       </h1>
-      <p className="mt-5 max-w-sm type-lg text-muted">
+      <p className="mx-auto mt-5 max-w-sm type-lg text-muted">
         <T k="landingBody" />
       </p>
       {checking ? (
