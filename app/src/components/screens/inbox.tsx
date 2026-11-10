@@ -77,7 +77,7 @@ export function ReportForm({
 export type InboxItemView = {
   interest_id: string;
   badge: string;
-  sender: { profile_id: string; display_name: string; age: number; city: string };
+  sender: { profile_id: string; display_name: string; age: number; city: string; photo?: string | null };
 };
 
 export type DismissedItemView = {
@@ -140,17 +140,32 @@ export function InboxCard({
   const [confirmBlock, setConfirmBlock] = useState(false);
   return (
     <article className={S.cardPad}>
-      <h2 className="font-display type-2xl">
-        {item.sender.display_name}, {item.sender.age}
-      </h2>
-      <button type="button" className="mt-1 type-sm text-muted" onClick={onOpenProfile}>
+      {/* Redesign (owner 2026-11-10): photo in a plain decorative ring (no data), name, city, badge. */}
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-accent bg-bg p-0.5"
+        >
+          {item.sender.photo ? (
+            <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
+          ) : (
+            <span className="size-full rounded-full bg-surface" />
+          )}
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-display type-2xl">
+            {item.sender.display_name}, {item.sender.age}
+          </h2>
+          <p className="type-sm text-muted">{item.sender.city}</p>
+          <p className={`mt-1 bg-bg ${S.pillBase}`}>
+            <IconSlot slot="interest" />
+            {item.badge}
+          </p>
+        </div>
+      </div>
+      <button type="button" className="mt-2 min-h-11 type-sm text-muted" onClick={onOpenProfile}>
         <T k="openProfile" />
       </button>
-      <p className="type-sm text-muted">{item.sender.city}</p>
-      <p className={`mt-3 bg-bg ${S.pillBase}`}>
-        <IconSlot slot="interest" />
-        {item.badge}
-      </p>
       <div className="mt-4">
         <ExpressInterest title={t("expressInterestBack")} balance={balance} onChoose={onReply} />
       </div>
