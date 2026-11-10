@@ -50,12 +50,12 @@ export const MODULE_LABEL: Record<ModuleId, string> = {
  * below it, the interest badge after the bio. The badge shows only where an interest exists.
  */
 export const DEFAULT_MODULES: ModuleConfig[] = [
+  { id: "intent", visible: true, look: "text" },
   { id: "nameAge", visible: true, placement: "flow" },
   { id: "photo", visible: true },
-  { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
   { id: "bio", visible: true, scale: 1 },
-  { id: "intent", visible: true, look: "text" },
-  { id: "interestBadge", visible: true, look: "pill" },
+  { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
+  { id: "interestBadge", visible: true, look: "pill", scale: 1, align: "start" },
   { id: "details", visible: true },
   { id: "interests", visible: true, look: "text" },
   { id: "prompts", visible: true },

@@ -463,3 +463,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Changed:** `SEGMENTS` in `DiscoveryPlayground.tsx` now derives each arc from its value (`SLOT` 90°, `GAP` 8°); ring labels show names only (centred on each quarter); the Variation B legend shows names and colours only; the aria label has no values. The Landing, Onboarding, Sign-in and You redesigns reuse `SEGMENTS`, so their decorative rings scale too (still no labels or numbers).
 - **Not changed:** the live app; the separate percentage chart on the Discovery mockup.
 - **Tests:** `scripts/discovery-ring.test.mjs` (approved values, the scaling formula, no number rendered).
+
+## 2026-11-10 — Profile card module order: "Looking for" first (owner's new design)
+
+- **What:** the owner's new playground design (`docs/playground/designs/midnight-2026-11-10.json`, saved verbatim) now drives the live profile card. The only difference from `midnight-2026-10-31.json` is the module order: intent (Looking for) first, then name and age, photo, bio, location, interest badge, details, interests, prompts. Theme tokens, palette and icons are identical.
+- **Rule check (docs/15 A7):** the interest badge still comes after photo, name and bio. The intent line is not the badge.
+- **Playground-only fields in the JSON:** `tierColors`, `preset` and `layout.screens` are not used by the live app.
+- **Code:** `DEFAULT_MODULES` in `components/screens/modules.ts`; `live-design.test.mjs` and `live-design.ts` point at the new file. The 2026-10-31 file stays as history.
+- **Undo:** revert the PR.

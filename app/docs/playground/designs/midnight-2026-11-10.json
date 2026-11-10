@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "view": {
+    "screen": "inbox-redesign",
+    "device": "iphone15pro"
+  },
+  "theme": {
+    "tokens": {
+      "--color-bg": "#12141c",
+      "--color-surface": "#1c202c",
+      "--color-ink": "#eceef6",
+      "--color-muted": "#a6adc2",
+      "--color-accent": "#99a9f5",
+      "--color-accent-ink": "#0f1220",
+      "--color-line": "#313849",
+      "--font-sans": "\"Source Sans 3\", ui-sans-serif, system-ui, sans-serif",
+      "--font-display": "\"Fraunces\", ui-serif, Georgia, serif",
+      "--font-size-base": "1rem",
+      "--font-size-display": "2rem",
+      "--line-height": "1.5",
+      "--font-weight-base": "400",
+      "--font-weight-display": "500",
+      "--space-xs": "0.25rem",
+      "--space-sm": "0.5rem",
+      "--space-md": "1rem",
+      "--space-lg": "1.5rem",
+      "--module-gap": "1rem",
+      "--module-padding": "1.25rem",
+      "--page-padding": "0.75rem",
+      "--radius-sm": "0.75rem",
+      "--radius-md": "1rem",
+      "--radius-lg": "1.5rem",
+      "--radius-full": "9999px",
+      "--photo-height": "20rem",
+      "--badge-padding-x": "0.75rem",
+      "--badge-padding-y": "0.125rem",
+      "--motion-duration": "0.15",
+      "--motion-ease": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "--overlay-dim": "0.8"
+    },
+    "background": {
+      "image": null,
+      "size": "cover",
+      "position": "center",
+      "opacity": 1
+    },
+    "paletteId": "midnight",
+    "basePaletteId": "midnight"
+  },
+  "layout": {
+    "modules": [
+      {
+        "id": "intent",
+        "visible": true,
+        "look": "text"
+      },
+      {
+        "id": "nameAge",
+        "visible": true,
+        "placement": "flow"
+      },
+      {
+        "id": "photo",
+        "visible": true
+      },
+      {
+        "id": "bio",
+        "visible": true,
+        "scale": 1
+      },
+      {
+        "id": "location",
+        "visible": true,
+        "placement": "flow",
+        "align": "center",
+        "scale": 1.25
+      },
+      {
+        "id": "interestBadge",
+        "visible": true,
+        "look": "pill",
+        "scale": 1,
+        "align": "start"
+      },
+      {
+        "id": "details",
+        "visible": true
+      },
+      {
+        "id": "interests",
+        "visible": true,
+        "look": "text"
+      },
+      {
+        "id": "prompts",
+        "visible": true
+      }
+    ],
+    "screens": {}
+  },
+  "type": {
+    "copy": {},
+    "editing": false
+  },
+  "icons": {
+    "setId": "lucide",
+    "overrides": {
+      "bullet": "chevron",
+      "interest": "circle-dot",
+      "tab.discover": "search",
+      "tab.you": "user-round",
+      "tab.chat": "messages-square",
+      "intent": "tag",
+      "safety": "ban",
+      "like": "plus"
+    },
+    "size": 0.9,
+    "strokeWidth": 3
+  },
+  "ux": {
+    "acknowledged": []
+  },
+  "tierColors": {
+    "low": "#94a3b8",
+    "medium": "#f59e0b",
+    "high": "#e11d48"
+  },
+  "preset": "classic"
+}

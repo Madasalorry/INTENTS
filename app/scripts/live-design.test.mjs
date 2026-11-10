@@ -14,7 +14,7 @@ import { COLOR_TOKENS, DEFAULT_TOKENS, TOKEN_DEFS } from "../src/lib/playground/
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
-const design = JSON.parse(read("docs/playground/designs/midnight-2026-10-31.json"));
+const design = JSON.parse(read("docs/playground/designs/midnight-2026-11-10.json"));
 const original = JSON.parse(read("docs/playground/designs/original-warm-paper.json"));
 const css = read("src/styles.css");
 
