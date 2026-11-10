@@ -21,7 +21,7 @@ const SCREEN_LABEL: Record<ScreenId, string> = {
   chat: "Chat",
   you: "You",
   kit: "Kit",
-  discovery: "Discovery",
+  discovery: "Discover (redesign)",
   "you-redesign": "You (redesign)",
   "chat-redesign": "Chat (redesign)",
   "inbox-redesign": "Inbox (redesign)",
