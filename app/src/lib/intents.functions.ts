@@ -8,7 +8,7 @@ import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analy
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
 import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
-import { compatibility, inboxKey, newestFirst } from "@/lib/intents-score";
+import { compatibility, compatibilityParts, inboxKey, newestFirst, ringParts } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
 import { reciprocateInterest } from "@/lib/intents-reciprocate";
@@ -558,13 +558,8 @@ export const listDiscover = createServerFn({ method: "GET" })
       .filter((row) => intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal))
       // Both ways, like age (migration 0017; owner-approved, Discover only — not the Inbox).
       .filter((row) => genderCompatible(row.viewer_show_me, row.viewer_gender, row.other_show_me, row.other_gender))
-      .map((row) => ({
-        user_id: row.user_id,
-        display_name: row.display_name,
-        age: Number(row.age),
-        city: row.city,
-        distance_km: Math.round(Number(row.dist_km)),
-        sort: compatibility(
+      .map((row) => {
+        const parts = compatibilityParts(
           {
             age: 0,
             distanceKm: 0,
@@ -583,9 +578,20 @@ export const listDiscover = createServerFn({ method: "GET" })
             ageMax: 0,
             maxDistanceKm: 0,
           },
-        ),
-        updated_at: row.updated_at,
-      }))
+        );
+        return {
+          user_id: row.user_id,
+          display_name: row.display_name,
+          age: Number(row.age),
+          city: row.city,
+          distance_km: Math.round(Number(row.dist_km)),
+          photo: typeof row.photo === "string" ? row.photo : null,
+          // The live ring (docs/15 A8 revision 2026-11-10): shares in tenths, never displayed as numbers.
+          ring: ringParts(parts),
+          sort: Math.min(100, Math.max(0, Math.round(parts.distance + parts.age + parts.intent + parts.activity))),
+          updated_at: row.updated_at,
+        };
+      })
       .sort((a, b) => b.sort - a.sort || newestFirst(a.updated_at, b.updated_at))
       .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
     await noteDiscoverShown(sql, context.userId, items.map((item) => item.user_id));

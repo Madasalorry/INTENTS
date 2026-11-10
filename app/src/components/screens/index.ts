@@ -11,4 +11,5 @@ export * from "./chat";
 export * from "./shell";
 export * from "./notice";
 export * from "./you";
+export * from "./discover-ring";
 export * from "./allocations";

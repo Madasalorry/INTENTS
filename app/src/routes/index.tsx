@@ -48,6 +48,7 @@ import {
   OnboardingView,
   ProfileCardView,
   YouView,
+  DiscoverRing,
   type IconSlotId,
   type OnboardingForm,
   type Tab,
@@ -595,6 +596,7 @@ function Discover({
 
   return (
     <div className="space-y-3">
+      <DiscoverRing key={`ring-${person.user_id}`} name={person.display_name} photo={person.photo} parts={person.ring} />
       <OtherProfile
         key={person.user_id}
         userId={person.user_id}

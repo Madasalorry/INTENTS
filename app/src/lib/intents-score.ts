@@ -17,7 +17,8 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function compatibility(viewer: ScorePerson, other: ScorePerson, now = new Date()) {
+/** The four parts of the score, in points (docs/14): distance 0–40, age 0–30, intent 0–20, activity 0–10. */
+export function compatibilityParts(viewer: ScorePerson, other: ScorePerson, now = new Date()) {
   const maxDistance = viewer.maxDistanceKm;
   const distance =
     maxDistance <= 0 ? 0 : clamp(40 * (1 - other.distanceKm / maxDistance), 0, 40);
@@ -32,7 +33,28 @@ export function compatibility(viewer: ScorePerson, other: ScorePerson, now = new
   const days = (now.getTime() - activeAt) / 86_400_000;
   const activity = days <= 1 ? 10 : days <= 3 ? 6 : days <= 7 ? 3 : 0;
 
+  return { distance, age, intent, activity };
+}
+
+export function compatibility(viewer: ScorePerson, other: ScorePerson, now = new Date()) {
+  const { distance, age, intent, activity } = compatibilityParts(viewer, other, now);
   return clamp(Math.round(distance + age + intent + activity), 0, 100);
+}
+
+export type RingParts = { distance: number; age: number; intent: number; active: number };
+
+/**
+ * The live Discover ring (owner decision 2026-11-10, docs/15 A8 revision): each part as a share of its
+ * maximum, rounded to tenths so it stays indicative. Never shown as a number.
+ */
+export function ringParts(parts: ReturnType<typeof compatibilityParts>): RingParts {
+  const tenth = (v: number, max: number) => Math.round(clamp(v / max, 0, 1) * 10) / 10;
+  return {
+    distance: tenth(parts.distance, 40),
+    age: tenth(parts.age, 30),
+    intent: tenth(parts.intent, 20),
+    active: tenth(parts.activity, 10),
+  };
 }
 
 export function inboxKey(score: number, level: InterestLevel) {
