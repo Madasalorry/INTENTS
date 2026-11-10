@@ -6,8 +6,10 @@
  * same elements with a different placement and density. Nothing here is wired to the app: no data
  * fetching, no scoring, no product rules.
  *
- * It deliberately draws things the locked rules do not allow in the app: compatibility
- * percentages and a ring (docs/15 A8), a LOW / MEDIUM / HIGH scale instead of the three locked
+ * The ring (owner decision 2026-11-10): four segments, each filling its quarter of the ring in
+ * proportion to a hidden value, with NO numbers anywhere (ring labels, legend, screen-reader text).
+ * The owner ruled the scale indicative, not a displayed score. It deliberately draws things the
+ * locked rules do not allow in the app: a compatibility ring (docs/15 A8), a LOW / MEDIUM / HIGH scale instead of the three locked
  * badge words (A6), and a percentage chart (A6, A8). The owner asked for the mockup as drawn, as a
  * playground-only exploration. It cannot be adopted into the live app without a new product
  * decision and a change to docs/15 (see docs/demo/WORKLOG.md, 2026-11-09).
@@ -44,13 +46,26 @@ const SARAH = {
   photo: MOCK_PEOPLE[0].photos[0],
 };
 
-/** The mockup's four ring segments, as degrees clockwise from the top. */
-export const SEGMENTS = [
-  { id: "compat", label: "Compatibility", value: 92, from: -50, to: 54, colour: "#7cc7ff" },
-  { id: "lifestyle", label: "Lifestyle", value: 91, from: 60, to: 124, colour: "#8f8cff" },
-  { id: "interests", label: "Interests", value: 94, from: 130, to: 230, colour: "#a96bff" },
-  { id: "values", label: "Values", value: 90, from: 236, to: 304, colour: "#6f7dff" },
-] as const;
+/** Each segment owns a quarter of the ring (top, right, bottom, left), with a small gap between. */
+const SLOT = 90;
+const GAP = 8;
+const START = -45;
+
+/**
+ * The four segments, as degrees clockwise from the top. Each fills `value` per cent of its quarter
+ * (owner decision 2026-11-10), so the size is indicative; the value itself is never displayed.
+ */
+export const SEGMENTS = (
+  [
+    { id: "compat", label: "Compatibility", value: 92, colour: "#7cc7ff" },
+    { id: "lifestyle", label: "Lifestyle", value: 60, colour: "#8f8cff" },
+    { id: "interests", label: "Interests", value: 35, colour: "#a96bff" },
+    { id: "values", label: "Values", value: 78, colour: "#6f7dff" },
+  ] as const
+).map((s, i) => {
+  const from = START + i * SLOT + GAP / 2;
+  return { ...s, from, to: from + ((SLOT - GAP) * s.value) / 100 };
+});
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SERIES_A = [8, 62, 54, 54, 80, 62, 88];
@@ -64,14 +79,13 @@ function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
   const id = useId().replace(/:/g, "");
   const stroke = thin ? 6 : 17;
   const R = 88;
-  const text = (s: (typeof SEGMENTS)[number]) =>
-    s.id === "compat" ? `COMPATIBILITY: ${s.value}%` : `${s.label}: ${s.value}%`;
-  // Where each label runs: along the top, up the lower right, under the bottom, up the lower left.
+  // Names only, never the value. Each label is centred on its quarter: top, right, bottom, left.
+  const text = (s: (typeof SEGMENTS)[number]) => (s.id === "compat" ? "COMPATIBILITY" : s.label);
   const paths: Record<string, string> = {
-    compat: arc(106, -50, 50, 1),
-    lifestyle: arc(115, 160, 96, 0),
-    interests: arc(116, 232, 128, 0),
-    values: arc(115, 268, 208, 0),
+    compat: arc(106, -45, 45, 1),
+    lifestyle: arc(116, 135, 45, 0),
+    interests: arc(117, 225, 135, 0),
+    values: arc(116, 315, 225, 0),
   };
   return (
     <div
@@ -82,7 +96,7 @@ function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
         viewBox="0 0 260 260"
         className="absolute inset-0 h-full w-full"
         role="img"
-        aria-label="Ring with four segments: Compatibility, Lifestyle, Interests and Values"
+        aria-label="Ring with four segments, sized to show how well each fits: Compatibility, Lifestyle, Interests and Values"
       >
         {!thin && (
           <>
@@ -130,16 +144,7 @@ function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
               <path id={`${id}-${s.id}`} d={paths[s.id]} fill="none" />
               <text fontSize="13" letterSpacing=".4" fill="var(--color-muted, #a6adc2)">
                 <textPath href={`#${id}-${s.id}`} startOffset="50%" textAnchor="middle">
-                  {s.id === "compat" ? (
-                    <>
-                      COMPATIBILITY:{" "}
-                      <tspan fill="#9bd4ff" fontWeight="600">
-                        {s.value}%
-                      </tspan>
-                    </>
-                  ) : (
-                    text(s)
-                  )}
+                  {text(s)}
                 </textPath>
               </text>
             </g>
@@ -159,14 +164,14 @@ function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
   );
 }
 
-/** The ring's four values as a legend (Variation B). */
+/** The ring's four segments as a legend (Variation B): names and colours only, no values. */
 function RingLegend() {
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-1 type-xs text-muted">
       {SEGMENTS.map((s) => (
         <li key={s.id} className="flex items-center gap-1.5">
           <span aria-hidden className="size-2 rounded-full" style={{ background: s.colour }} />
-          {s.label}: <span className="text-ink">{s.value}%</span>
+          {s.label}
         </li>
       ))}
     </ul>
