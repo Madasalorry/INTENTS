@@ -48,6 +48,9 @@ const SCREENS = [
   ["InboxPlayground", "inbox"],
   ["ChatPlayground", "chat"],
   ["YouPlayground", "you"],
+  ["SignInPlayground", "signin"],
+  ["NoticePlayground", "notice"],
+  ["ExpressPlayground", "express"],
 ];
 
 for (const [file, screen] of SCREENS) {
@@ -57,7 +60,7 @@ for (const [file, screen] of SCREENS) {
     assert.match(src, /SectionStack/);
     assert.match(src, /DesignControls/);
     // Variation A and B each have their own saved order (the key uses the screen and the variation).
-    if (screen === "inbox" || screen === "chat" || screen === "you") {
+    if (screen === "inbox" || screen === "chat" || screen === "you" || screen === "express") {
       assert.match(src, new RegExp(`sectionKey\\("${screen}", variation\\)`), "keyed by the current variation");
     } else {
       assert.match(src, new RegExp(`sectionKey\\("${screen}", "A"\\)`), "variation A key");

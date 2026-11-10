@@ -43,12 +43,15 @@ test("only the playground imports it; the live app and screens do not", () => {
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith("DiscoveryPlayground.tsx"))
     .filter((f) => /DiscoveryPlayground/.test(readFileSync(f, "utf8")))
     .map((f) => relative(SRC, f));
-  // The You, Chat, Inbox, Landing and Onboarding playgrounds reuse its pieces; all six screens are mounted from the preview.
+  // The other redesigns reuse its pieces; every redesign screen is mounted from the preview.
   assert.deepEqual(importers, [
     "components/playground/ChatPlayground.tsx",
+    "components/playground/ExpressPlayground.tsx",
     "components/playground/InboxPlayground.tsx",
     "components/playground/LandingPlayground.tsx",
+    "components/playground/NoticePlayground.tsx",
     "components/playground/OnboardingPlayground.tsx",
+    "components/playground/SignInPlayground.tsx",
     "components/playground/YouPlayground.tsx",
     "components/playground/preview/screens.tsx",
   ]);
