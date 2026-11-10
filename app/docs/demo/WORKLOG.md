@@ -479,3 +479,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Screen:** `components/screens/discover-ring.tsx` above the profile on Discover: photo in the ring, labels via `ringDistance` / `ringAge` / `ringIntent` / `ringActive`, aria `ringAria`; accent token colours; draws in with `motion` over `--motion-duration`, none under reduced motion.
 - **Express interest sheet:** unchanged. It already has the redesign's contents and order (tokens left, badge words with costs, Send after a pick, Not now); the redesign's gradient colours are not design tokens, so they were not copied.
 - **Tests:** `scripts/discover-ring-live.test.mjs`.
+
+## 2026-11-10 — Live Inbox: redesigned card (second redesign screen)
+
+- **What:** the Inbox card now leads with the sender's photo in a plain decorative ring (one accent border, no segments, no data), then name and age, city and the badge; "Open profile" sits under it. All actions are unchanged and stay visible (Express interest back, Not for me, Block, Report).
+- **Server:** `inboxRows` selects `p.photos->>0 as photo`; `listInbox` adds `sender.photo` only. The response still carries no level, cost, score or ring (e2e `04-recipient` and `06-autopilot` guards unchanged).
+- **Not adopted from the playground:** the per-level badge tints (they would need the level in the response, which the guards forbid) and the collapsed chevron (it would hide the reply and safety actions behind an extra tap). `motion` is not used here (docs/16: Discover ring only).
+- **Tests:** `scripts/inbox-redesign-live.test.mjs`.

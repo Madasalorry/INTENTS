@@ -830,6 +830,7 @@ export const listInbox = createServerFn({ method: "GET" })
           display_name: row.display_name,
           age: Number(row.age),
           city: row.city,
+          photo: typeof row.photo === "string" ? row.photo : null,
         },
         badge: badgeWord(row.level, viewerMode),
         created_at: row.created_at,

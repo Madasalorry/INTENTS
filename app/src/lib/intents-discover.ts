@@ -101,6 +101,8 @@ export type InboxRow = {
   display_name: string;
   age: number;
   city: string;
+  /** First photo, for the Inbox card avatar. */
+  photo: string | null;
   sender_id: string;
   dist_km: number;
   intent: string;
@@ -117,7 +119,7 @@ export type InboxRow = {
 export function inboxRows(sql: Sql, userId: string) {
   return sql.query<InboxRow>(
     `select i.id as interest_id, i.level, i.created_at,
-            p.display_name, p.age, p.city, i.sender_id, ${DIST_ME_TO_P} as dist_km, p.intent, p.updated_at,
+            p.display_name, p.age, p.city, p.photos->>0 as photo, i.sender_id, ${DIST_ME_TO_P} as dist_km, p.intent, p.updated_at,
             coalesce(p.last_active_at, p.updated_at) as active_at,
             me.age_min, me.age_max, me.max_distance_km, me.intent as viewer_intent,
             me.intent_dealbreaker as viewer_deal, p.intent_dealbreaker as other_deal
