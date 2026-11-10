@@ -978,6 +978,7 @@ export const listMatches = createServerFn({ method: "GET" })
       select m.id,
         case when m.user_a_id = ${context.userId} then m.user_b_id else m.user_a_id end as other_id,
         case when m.user_a_id = ${context.userId} then pb.display_name else pa.display_name end as display_name,
+        case when m.user_a_id = ${context.userId} then pb.photos->>0 else pa.photos->>0 end as photo,
         case when m.user_a_id = ${context.userId} then m.level_a else m.level_b end as my_level
       from matches m
       join profiles pa on pa.user_id = m.user_a_id

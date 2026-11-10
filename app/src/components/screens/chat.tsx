@@ -10,9 +10,14 @@ export type ChatMatchView = {
   id: string;
   other_id: string;
   display_name: string;
+  /** The other person's first photo (redesign 2026-11-10). */
+  photo?: string | null;
   /** Your own level only. The other person's level is never sent (docs/13, owner decision 2026-11-09). */
   my_tier: "low" | "medium" | "high";
 };
+/** Safety actions as quiet pills (redesign); same three actions, each still asks first where it did. */
+const CHIP =
+  "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-full,9999px)] border border-line px-3 type-sm text-muted";
 const TIER_KEY = { low: "tierLow", medium: "tierMedium", high: "tierHigh" } as const;
 export type ChatMessageView = { id: string; sender_id: string; body: string; flagged?: boolean };
 
@@ -48,26 +53,40 @@ export function ChatCard({
   const [confirmUnmatch, setConfirmUnmatch] = useState(false);
   return (
     <section className={S.cardPad}>
-      <h2 className="font-display type-2xl">
-        <T k="matchTitle" />
-      </h2>
-      <p className="type-sm text-muted">
-        <T k="matchSub" />
-      </p>
-      <p className="mt-3 type-sm">{current?.display_name}</p>
-      <p className="type-sm">
-        <T k="youBadgeLine" vars={{ badge: current ? t(TIER_KEY[current.my_tier]) : "" }} />
-      </p>
-      <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1 type-sm text-muted" onClick={() => setConfirmBlock(true)}>
-        <IconSlot slot="safety" />
-        <T k="block" />
-      </button>
-      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={() => setConfirmUnmatch(true)}>
-        <T k="unmatch" />
-      </button>
-      <button type="button" className="mt-2 ml-4 inline-flex min-h-11 items-center type-sm text-muted" onClick={onReport}>
-        <T k="report" />
-      </button>
+      {/* Redesign (owner 2026-11-10): header with the other person's photo, your own tier as a pill. */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display type-2xl">
+            <T k="matchTitle" />
+          </h2>
+          <p className="type-sm text-muted">
+            <T k="matchSub" />
+          </p>
+          <p className="mt-3 type-sm">{current?.display_name}</p>
+          <p className={`mt-1 bg-bg ${S.pillBase} type-sm`}>
+            <T k="youBadgeLine" vars={{ badge: current ? t(TIER_KEY[current.my_tier]) : "" }} />
+          </p>
+        </div>
+        {current?.photo && (
+          <img
+            src={current.photo}
+            alt=""
+            className="size-16 shrink-0 rounded-full border-2 border-accent object-cover"
+          />
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={CHIP} onClick={() => setConfirmBlock(true)}>
+          <IconSlot slot="safety" />
+          <T k="block" />
+        </button>
+        <button type="button" className={CHIP} onClick={() => setConfirmUnmatch(true)}>
+          <T k="unmatch" />
+        </button>
+        <button type="button" className={CHIP} onClick={onReport}>
+          <T k="report" />
+        </button>
+      </div>
       {reporting && current && <ReportForm name={current.display_name} onSubmit={onReportSubmit} />}
       <ConfirmDialog
         open={confirmBlock}
@@ -88,21 +107,29 @@ export function ChatCard({
         onConfirm={onUnmatch}
       />
       <div className="mt-4 space-y-2">
-        {messages.map((message) => (
-          <div key={message.id} className="rounded-[var(--radius-md,1rem)] bg-bg px-3 py-2">
-            <p>{message.body}</p>
-            {message.sender_id !== "me" && current && message.sender_id === current.other_id && (
-              <button
-                type="button"
-                className="mt-1 inline-flex min-h-11 items-center type-xs text-muted"
-                disabled={message.flagged}
-                onClick={() => onFlag(message.id)}
-              >
-                {message.flagged ? <T k="flagged" /> : <T k="flag" />}
-              </button>
-            )}
-          </div>
-        ))}
+        {messages.map((message) => {
+          const theirs = Boolean(current && message.sender_id === current.other_id);
+          return (
+            <div
+              key={message.id}
+              className={`max-w-[85%] rounded-[var(--radius-md,1rem)] px-3 py-2 ${
+                theirs ? "mr-auto bg-bg" : "ml-auto bg-accent text-accent-ink"
+              }`}
+            >
+              <p>{message.body}</p>
+              {message.sender_id !== "me" && current && message.sender_id === current.other_id && (
+                <button
+                  type="button"
+                  className="mt-1 inline-flex min-h-11 items-center type-xs text-muted"
+                  disabled={message.flagged}
+                  onClick={() => onFlag(message.id)}
+                >
+                  {message.flagged ? <T k="flagged" /> : <T k="flag" />}
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
       <form
         className="mt-4 flex gap-2"
@@ -115,11 +142,11 @@ export function ChatCard({
           value={draft}
           onChange={(event) => onDraft(event.target.value)}
           placeholder={t("messagePlaceholder")}
-          className="min-h-11 flex-1 rounded-[var(--radius-md,1rem)] border border-line px-3"
+          className="min-h-11 flex-1 rounded-[var(--radius-full,9999px)] border border-line bg-bg px-4"
         />
         <button
           type="submit"
-          className="min-h-11 rounded-[var(--radius-full,9999px)] bg-ink px-4 text-bg"
+          className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-full,9999px)] bg-accent px-4 font-semibold text-accent-ink"
         >
           <IconSlot slot="send" />
           <T k="sayHello" />
