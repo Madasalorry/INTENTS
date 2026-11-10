@@ -449,3 +449,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Data:** no migration. `interests` rows are already removed on account deletion (`intents-retention.ts`).
 - **Privacy:** the final notice should say your recent allocations are shown back to you (reminder in CLAUDE.md REVIEW-PUBLIC-01). No wording drafted here.
 - **Undo:** revert the PR.
+
+## 2026-11-10 — Playground: Sign-in, Privacy notice and Express interest redesigns (Design Playground only)
+
+- **What:** three more screens in the Discovery style, from the "missing from the new design" list (items 1, 2 and 4): **Sign-in (redesign)** (`SignInPlayground.tsx`: Sign in, Create account, Forgot password and New password, picked in the settings, with each page's message on a Switch), **Privacy notice (redesign)** (`NoticePlayground.tsx`: only the look; the text is the live placeholder, saving and error states on Switches), and **Express interest (redesign)** (`ExpressPlayground.tsx`: the sender's sheet with tokens left, the three levels and costs, Send interest after a pick, Not now; plus Discover's empty state on a Switch). Each has Variation A and B and draggable sections.
+- **Rules kept:** wording only through the live copy keys (no new wording; no privacy or terms text written, RETENTION-01 / FINAL-LEGAL-01); the sheet has no default pick, Send waits for a pick, costs only in the sender's sheet (docs/12, docs/15 A10); no compatibility numbers (the sign-in ring is decorative); nothing signs in, sends, spends or fetches.
+- **Live app unchanged.** These are playground-only until the owner picks a variation and asks for the live build.
+- **Tests:** `scripts/redesign-entry-screens.test.mjs`; `discovery-playground` and `playground-sections` lists updated.

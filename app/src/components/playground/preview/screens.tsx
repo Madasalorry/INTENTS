@@ -36,6 +36,9 @@ import { ChatPlayground } from "../ChatPlayground";
 import { InboxPlayground } from "../InboxPlayground";
 import { LandingPlayground } from "../LandingPlayground";
 import { OnboardingPlayground } from "../OnboardingPlayground";
+import { SignInPlayground } from "../SignInPlayground";
+import { NoticePlayground } from "../NoticePlayground";
+import { ExpressPlayground } from "../ExpressPlayground";
 import { YouPlayground } from "../YouPlayground";
 import type { PlaygroundState, ScreenId } from "@/lib/playground/types";
 
@@ -118,6 +121,9 @@ export function PreviewScreen({
   if (screen === "inbox-redesign") return <InboxPlayground />;
   if (screen === "landing-redesign") return <LandingPlayground />;
   if (screen === "onboarding-redesign") return <OnboardingPlayground />;
+  if (screen === "signin-redesign") return <SignInPlayground />;
+  if (screen === "notice-redesign") return <NoticePlayground />;
+  if (screen === "express-redesign") return <ExpressPlayground />;
 
   return (
     <AppShell
