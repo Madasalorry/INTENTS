@@ -37,7 +37,10 @@ test("profile discovery and viewing: the list, its order, view events and the fi
     const listCall = v.callsTo("listDiscover").at(-1)!;
     expect(listCall.result.items.map((i: any) => i.display_name)).toEqual(names);
     for (const item of listCall.result.items) {
-      expect(Object.keys(item).sort(), "a Discover item carries no score").toEqual(["age", "city", "display_name", "distance_km", "user_id"]);
+      // No score is sent. Since 2026-11-10 (docs/15 A8 revision) the ring's four shares (tenths) and the first photo are.
+      expect(Object.keys(item).sort(), "a Discover item carries no score").toEqual(["age", "city", "display_name", "distance_km", "photo", "ring", "user_id"]);
+      expect(Object.keys(item.ring).sort()).toEqual(["active", "age", "distance", "intent"]);
+      for (const v of Object.values(item.ring) as number[]) expect(v >= 0 && v <= 1 && Math.round(v * 10) === v * 10, "ring shares are tenths in 0..1").toBe(true);
     }
     expect(await v.page.locator("body").innerText(), "no compatibility score or percentage on screen").not.toMatch(/compatib|%|score/i);
 

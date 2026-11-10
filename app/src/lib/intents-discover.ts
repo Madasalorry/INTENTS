@@ -19,6 +19,8 @@ export type DiscoverRow = {
   display_name: string;
   age: number;
   city: string;
+  /** First photo, for the live Discover ring. */
+  photo: string | null;
   dist_km: number;
   intent: string;
   updated_at: string;
@@ -37,7 +39,7 @@ export type DiscoverRow = {
 
 export function discoverRows(sql: Sql, userId: string) {
   return sql.query<DiscoverRow>(
-    `select p.user_id, p.display_name, p.age, p.city, ${DIST_ME_TO_P} as dist_km, p.intent, p.updated_at,
+    `select p.user_id, p.display_name, p.age, p.city, p.photos->>0 as photo, ${DIST_ME_TO_P} as dist_km, p.intent, p.updated_at,
             coalesce(p.last_active_at, p.updated_at) as active_at,
             me.age_min, me.age_max, me.max_distance_km, me.intent as viewer_intent,
             me.intent_dealbreaker as viewer_deal, p.intent_dealbreaker as other_deal,

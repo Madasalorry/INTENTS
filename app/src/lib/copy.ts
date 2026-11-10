@@ -503,6 +503,13 @@ export const COPY = {
     // Discover
     discoverNeedsPhoto: "Add a photo on You before you browse. One is enough.",
     discoverEmpty: "No one new right now.",
+    // The live Discover ring (owner decision 2026-11-10, docs/15 A8 revision): the four parts of the
+    // score, each segment sized by its share, never a number.
+    ringDistance: "Distance",
+    ringAge: "Age",
+    ringIntent: "Intent",
+    ringActive: "Active",
+    ringAria: "How {name} fits on distance, age, intent and activity, shown as a ring without numbers",
     discoverBrowse: "Browse profiles",
     discoverPrevious: "Previous",
     discoverNext: "Next",

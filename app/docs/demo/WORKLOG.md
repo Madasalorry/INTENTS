@@ -471,3 +471,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Playground-only fields in the JSON:** `tierColors`, `preset` and `layout.screens` are not used by the live app.
 - **Code:** `DEFAULT_MODULES` in `components/screens/modules.ts`; `live-design.test.mjs` and `live-design.ts` point at the new file. The 2026-10-31 file stays as history.
 - **Undo:** revert the PR.
+
+## 2026-11-10 — Live Discover: the scaled ring (first screen of the redesign adoption)
+
+- **Owner decisions 2026-11-10:** adopt the redesigns into the live app one screen per PR, starting with Discover; the "indicative, no numbers" ring ruling applies to the live app (docs/15 A8 revision); the live ring's four segments are the real score parts (Distance, Age, Intent, Active, docs/14); the LOW/MEDIUM/HIGH control and the % chart are not adopted (the sender keeps the badge words and costs in the Express interest sheet); `motion` approved for live Discover only (docs/16).
+- **Server:** `compatibilityParts` returns the four parts; `compatibility` is their rounded sum (unchanged). `listDiscover` adds `ring` (each part's share of its maximum, in tenths, `ringParts`) and `photo` (first photo; `discoverRows` selects `p.photos->>0`). The score itself is still not sent; order unchanged.
+- **Screen:** `components/screens/discover-ring.tsx` above the profile on Discover: photo in the ring, labels via `ringDistance` / `ringAge` / `ringIntent` / `ringActive`, aria `ringAria`; accent token colours; draws in with `motion` over `--motion-duration`, none under reduced motion.
+- **Express interest sheet:** unchanged. It already has the redesign's contents and order (tokens left, badge words with costs, Send after a pick, Not now); the redesign's gradient colours are not design tokens, so they were not copied.
+- **Tests:** `scripts/discover-ring-live.test.mjs`.

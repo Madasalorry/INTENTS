@@ -37,3 +37,4 @@ Principle: **intent is a signal, never an entitlement.** Spending tokens must ne
 - **Breaks a locked rule:** names the rule (for example showing a sender's average allocation breaks A1 and A3). It isn't built.
 
 Revised 2026-11-09 by owner: A6 (Low / Medium / High on the Chat match card only) and A10 (a private 7-day graph of your own allocations on You). Verdicts for both: **Passes** under this revision.
+Revised 2026-11-10 by owner: A8 exception for the **Discover ring** only. A ring of four segments, one per part of the score (Distance, Age, Intent, Active; docs/14), each filling its quarter by its share in tenths, is allowed on Discover. It is indicative: no number, percentage or total is ever shown (ring, labels, legend or screen-reader text), and the score, weights and order are unchanged. Everywhere else A8 stands. Verdict: **Passes** under this revision.
