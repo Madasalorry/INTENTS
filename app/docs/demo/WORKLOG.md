@@ -456,3 +456,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Rules kept:** wording only through the live copy keys (no new wording; no privacy or terms text written, RETENTION-01 / FINAL-LEGAL-01); the sheet has no default pick, Send waits for a pick, costs only in the sender's sheet (docs/12, docs/15 A10); no compatibility numbers (the sign-in ring is decorative); nothing signs in, sends, spends or fetches.
 - **Live app unchanged.** These are playground-only until the owner picks a variation and asks for the live build.
 - **Tests:** `scripts/redesign-entry-screens.test.mjs`; `discovery-playground` and `playground-sections` lists updated.
+
+## 2026-11-10 — Playground: Discovery ring scaled, no numbers (Design Playground only)
+
+- **Owner decision 2026-11-10:** keep the four-segment ring but remove every number. Each segment (Compatibility, Lifestyle, Interests, Values) owns a quarter of the ring and fills it in proportion to a hidden value; the owner ruled the scale indicative, not a displayed score. Approved values: 92 / 60 / 35 / 78 (from the "Variation A, varied example" mockup).
+- **Changed:** `SEGMENTS` in `DiscoveryPlayground.tsx` now derives each arc from its value (`SLOT` 90°, `GAP` 8°); ring labels show names only (centred on each quarter); the Variation B legend shows names and colours only; the aria label has no values. The Landing, Onboarding, Sign-in and You redesigns reuse `SEGMENTS`, so their decorative rings scale too (still no labels or numbers).
+- **Not changed:** the live app; the separate percentage chart on the Discovery mockup.
+- **Tests:** `scripts/discovery-ring.test.mjs` (approved values, the scaling formula, no number rendered).
