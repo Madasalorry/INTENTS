@@ -486,3 +486,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Server:** `inboxRows` selects `p.photos->>0 as photo`; `listInbox` adds `sender.photo` only. The response still carries no level, cost, score or ring (e2e `04-recipient` and `06-autopilot` guards unchanged).
 - **Not adopted from the playground:** the per-level badge tints (they would need the level in the response, which the guards forbid) and the collapsed chevron (it would hide the reply and safety actions behind an extra tap). `motion` is not used here (docs/16: Discover ring only).
 - **Tests:** `scripts/inbox-redesign-live.test.mjs`.
+
+## 2026-11-10 — Live Chat: redesigned match card (third redesign screen)
+
+- **What:** the match header now shows the other person's photo (accent ring) beside "It's a match", their name, and your own level as a pill ("You · Low/Medium/High", same copy key). Block, Unmatch and Report are quiet pills; Block and Unmatch still confirm first. Messages are bubbles: yours on the right in the accent colour, theirs on the left; Flag stays on theirs only. The message bar is a rounded field with an accent "Say hello" button.
+- **Server:** `listMatches` selects the other person's first photo; `matchItem` adds `photo`. Still never the other person's level (`match-view` tests updated for the new key).
+- **Not adopted:** the playground's glowing gradient bubbles (not design tokens) and `motion` (docs/16: Discover ring only).
+- **Tests:** `scripts/chat-redesign-live.test.mjs`.

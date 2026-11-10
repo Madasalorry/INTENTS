@@ -19,10 +19,12 @@ test("the match item carries your own tier and nothing about the other person's 
   for (const [level, tier] of [["standard", "low"], ["high", "medium"], ["strong", "high"]]) {
     // Even if a row somehow carried the other person's level, it does not come through.
     const item = matchItem({ id: "m1", other_id: "u2", display_name: "Sam", my_level: level, their_level: "strong", their_badge: "Strong interest" });
-    assert.deepEqual(item, { id: "m1", other_id: "u2", display_name: "Sam", my_tier: tier });
+    assert.deepEqual(item, { id: "m1", other_id: "u2", display_name: "Sam", photo: null, my_tier: tier });
     assert.ok(Object.keys(item).every((k) => !k.startsWith("their") && !k.includes("badge")), "no other-person field");
   }
-  assert.deepEqual(Object.keys(matchItem({ id: "a", other_id: "b", display_name: "c", my_level: "high" })).sort(), ["display_name", "id", "my_tier", "other_id"]);
+  assert.deepEqual(Object.keys(matchItem({ id: "a", other_id: "b", display_name: "c", my_level: "high" })).sort(), ["display_name", "id", "my_tier", "other_id", "photo"]);
+  // The other person's photo (Chat redesign, 2026-11-10) comes through; their level never does.
+  assert.equal(matchItem({ id: "a", other_id: "b", display_name: "c", photo: "/photos/x.jpg", my_level: "high" }).photo, "/photos/x.jpg");
 });
 
 test("the server does not even select the other person's level, and returns the tier view", () => {

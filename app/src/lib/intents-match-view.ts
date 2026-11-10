@@ -22,6 +22,8 @@ export type MatchRow = {
   id: string;
   other_id: string;
   display_name: string;
+  /** The other person's first photo, for the match header (redesign, 2026-11-10). */
+  photo?: string | null;
   my_level: InterestLevel;
 };
 
@@ -29,6 +31,7 @@ export type MatchItem = {
   id: string;
   other_id: string;
   display_name: string;
+  photo: string | null;
   my_tier: Tier;
 };
 
@@ -37,6 +40,7 @@ export function matchItem(row: MatchRow): MatchItem {
     id: row.id,
     other_id: row.other_id,
     display_name: row.display_name,
+    photo: typeof row.photo === "string" ? row.photo : null,
     my_tier: LEVEL_TIER[row.my_level],
   };
 }
