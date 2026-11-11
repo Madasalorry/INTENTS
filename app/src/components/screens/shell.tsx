@@ -17,7 +17,7 @@ export const START_CLASS =
  * The Landing ring (redesign, owner 2026-11-10): purely decorative. Four equal accent segments, no
  * labels, no data and no motion (docs/16 allows `motion` on the Discover ring only).
  */
-function LandingRing() {
+function LandingRing({ className = "mx-auto size-40" }: { className?: string }) {
   const arc = (from: number, to: number) => {
     const p = (d: number) => {
       const r = (d * Math.PI) / 180;
@@ -26,7 +26,7 @@ function LandingRing() {
     return `M ${p(from)} A 88 88 0 0 1 ${p(to)}`;
   };
   return (
-    <svg viewBox="0 0 260 260" aria-hidden className="mx-auto size-40">
+    <svg viewBox="0 0 260 260" aria-hidden className={className}>
       <circle cx="130" cy="130" r="88" fill="none" stroke="var(--color-line)" strokeWidth="14" opacity=".45" />
       {[0, 1, 2, 3].map((i) => (
         <path
@@ -109,14 +109,16 @@ export function OnboardingView({
   const t = useT();
   return (
     <main className="mx-auto max-w-md px-6 py-10">
-      <h1 className="font-display type-4xl">
+      {/* Redesign (owner 2026-11-10): the same decorative ring as Landing, small, then the form in a card. */}
+      <LandingRing className="size-14" />
+      <h1 className="mt-4 font-display type-4xl">
         <T k="onboardingTitle" />
       </h1>
       <p className="mt-4 text-muted">
         <T k="onboardingBody" />
       </p>
       <form
-        className="mt-8 space-y-3"
+        className={`mt-6 space-y-3 ${S.cardPad}`}
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
@@ -142,7 +144,7 @@ export function OnboardingView({
           options={INTENTS.map((value) => ({ value, label: INTENT_LABELS[value] }))}
         />
         {error && <p className="type-sm text-accent">{error}</p>}
-        <button type="submit" className={S.primary}>
+        <button type="submit" className={START_CLASS.replace("mt-10", "mt-4")}>
           <T k="onboardingSubmit" />
         </button>
       </form>
