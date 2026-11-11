@@ -95,6 +95,16 @@ export function YouView(props: YouViewProps) {
 
   return (
     <section>
+      {/* You redesign, Variation B (owner 2026-11-10): your own photo in a plain ring (no data) above the tabs. */}
+      <div className="mb-4 flex justify-center">
+        <span aria-hidden className="grid size-28 place-items-center rounded-full border-4 border-accent bg-bg p-1">
+          {photos[0] ? (
+            <img src={photos[0]} alt="" className="size-full rounded-full object-cover" />
+          ) : (
+            <span className="size-full rounded-full bg-surface" />
+          )}
+        </span>
+      </div>
       <Tabs
         value={screen}
         onValueChange={props.onScreen}
