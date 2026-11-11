@@ -499,3 +499,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **What:** the signed-out Landing is centred, with a purely decorative ring on top (four equal accent segments, no labels, no data, hidden from screen readers), then the INTENTS eyebrow, title, line and a full-width Start pill. Wording unchanged (same copy keys).
 - **Not adopted:** the playground's sample photo inside the ring (no one is signed in yet, so there is no photo to show) and `motion` (docs/16: Discover ring only).
 - **Tests:** `scripts/landing-redesign-live.test.mjs`.
+
+## 2026-11-11 — Live Chat gradients removed; Sign-in, You and Onboarding redesigns (PRs 112–115)
+
+- **Playground Chat gradients removed (#112).** Flat design tokens instead: your bubbles `bg-accent` / `text-accent-ink`, theirs `bg-surface` / `text-ink`; the send button flat `bg-accent`. Live Chat already used flat tokens. Playground only.
+- **Live Sign-in, Variation B (#113).** `/login`, `/forgot-password` and `/reset-password` put the controls in one compact surface card, inputs on `bg-bg`. Wording, behaviour and the allowlist checks unchanged. Owner approved a draft preview first.
+- **Live You, Variation B (#114).** Your own photo in a plain accent ring (no data, `aria-hidden`, no motion) above the Edit/Preview tabs. Everything else on You unchanged, including the 7-day allocations graph.
+- **Live Onboarding, Variation B (#115).** A small decorative `LandingRing` (now takes an optional `className`) above the form; the form in a surface card; a full-width accent Start pill. Same fields, validation and saved data.
+- **Not adopted anywhere (same reasons as the earlier screens):** playground gradients (not design tokens), the LOW/MEDIUM/HIGH control and the % chart (locked badge words and costs, docs/15 A6/A8), and `motion` outside the Discover ring (docs/16).
+- **Checks:** the three live PRs (113–115) were verified together on one combined tree — typecheck, lint, `npm test` (599 + 65, 0 failures, 9 retired skipped) and the full e2e suite (67 passed, 1 non-critical skip). With these, every live screen in the redesign table (Landing, Onboarding, Sign-in, Discover, Inbox, Chat, You) is updated.
