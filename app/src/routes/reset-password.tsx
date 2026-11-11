@@ -11,7 +11,7 @@ export const Route = createFileRoute("/reset-password")({
   }),
 });
 
-const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-surface px-4 py-3";
+const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-3";
 
 function ResetPassword() {
   const { token, error: linkError } = Route.useSearch();
@@ -39,7 +39,7 @@ function ResetPassword() {
       ) : done ? (
         <p role="status" className="mt-4 text-sm">{t("resetDone")}</p>
       ) : (
-        <form onSubmit={submit} className="mt-8 space-y-3">
+        <form onSubmit={submit} className="mt-6 space-y-3 rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface p-4">
           <label className="block text-sm">
             {t("resetNewPassword")}
             <input className={inputClass} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
