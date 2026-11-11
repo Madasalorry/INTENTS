@@ -5,7 +5,7 @@ import { t } from "@/lib/copy";
 
 export const Route = createFileRoute("/forgot-password")({ component: ForgotPassword });
 
-const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-surface px-4 py-3";
+const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-3";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -25,7 +25,7 @@ function ForgotPassword() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
       <h1 className="font-display text-3xl leading-tight">{t("forgotTitle")}</h1>
       <p className="mt-4 text-muted">{t("forgotBody")}</p>
-      <form onSubmit={submit} className="mt-8 space-y-3">
+      <form onSubmit={submit} className="mt-6 space-y-3 rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface p-4">
         <label className="block text-sm">
           {t("loginEmail")}
           <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/login")({
   loader: () => (authEnabled ? getSignInOptions() : { grok: false }),
 });
 
-const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-surface px-4 py-3";
+const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-3";
 
 function Login() {
   const { grok } = Route.useLoaderData();
@@ -20,7 +20,8 @@ function Login() {
       <p className="mt-4 text-muted">
         {t("loginBody")}
       </p>
-      <div className="mt-8 space-y-3">
+      {/* Sign-in redesign, Variation B (owner 2026-11-10): the controls in one compact card. */}
+      <div className="mt-6 space-y-3 rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface p-4">
         {authEnabled ? (
           <>
             <EmailForm />
