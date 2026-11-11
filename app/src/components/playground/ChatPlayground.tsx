@@ -16,7 +16,7 @@
  * level and shows only your own, as Low, Medium or High, instead of a badge word. The badge words stay
  * locked everywhere else. The live app does not do this yet; this screen shows the settled rule. Rules
  * kept: no costs or numbers, Block / Unmatch / Report are quiet and ask before ending anything
- * (docs/15 A11). The glow and gradients are decoration; they never mark a message as "read" or "seen".
+ * (docs/15 A11). The glow is decoration (no gradients: owner 2026-11-11); they never mark a message as "read" or "seen".
  * Reuses the Discovery pieces (spring, card class, top bar). Controls are Radix; transitions use `motion`.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -226,10 +226,8 @@ function Bubble({
           type="button"
           onClick={onEdit}
           aria-label={`${m.mine ? "Your" : "Their"} message: ${m.body}. Tap to edit.`}
-          className={`max-w-[85%] rounded-full border border-sky-400/60 px-4 py-2.5 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${glow} ${
-            m.mine
-              ? "bg-gradient-to-r from-rose-500 to-blue-500"
-              : "bg-gradient-to-r from-blue-500 to-rose-500"
+          className={`max-w-[85%] rounded-full border border-sky-400/60 px-4 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${glow} ${
+            m.mine ? "bg-accent text-accent-ink" : "bg-surface text-ink"
           }`}
         >
           {m.body}
@@ -265,7 +263,7 @@ function Composer({ onSend, compact }: { onSend: (body: string) => void; compact
         type="submit"
         whileTap={reduce ? undefined : { scale: 0.97 }}
         aria-label={compact ? t("sayHello") : undefined}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-sky-400/70 bg-gradient-to-r from-rose-500 to-blue-500 px-4 font-medium text-white shadow-[0_0_14px_rgba(251,113,133,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-sky-400/70 bg-accent px-4 font-medium text-accent-ink shadow-[0_0_14px_rgba(251,113,133,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <Send aria-hidden className="size-4" />
         {!compact && <T k="sayHello" />}
