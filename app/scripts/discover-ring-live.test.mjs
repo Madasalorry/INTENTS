@@ -53,6 +53,6 @@ test("the live ring shows names only: no number, no percentage, labels and aria 
 
 test("motion in the live app is used only by the Discover ring", () => {
   const route = read("routes/index.tsx");
-  assert.match(route, /<DiscoverRing /);
+  assert.match(route, /<DiscoverRing[\s/>]/);
   assert.doesNotMatch(route, /motion\/react/);
 });
