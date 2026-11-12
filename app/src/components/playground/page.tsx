@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { checkState } from "@/lib/playground/rules";
 import { snapshot, usePlayground } from "@/lib/playground/store";
 import { ExportDialog, ResetButton } from "./export-dialog";
+import { PublishControls } from "./publish-controls";
 import { IconPanel } from "./panels/icon-panel";
 import { LayoutPanel } from "./panels/layout-panel";
 import { PhotosPanel } from "./panels/photos-panel";
@@ -191,12 +192,15 @@ export function PlaygroundPage() {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2">
         <div className="min-w-0">
           <h1 className="font-display text-xl">INTENTS design playground</h1>
-          <p className="text-xs text-muted">Mock data only. Changes stay in this browser.</p>
+          <p className="text-xs text-muted">
+            Owner only. Mock data. Changes stay in this browser until you publish.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SaveIndicator />
           <ExportDialog />
           <ResetButton />
+          <PublishControls />
         </div>
       </header>
       <Notice />
