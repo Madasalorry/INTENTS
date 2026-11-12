@@ -512,3 +512,11 @@ Owner asked for a check of E and F. Found and fixed:
 ## 2026-11-12 — Neon history window recorded (RETENTION-01)
 
 - Checked the Neon project `INTENTS_PG`: `history_retention_seconds = 21600` = **6 hours**. This is the point-in-time restore / branching window, not the app's own retention. Recorded in `RETENTION.md` and `CLAUDE.md` (RETENTION-01 and REVIEW-PUBLIC-01); the open "confirm the Neon history window" item is now closed. No code change.
+
+## 2026-11-12 — Playground: owner only, Publish to demo (PR 1 of 2)
+
+- **What:** `/playground` is locked to the owner (`playgroundAccess` -> `requireOwner`). New header buttons: Publish to demo, Revert to built-in, Open demo.
+- **Data:** migration `0023_published_design.sql` (additive): one row per publish, a null design means built-in, newest row wins, history kept. `lib/playground-publish.ts` (storage), `playground-publish.functions.ts` (owner-only server functions plus a public read-only `getPublishedDesign`).
+- **Safety:** the design is validated with the Import rules (unknown or unsafe values dropped) and capped at 3 MB. No user id is taken from the client.
+- **Not done:** the live app does not read the published design yet (PR 2). Nothing the testers see changes in this PR.
+- **Undo:** revert the PR (the table can stay; it is unused).

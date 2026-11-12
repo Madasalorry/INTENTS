@@ -44,3 +44,9 @@ Badges are words, never medals: no stars, flames, crowns, trophies, meters, fill
 - Verify yourself: `cd /home/user/intents/app && npm run typecheck` (other agents are editing at the same time: ignore errors in files you do not own, and re-run once if a file you own looks fine), and drive the page with Playwright (`require("playwright")` works; run scripts from `/tmp` with `NODE_PATH=$(npm root -g)`; Google Fonts requests fail in this sandbox, that is expected). Screenshots go in `/tmp/claude-0/-home-user/25a8b6d5-0883-55d7-b2fb-6e332eb6f628/scratchpad/shots/<agent>-*.png`; look at them.
 - Do not run git commit/push. Do not edit `package.json`. Do not touch anything under `src/lib/intents-*`, `src/lib/copy.ts`, `migrations`, `docs/*.md` (the locked docs).
 - Final report: under 200 words. What you built, how you verified it, "Requests" (if any), known gaps. No code dumps.
+
+## Update 2026-11-12: owner only, and Publish to demo
+
+- `/playground` is now **owner only**: the page calls `playgroundAccess`, which runs `requireOwner` on the server. Anyone else sees a plain "owner only" message. (The playground code still ships in the app bundle; the lock hides the page and the actions, not the code.)
+- Header buttons: **Publish to demo** (stores the current design in `published_design`, validated with the Import rules, 3 MB cap), **Revert to built-in** (adds a null row; history is kept) and **Open demo** (opens `/` in a new tab).
+- Publishing does not change the live app yet: the live app reading the published design is the next PR. The playground itself stays mock data.
