@@ -33,3 +33,20 @@ test("recipient-facing badge words stay the locked words", () => {
     ["Interested", "Highly interested", "Strong interest"],
   );
 });
+
+test("the Chat tier words stay Low / Medium / High (owner decision 2026-11-09)", () => {
+  assert.deepEqual(
+    [COPY.standard.tierLow, COPY.standard.tierMedium, COPY.standard.tierHigh],
+    ["Low", "Medium", "High"],
+  );
+});
+
+test("the You graph wording stays within the rules: exact title, no Spent, totals or levels", () => {
+  assert.equal(COPY.standard.allocationsTitle, "Recent intent allocations");
+  const keys = Object.keys(COPY.standard).filter((key) => key.startsWith("allocations"));
+  assert.ok(keys.length >= 5, "the allocations keys exist");
+  for (const key of keys) {
+    const text = COPY.standard[key];
+    assert.doesNotMatch(text, /\bspent\b|\btotal\b|\blevel\b|\blow\b|\bmedium\b|\bhigh\b|interested|strong/i, `${key}: "${text}"`);
+  }
+});
