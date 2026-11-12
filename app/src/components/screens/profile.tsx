@@ -5,7 +5,8 @@ import { S, lookClass } from "./style";
 import { T } from "./copy-context";
 import { useT } from "./copy-hooks";
 import { IconSlot } from "./icon-slot";
-import { DEFAULT_MODULES, type ModuleConfig } from "./modules";
+import { useDesignModules } from "./design-context";
+import { type ModuleConfig } from "./modules";
 
 export function Gallery({ photos, name }: { photos: string[]; name: string }) {
   const t = useT();
@@ -63,7 +64,8 @@ function moduleStyle(config: ModuleConfig): CSSProperties | undefined {
     // too (text-align alone leaves those on the left).
     style.display = "flex";
     style.flexDirection = "column";
-    style.alignItems = config.align === "start" ? "flex-start" : config.align === "end" ? "flex-end" : "center";
+    style.alignItems =
+      config.align === "start" ? "flex-start" : config.align === "end" ? "flex-end" : "center";
     style.textAlign = config.align;
   }
   return Object.keys(style).length ? style : undefined;
@@ -71,12 +73,29 @@ function moduleStyle(config: ModuleConfig): CSSProperties | undefined {
 
 /** A person's card. Each part is a module that can be reordered or hidden. */
 export function PublicProfile(props: PublicProfileProps) {
-  const { name, age, city, photos, bio, intent, heightCm, kids, smoking, drinking, prompts, interests = [], line } = props;
-  const modules = props.modules ?? DEFAULT_MODULES;
+  const {
+    name,
+    age,
+    city,
+    photos,
+    bio,
+    intent,
+    heightCm,
+    kids,
+    smoking,
+    drinking,
+    prompts,
+    interests = [],
+    line,
+  } = props;
+  const designModules = useDesignModules();
+  const modules = props.modules ?? designModules;
   const visible = modules.filter((config) => config.visible);
   const photoOn = visible.some((config) => config.id === "photo");
   const isOverlay = (config: ModuleConfig) =>
-    photoOn && (config.id === "nameAge" || config.id === "location") && (config.placement ?? "overlay") === "overlay";
+    photoOn &&
+    (config.id === "nameAge" || config.id === "location") &&
+    (config.placement ?? "overlay") === "overlay";
 
   function renderModule(config: ModuleConfig, overlay: boolean): ReactNode {
     switch (config.id) {
@@ -163,7 +182,12 @@ export function PublicProfile(props: PublicProfileProps) {
   const blocks: ReactNode[] = [];
   let run: ReactNode[] = [];
   const flush = () => {
-    if (run.length) blocks.push(<div key={`run-${blocks.length}`} className={S.body}>{run}</div>);
+    if (run.length)
+      blocks.push(
+        <div key={`run-${blocks.length}`} className={S.body}>
+          {run}
+        </div>,
+      );
     run = [];
   };
   for (const config of visible) {
@@ -171,7 +195,12 @@ export function PublicProfile(props: PublicProfileProps) {
       flush();
       const overlays = visible.filter(isOverlay);
       blocks.push(
-        <div key="photo" data-module="photo" className="relative bg-ink text-bg" style={moduleStyle(config)}>
+        <div
+          key="photo"
+          data-module="photo"
+          className="relative bg-ink text-bg"
+          style={moduleStyle(config)}
+        >
           <Gallery photos={photos} name={name} />
           {overlays.length > 0 && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 p-[var(--space-lg,1.5rem)]">
@@ -309,7 +338,8 @@ export function ProfileCardView({
   onPass: () => void;
 }) {
   const t = useT();
-  const modules = card.modules ?? DEFAULT_MODULES;
+  const designModules = useDesignModules();
+  const modules = card.modules ?? designModules;
   const hasBadgeModule = modules.some((config) => config.id === "interestBadge");
   return (
     <article className={S.card}>

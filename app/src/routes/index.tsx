@@ -35,10 +35,12 @@ import {
 import { CASUAL_INTENT } from "@/lib/intents-mode";
 import { t } from "@/lib/copy";
 import { LIVE_ICONS } from "@/lib/live-design";
+import { usePublishedDesign } from "@/lib/use-published-design";
 import { getIconSet } from "@/lib/playground/icon-sets";
 import {
   AppShell,
   BrowseNav,
+  DesignContext,
   IconProvider,
   ChatCard,
   DismissedList,
@@ -69,14 +71,19 @@ const renderIcon = (slot: IconSlotId) =>
 
 function Home() {
   const { user, isPending } = useCurrentUserState();
-  if (user) {
-    return (
-      <IconProvider render={renderIcon}>
-        <App />
-      </IconProvider>
-    );
-  }
-  return <Landing checking={isPending} />;
+  // Design Playground only: the design the owner published (built-in when none).
+  const designModules = usePublishedDesign();
+  return (
+    <DesignContext.Provider value={designModules}>
+      {user ? (
+        <IconProvider render={renderIcon}>
+          <App />
+        </IconProvider>
+      ) : (
+        <Landing checking={isPending} />
+      )}
+    </DesignContext.Provider>
+  );
 }
 
 function Landing({ checking }: { checking: boolean }) {
@@ -596,7 +603,12 @@ function Discover({
 
   return (
     <div className="space-y-3">
-      <DiscoverRing key={`ring-${person.user_id}`} name={person.display_name} photo={person.photo} parts={person.ring} />
+      <DiscoverRing
+        key={`ring-${person.user_id}`}
+        name={person.display_name}
+        photo={person.photo}
+        parts={person.ring}
+      />
       <OtherProfile
         key={person.user_id}
         userId={person.user_id}
