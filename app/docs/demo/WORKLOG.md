@@ -520,3 +520,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Safety:** the design is validated with the Import rules (unknown or unsafe values dropped) and capped at 3 MB. No user id is taken from the client.
 - **Not done:** the live app does not read the published design yet (PR 2). Nothing the testers see changes in this PR.
 - **Undo:** revert the PR (the table can stay; it is unused).
+
+## 2026-11-12 — Live app applies the published design (PR 2 of 2)
+
+- **What:** the live app reads the design the owner published (PR 1) on page load and applies it, for everyone, only after "Publish to demo". Nothing published or any error: the built-in design, unchanged.
+- **How:** `usePublishedDesign` (called in the route) fetches the public read-only `getPublishedDesign`, `readPublished` (pure, in `lib/published-design.ts`) picks only safe tokens, the tier colours and the module order, tokens and `--tier-*` are set on the page root, and the module order goes through `DesignContext`. Every profile card (Discover, Inbox, You preview, and any screen added later) reads that context, so no screen needs its own code.
+- **Applied now:** colour and other tokens, `--tier-low/medium/high`, the card module order. **Stored but not applied yet:** screen section order, presets, icons.
+- **Not changed:** product rules, INTENTS economics, copy, scoring.
+- **Undo:** "Revert to built-in" in the playground (takes effect on the next page load), or revert the PR.
