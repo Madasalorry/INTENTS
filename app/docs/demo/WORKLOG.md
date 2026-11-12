@@ -508,3 +508,7 @@ Owner asked for a check of E and F. Found and fixed:
 - **Live Onboarding, Variation B (#115).** A small decorative `LandingRing` (now takes an optional `className`) above the form; the form in a surface card; a full-width accent Start pill. Same fields, validation and saved data.
 - **Not adopted anywhere (same reasons as the earlier screens):** playground gradients (not design tokens), the LOW/MEDIUM/HIGH control and the % chart (locked badge words and costs, docs/15 A6/A8), and `motion` outside the Discover ring (docs/16).
 - **Checks:** the three live PRs (113–115) were verified together on one combined tree — typecheck, lint, `npm test` (599 + 65, 0 failures, 9 retired skipped) and the full e2e suite (67 passed, 1 non-critical skip). With these, every live screen in the redesign table (Landing, Onboarding, Sign-in, Discover, Inbox, Chat, You) is updated.
+
+## 2026-11-12 — Neon history window recorded (RETENTION-01)
+
+- Checked the Neon project `INTENTS_PG`: `history_retention_seconds = 21600` = **6 hours**. This is the point-in-time restore / branching window, not the app's own retention. Recorded in `RETENTION.md` and `CLAUDE.md` (RETENTION-01 and REVIEW-PUBLIC-01); the open "confirm the Neon history window" item is now closed. No code change.
