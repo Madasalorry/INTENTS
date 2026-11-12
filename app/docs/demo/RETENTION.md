@@ -75,7 +75,7 @@ Both commands use the real operation: a dry run does it and rolls it back, so th
 ## Still to do (owner), even for the closed beta
 
 1. ~~Make sure `CRON_SECRET` is set in Vercel~~ — done (owner-confirmed 2026-11-04); without it nothing is purged, so keep it set.
-2. **Confirm the Neon history window** for your plan.
+2. ~~Confirm the Neon history window~~ — **6 hours** (the project `INTENTS_PG` has `history_retention_seconds = 21600`, checked 2026-11-12). This is the window for point-in-time restore / branching, not app retention: deleted rows can be recovered from history for up to 6 hours after deletion, then they are gone from history too. The app's own retention (deletion on request, 30/90-day purges, event-id tokens) is unchanged by it. If a longer or shorter restore window is wanted, change it in the Neon project settings.
 3. Decide whether the owner's own downloaded CSVs have a deletion date.
 
 ## In the code
