@@ -574,3 +574,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Not changed:** the live Discover ring (still anchored at the start of each quarter, with its own four parts), the app, scoring and copy.
 - **Tests:** `playground-ring-centred.test.mjs`; `discovery-ring.test.mjs` points at the new location.
 - **Undo:** revert the PR.
+
+## 2026-11-13 — Live Discover ring: pills centred on their slots
+
+- **What:** each live ring pill (Distance top, Age right, Intent bottom, Active left) is now centred on its slot, so Distance sits exactly at 12 o'clock and extends equally left and right. Before, each pill started at the left edge of its quarter and grew clockwise, so its middle moved with its share.
+- **Not changed:** the parts, shares, scoring, order, labels (already centred on each quarter), colours, glow, animation and the no-number rule.
+- **Code:** `lib/ring-span.ts` (`centredSpan`), used by `screens/discover-ring.tsx`. Test in `discover-ring-live.test.mjs`.
+- **Undo:** revert the PR.

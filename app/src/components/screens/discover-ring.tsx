@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useState } from "react";
 import type { CopyKey } from "@/lib/copy";
 import type { RingParts } from "@/lib/intents-score";
+import { centredSpan } from "@/lib/ring-span";
 import { useT } from "./copy-hooks";
 
 /**
@@ -25,7 +26,6 @@ const C = 130;
 const R = 88;
 const SLOT = 90;
 const GAP = 8;
-const START = -45;
 
 function polar(r: number, deg: number) {
   const rad = (deg * Math.PI) / 180;
@@ -95,8 +95,8 @@ export function DiscoverRing({
           opacity=".45"
         />
         {PARTS.map((part, i) => {
-          const from = START + i * SLOT + GAP / 2;
-          const to = from + (SLOT - GAP) * Math.max(0.02, parts[part.id]);
+          // Centred on its slot (top, right, bottom, left), so a longer or shorter pill never moves its middle.
+          const { from, to } = centredSpan(i * SLOT, (SLOT - GAP) * Math.max(0.02, parts[part.id]));
           return (
             <motion.path
               key={part.id}
