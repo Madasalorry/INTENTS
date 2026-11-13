@@ -1,0 +1,70 @@
+// Section order on live screens, from the order saved in the playground (Design Playground only).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { liveOrder } from "../src/lib/live-section-order.ts";
+import { readPublished } from "../src/lib/published-design.ts";
+import { MODULE_IDS } from "../src/components/screens/modules.ts";
+
+const APP = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => readFileSync(join(APP, rel), "utf8");
+const DISCOVER = [
+  { id: "ring", from: ["ring"] },
+  { id: "profile", from: ["card", "level"] },
+  { id: "nav", from: [] },
+];
+
+test("nothing saved keeps the built-in order", () => {
+  assert.deepEqual(liveOrder(DISCOVER, undefined), ["ring", "profile", "nav"]);
+  assert.deepEqual(liveOrder(DISCOVER, []), ["ring", "profile", "nav"]);
+});
+
+test("a saved order moves the parts; a part sits where its first section sits; Previous / Next stays last", () => {
+  assert.deepEqual(liveOrder(DISCOVER, ["level", "ring", "card", "chart"]), [
+    "profile",
+    "ring",
+    "nav",
+  ]);
+  assert.deepEqual(liveOrder(DISCOVER, ["card", "ring"]), ["profile", "ring", "nav"]);
+  assert.deepEqual(liveOrder(DISCOVER, ["chart", "ring"]), ["ring", "profile", "nav"]);
+});
+
+test("junk is ignored: unknown ids, repeats and partial lists never drop or duplicate a part", () => {
+  for (const saved of [["nope"], ["ring", "ring", "ring"], ["level"], ["", "x", "card"]]) {
+    const out = liveOrder(DISCOVER, saved);
+    assert.deepEqual([...out].sort(), ["nav", "profile", "ring"]);
+    assert.equal(out.at(-1), "nav");
+  }
+});
+
+test("the reader keeps only well-formed screen keys and ids", () => {
+  const look = readPublished(
+    JSON.stringify({
+      layout: {
+        modules: [],
+        screens: {
+          "discovery:A": ["level", "ring", 5, "bad id!"],
+          "bad key": ["ring"],
+          "you:B": "nope",
+        },
+      },
+    }),
+    MODULE_IDS,
+    [],
+  );
+  assert.deepEqual(look.screens, { "discovery:A": ["level", "ring"] });
+  assert.deepEqual(readPublished("{}", MODULE_IDS, []).screens, {});
+});
+
+test("wiring: the route provides the saved orders and Discover renders by them", () => {
+  const route = read("src/routes/index.tsx");
+  assert.match(route, /SectionOrderContext\.Provider value=\{screens\}/);
+  assert.match(route, /useLiveSectionOrder\("discovery:A", DISCOVER_SECTIONS\)/);
+  assert.match(route, /order\.map\(\(id\) => \(/);
+  assert.match(
+    read("src/components/screens/design-context.ts"),
+    /SectionOrderContext = createContext<Record<string, string\[\]>>\(\{\}\)/,
+  );
+});

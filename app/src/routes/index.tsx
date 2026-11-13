@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
 import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -41,6 +41,8 @@ import {
   AppShell,
   BrowseNav,
   DesignContext,
+  SectionOrderContext,
+  useLiveSectionOrder,
   IconProvider,
   ChatCard,
   DismissedList,
@@ -88,20 +90,22 @@ const renderLiveIcon = makeIconRenderer(LIVE_ICONS);
 function Home() {
   const { user, isPending } = useCurrentUserState();
   // Design Playground only: the design the owner published (built-in when none).
-  const { modules: designModules, icons: publishedIcons } = usePublishedDesign();
+  const { modules: designModules, icons: publishedIcons, screens } = usePublishedDesign();
   const renderIcon = useMemo(
     () => (publishedIcons ? makeIconRenderer(publishedIcons) : renderLiveIcon),
     [publishedIcons],
   );
   return (
     <DesignContext.Provider value={designModules}>
-      {user ? (
-        <IconProvider render={renderIcon}>
-          <App />
-        </IconProvider>
-      ) : (
-        <Landing checking={isPending} />
-      )}
+      <SectionOrderContext.Provider value={screens}>
+        {user ? (
+          <IconProvider render={renderIcon}>
+            <App />
+          </IconProvider>
+        ) : (
+          <Landing checking={isPending} />
+        )}
+      </SectionOrderContext.Provider>
     </DesignContext.Provider>
   );
 }
@@ -591,6 +595,13 @@ function You() {
   );
 }
 
+/** Discover's parts and the playground sections each stands for ("discovery:A"); Previous / Next has none. */
+const DISCOVER_SECTIONS = [
+  { id: "ring", from: ["ring"] },
+  { id: "profile", from: ["card", "level"] },
+  { id: "nav", from: [] },
+] as const;
+
 function Discover({
   balance,
   onSpent,
@@ -610,6 +621,9 @@ function Discover({
     });
   }, []);
 
+  // Design Playground only: the parts in the order saved in the playground (built-in order when none).
+  const order = useLiveSectionOrder("discovery:A", DISCOVER_SECTIONS);
+
   // Browse without spending: Previous/Next only move through the loaded list.
   const [position, setPosition] = useState(0);
   const index = Math.min(position, Math.max(items.length - 1, 0));
@@ -621,14 +635,16 @@ function Discover({
 
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
 
-  return (
-    <div className="space-y-[var(--preset-gap,0.75rem)]">
+  const parts: Record<string, ReactNode> = {
+    ring: (
       <DiscoverRing
         key={`ring-${person.user_id}`}
         name={person.display_name}
         photo={person.photo}
         parts={person.ring}
       />
+    ),
+    profile: (
       <OtherProfile
         key={person.user_id}
         userId={person.user_id}
@@ -642,7 +658,9 @@ function Discover({
         onLeft={removeCurrent}
         onMatched={onMatched}
       />
-      {items.length > 1 && (
+    ),
+    nav:
+      items.length > 1 ? (
         <BrowseNav
           index={index}
           total={items.length}
@@ -655,7 +673,14 @@ function Discover({
             setPosition(index + 1);
           }}
         />
-      )}
+      ) : null,
+  };
+
+  return (
+    <div className="space-y-[var(--preset-gap,0.75rem)]">
+      {order.map((id) => (
+        <Fragment key={id}>{parts[id]}</Fragment>
+      ))}
     </div>
   );
 }

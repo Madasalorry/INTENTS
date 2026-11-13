@@ -1,8 +1,8 @@
 /**
  * Design Playground only: loads the design the owner published and applies it to the live app.
  * Nothing published, or any failure, leaves the built-in design untouched. The look (tokens and the
- * Low / Medium / High colours) is set on the page root; the module order and the icons are returned
- * for the route and DesignContext (icons are null when the design has none).
+ * Low / Medium / High colours) is set on the page root; the module order, the icons and the saved
+ * section orders are returned for the route and its contexts (icons are null when the design has none).
  */
 import { useEffect, useState } from "react";
 import { DEFAULT_MODULES, MODULE_IDS, type ModuleConfig } from "@/components/screens";
@@ -13,9 +13,14 @@ import { ICON_SETS } from "@/lib/playground/icon-sets";
 
 const ICON_SET_IDS = ICON_SETS.map((set) => set.id);
 
-export function usePublishedDesign(): { modules: ModuleConfig[]; icons: PublishedIcons | null } {
+export function usePublishedDesign(): {
+  modules: ModuleConfig[];
+  icons: PublishedIcons | null;
+  screens: Record<string, string[]>;
+} {
   const [modules, setModules] = useState<ModuleConfig[]>(DEFAULT_MODULES);
   const [icons, setIcons] = useState<PublishedIcons | null>(null);
+  const [screens, setScreens] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     let active = true;
@@ -49,6 +54,7 @@ export function usePublishedDesign(): { modules: ModuleConfig[]; icons: Publishe
           setModules([...given, ...missing]);
         }
         if (look.icons) setIcons(look.icons);
+        setScreens(look.screens);
       })
       .catch(() => {});
     return () => {
@@ -57,5 +63,5 @@ export function usePublishedDesign(): { modules: ModuleConfig[]; icons: Publishe
     };
   }, []);
 
-  return { modules, icons };
+  return { modules, icons, screens };
 }
