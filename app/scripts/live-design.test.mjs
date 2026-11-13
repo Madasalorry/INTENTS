@@ -1,6 +1,6 @@
-// The live design (the owner's "midnight" design of 2026-10-31) is defined in three places: the
-// saved JSON, styles.css, and the code defaults. These tests keep them in step and check the
-// colours still pass the contrast rules.
+// The live design (reverted to the "warm-paper" palette on 2026-11-13) is defined in three
+// places: the saved JSON, styles.css, and the code defaults. These tests keep them in step and
+// check the colours still pass the contrast rules.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -14,7 +14,7 @@ import { COLOR_TOKENS, DEFAULT_TOKENS, TOKEN_DEFS } from "../src/lib/playground/
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
-const design = JSON.parse(read("docs/playground/designs/midnight-2026-11-10.json"));
+const design = JSON.parse(read("docs/playground/designs/warm-paper-2026-11-13.json"));
 const original = JSON.parse(read("docs/playground/designs/original-warm-paper.json"));
 const css = read("src/styles.css");
 
