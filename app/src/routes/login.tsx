@@ -9,7 +9,7 @@ export const Route = createFileRoute("/login")({
   loader: () => (authEnabled ? getSignInOptions() : { grok: false }),
 });
 
-const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-3";
+const inputClass = "min-h-11 w-full rounded-[var(--radius-md,1rem)] border border-line bg-bg px-4 py-3";
 
 function Login() {
   const { grok } = Route.useLoaderData();
@@ -102,8 +102,8 @@ function EmailForm() {
           autoComplete={creating ? "new-password" : "current-password"}
         />
       </label>
-      {error && <p role="alert" className="text-sm">{error}</p>}
-      {notice && <p role="status" className="text-sm">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+      {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
       <button type="submit" disabled={busy} className="min-h-12 w-full rounded-full bg-accent font-semibold text-accent-ink">
         {creating ? t("loginCreate") : t("loginSignIn")}
       </button>
