@@ -173,6 +173,8 @@ function MockDiscover({ modules }: { modules: Modules }) {
       onPrevious={previous}
       onNext={next}
       testId="swipe-browse"
+      // The whole phone screen takes the drag (status bar, header, edges, tab bar), not only the card.
+      area="[data-preview-scope]"
       className="space-y-3"
       controls={
         <BrowseNav

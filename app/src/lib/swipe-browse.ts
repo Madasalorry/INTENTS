@@ -104,6 +104,22 @@ export function stripScrollLeft(startLeft: number, dx: number, strip: StripMetri
   return Math.min(max, Math.max(0, startLeft - dx));
 }
 
+/**
+ * How much an element is drawn scaled on screen: its on-screen width (getBoundingClientRect) over
+ * its layout width (offsetWidth). The playground's "Fit" frame is a CSS transform scale (0.35 to
+ * 1), so pointer deltas in screen pixels must be divided by this before they move anything laid
+ * out inside it. 1 when either width is missing or not a positive number.
+ */
+export function elementScale(rectWidth: number, layoutWidth: number): number {
+  if (!(rectWidth > 0) || !(layoutWidth > 0)) return 1;
+  return rectWidth / layoutWidth;
+}
+
+/** A screen-pixel distance in the element's own (unscaled) CSS pixels. */
+export function toLocal(screenPx: number, scale: number): number {
+  return scale > 0 ? screenPx / scale : screenPx;
+}
+
 /** The photo offset nearest to scrollLeft (the start when there are none). */
 export function nearestSnap(scrollLeft: number, offsets: number[]): number {
   let best = 0;

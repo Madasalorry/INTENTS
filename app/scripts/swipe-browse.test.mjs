@@ -10,11 +10,13 @@ import {
   decide,
   dragTarget,
   edgeGuard,
+  elementScale,
   lockAxis,
   nearestSnap,
   rubberBand,
   stripCanScroll,
   stripScrollLeft,
+  toLocal,
 } from "../src/lib/swipe-browse.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
@@ -163,6 +165,35 @@ test("nearestSnap picks the closest photo offset", () => {
   assert.equal(nearestSnap(50, []), 0);
 });
 
+test("elementScale: on-screen width over layout width, 1 when unknown", () => {
+  assert.equal(elementScale(186.5, 373), 0.5);
+  assert.ok(Math.abs(elementScale(298.4, 373) - 0.8) < 1e-9);
+  assert.equal(elementScale(373, 373), 1);
+  assert.equal(elementScale(0, 373), 1);
+  assert.equal(elementScale(200, 0), 1);
+  assert.equal(elementScale(Number.NaN, 373), 1);
+});
+
+test("toLocal: screen pixels to layout pixels inside a scaled frame", () => {
+  assert.equal(toLocal(50, 0.5), 100);
+  assert.equal(toLocal(-80, 0.8), -100);
+  assert.equal(toLocal(40, 1), 40);
+  assert.equal(toLocal(40, 0), 40);
+});
+
+test("scaled frame: the decision is the same at any scale (screen px in, screen width in)", () => {
+  const layoutWidth = 353;
+  for (const scale of [0.35, 0.47, 0.5, 0.8, 1]) {
+    const width = layoutWidth * scale;
+    // A drag of 30% of the visible card commits; 20% (slow) snaps back.
+    const opts = { elapsedMs: 2000, canPrevious: true, canNext: true, width };
+    assert.equal(decide({ ...opts, dx: -0.3 * width }), "next", `scale ${scale}`);
+    assert.equal(decide({ ...opts, dx: 0.2 * width }), "back", `scale ${scale}`);
+    // The card follows the finger: the layout offset drawn at this scale equals the screen drag.
+    assert.equal(Math.round(toLocal(-0.3 * width, scale) * scale), Math.round(-0.3 * width));
+  }
+});
+
 const component = read("components/screens/swipe-browse.tsx");
 const logic = read("lib/swipe-browse.ts");
 
@@ -182,7 +213,8 @@ test("swipe only browses: no like / nope, stamps, hearts or interest calls", () 
 });
 
 test("the wrapper is pan-y, swipes over controls, skips text fields only, and is off for one person", () => {
-  assert.match(component, /touchAction:\s*"pan-y pinch-zoom"/);
+  assert.match(component, /const TOUCH_ACTION = "pan-y pinch-zoom";/);
+  assert.match(component, /style=\{\{ touchAction: TOUCH_ACTION \}\}/);
   assert.match(
     component,
     /const NO_SWIPE = 'input, textarea, select, \[contenteditable="true"\]';/,
@@ -200,13 +232,15 @@ test("the wrapper is pan-y, swipes over controls, skips text fields only, and is
 
 test("the photo strip handoff: target fixed at the lock, scrolled by hand, snapped on release", () => {
   const move = component.slice(
-    component.indexOf("onPointerMove="),
-    component.indexOf("onPointerUp="),
+    component.indexOf("const onPointerMove ="),
+    component.indexOf("const handlers = useRef"),
   );
   const lock = move.slice(move.indexOf("if (!g.axis)"), move.indexOf("g.dx = dx;"));
   assert.match(lock, /g\.target = dragTarget\(g\.strip, dx\)/, "decided once, at the first lock");
   assert.match(lock, /scrollSnapType = "none"/);
-  assert.match(move, /stripScrollLeft\(g\.stripStart, dx, g\.strip\)/);
+  assert.match(move, /const local = toLocal\(dx, g\.scale\)/);
+  assert.match(move, /stripScrollLeft\(g\.stripStart, local, g\.strip\)/);
+  assert.match(move, /place\(rubberBand\(local, /);
   assert.match(component, /nearestSnap\(strip\.scrollLeft, stripOffsets\(strip\)\)/);
   assert.match(component, /behavior: "smooth"/);
   assert.match(component, /const instant = reducedMotion\(\) \|\| settleMs\(strip\) === 0/);
@@ -215,21 +249,50 @@ test("the photo strip handoff: target fixed at the lock, scrolled by hand, snapp
 
 test("robust on iOS: resets on pointerdown, lostpointercapture and pagehide; no pointer preventDefault", () => {
   const down = component.slice(
-    component.indexOf("onPointerDown="),
-    component.indexOf("onPointerMove="),
+    component.indexOf("const onPointerDown ="),
+    component.indexOf("const onPointerMove ="),
   );
   assert.match(down, /reset\(\)/);
-  assert.match(component, /onLostPointerCapture=\{[\s\S]*?release\(true\)/);
+  assert.match(
+    component,
+    /const lost = \(event: PointerEvent\) => \{[\s\S]*?if \(event\.target !== el\) return;[\s\S]*?release\(true\)/,
+  );
   assert.match(component, /addEventListener\("pagehide"/);
   assert.match(component, /removeEventListener\("pagehide"/);
   const pointer = component.slice(
-    component.indexOf("onPointerDown="),
-    component.indexOf("onClickCapture="),
+    component.indexOf("const onPointerDown ="),
+    component.indexOf("const click ="),
   );
   assert.doesNotMatch(pointer, /preventDefault/);
   // Reduced motion (or a zero duration) commits at once; otherwise a timeout backs up transitionend.
   assert.match(component, /const instant = reducedMotion\(\) \|\| ms === 0/);
   assert.match(component, /window\.setTimeout\(finish, ms \+ \d+\)/);
+});
+
+test("whole-screen area and scaled frame: area listeners, touch-action chain, screen vs layout px", () => {
+  assert.match(component, /area\?: string;/);
+  assert.match(component, /wrap\.closest<HTMLElement>\(area\)/);
+  // touch-action on every element from the wrapper up to the area (scrollers cut it off).
+  assert.match(component, /for \(const node of chain\) node\.style\.touchAction = TOUCH_ACTION;/);
+  assert.match(
+    component,
+    /chain\.forEach\(\(node, i\) => \(node\.style\.touchAction = previous\[i\]\)\)/,
+  );
+  assert.match(component, /el\.addEventListener\("pointerdown", down\)/);
+  // Move / up / cancel on the window, so a drag leaving a small scaled screen before capture counts.
+  for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+    assert.match(component, new RegExp(`window\\.addEventListener\\("${type}"`));
+    assert.match(component, new RegExp(`window\\.removeEventListener\\("${type}"`));
+  }
+  assert.match(component, /area\.setPointerCapture\(event\.pointerId\)/);
+  assert.match(component, /scale: elementScale\(rect, wrap\.offsetWidth\)/);
+  assert.match(component, /const out = toLocal\(g\.width, g\.scale\)/);
+  // Sheets, dialogs and menus opened inside the same screen never browse.
+  assert.match(component, /target\?\.closest\(OVERLAY\)/);
+  assert.match(component, /\[role="dialog"\]/);
+  const screens = read("components/playground/preview/screens.tsx");
+  assert.match(screens, /<SwipeBrowse[\s\S]*?area="\[data-preview-scope\]"/);
+  assert.match(read("components/playground/preview/device-frame.tsx"), /data-preview-scope/);
 });
 
 test("Gallery's photo strip carries data-swipe-scroll; pan-y only inside a swipe wrapper", () => {
