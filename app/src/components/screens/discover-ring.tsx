@@ -19,8 +19,8 @@ const PARTS: { id: keyof RingParts; label: CopyKey }[] = [
   { id: "active", label: "ringActive" },
 ];
 /** Segment colours run from a soft sky blue into the accent (the mockup look); only the blue is fixed. */
-const MIX = [0, 35, 70, 100];
-const segmentColor = (i: number) => `color-mix(in oklab, var(--color-accent) ${MIX[i]}%, #7dd3fc)`;
+const MIX = ["0%", "35%", "70%", "100%"];
+const segmentColor = (i: number) => `color-mix(in oklab, var(--color-accent) ${MIX[i]}, #7dd3fc)`;
 const C = 130;
 const R = 88;
 const SLOT = 90;
