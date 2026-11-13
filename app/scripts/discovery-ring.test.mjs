@@ -10,17 +10,23 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 const code = readFileSync(join(SRC, "components/playground/DiscoveryPlayground.tsx"), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/^\s*\/\/.*$/gm, "");
+const geometry = readFileSync(join(SRC, "components/playground/ring-geometry.ts"), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/^\s*\/\/.*$/gm, "");
 const ringAndLegend = code.slice(code.indexOf("function Ring("), code.indexOf("export const CARD_CLASS"));
 
 test("the values are the approved ones: 92 / 60 / 35 / 78", () => {
   for (const [id, v] of [["compat", 92], ["lifestyle", 60], ["interests", 35], ["values", 78]]) {
-    assert.match(code, new RegExp(`id: "${id}",[^}]*value: ${v}\\b`), id);
+    assert.match(geometry, new RegExp(`id: "${id}",[^}]*value: ${v}\\b`), id);
   }
 });
 
 test("each segment's arc is its value's share of a quarter", () => {
-  assert.match(code, /const SLOT = 90;/);
-  assert.match(code, /to: from \+ \(\(SLOT - GAP\) \* s\.value\) \/ 100/);
+  assert.match(geometry, /const SLOT = 90;/);
+  // The length is the value's share of the room in the quarter; the pill is centred on its slot (see
+  // playground-ring-centred.test.mjs for the centring).
+  assert.match(geometry, /\(SLOT - GAP\) \* Math\.min\(100, Math\.max\(2, values\[s\.id\]\)\)\) \/ 100/);
+  assert.match(geometry, /centredSpan\(i \* SLOT, length\)/);
 });
 
 test("no number is displayed: ring labels, legend and aria label carry names only", () => {
