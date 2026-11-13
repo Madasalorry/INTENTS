@@ -69,8 +69,18 @@ function Analytics() {
   }
 
   if (error === "Unauthorized" && typeof window !== "undefined") window.location.assign("/login");
-  if (error) return <main className="mx-auto max-w-2xl px-4 py-16 text-muted">{t("dashForbidden")}</main>;
-  if (!data) return <main className="mx-auto max-w-2xl px-4 py-16 text-muted">{t("dashLoading")}</main>;
+  if (error)
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <p className="rounded-[var(--radius-md,1rem)] bg-surface px-4 py-3 type-sm text-muted">{t("dashForbidden")}</p>
+      </main>
+    );
+  if (!data)
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <p className="rounded-[var(--radius-md,1rem)] bg-surface px-4 py-3 type-sm text-muted">{t("dashLoading")}</p>
+      </main>
+    );
 
   const f = data.filters;
   const active = activeCount(f);
