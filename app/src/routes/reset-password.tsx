@@ -11,7 +11,7 @@ export const Route = createFileRoute("/reset-password")({
   }),
 });
 
-const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-3";
+const inputClass = "min-h-11 w-full rounded-[var(--radius-md,1rem)] border border-line bg-bg px-4 py-3";
 
 function ResetPassword() {
   const { token, error: linkError } = Route.useSearch();
@@ -35,16 +35,16 @@ function ResetPassword() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
       <h1 className="font-display text-3xl leading-tight">{t("resetTitle")}</h1>
       {invalid ? (
-        <p role="alert" className="mt-4 text-sm">{t("resetInvalid")}</p>
+        <p role="alert" className="mt-4 text-sm text-accent">{t("resetInvalid")}</p>
       ) : done ? (
-        <p role="status" className="mt-4 text-sm">{t("resetDone")}</p>
+        <p role="status" className="mt-4 text-sm text-muted">{t("resetDone")}</p>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-3 rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface p-4">
           <label className="block text-sm">
             {t("resetNewPassword")}
             <input className={inputClass} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
           </label>
-          {error && <p role="alert" className="text-sm">{error}</p>}
+          {error && <p role="alert" className="text-sm text-accent">{error}</p>}
           <button type="submit" disabled={busy} className="min-h-12 w-full rounded-full bg-accent font-semibold text-accent-ink">
             {t("resetSave")}
           </button>
