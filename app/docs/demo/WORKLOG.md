@@ -566,3 +566,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Safety:** unknown ids and repeats are ignored, nothing is dropped or duplicated, nothing saved means today's order. The graph stays optional (shown only when your data is loaded) and private to you. Save still saves the same fields.
 - **Not done:** the Notice and Express interest redesigns.
 - **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Playground ring: pills centred on their slots, with length sliders (Design Playground only)
+
+- **What:** each Discover ring pill is now centred on its slot (Compatibility at exactly 12 o'clock, Lifestyle right, Interests bottom, Values left), whatever its length. The labels share the pill's centre. A new "Ring segment lengths" group in the Discover settings has one slider per segment and a reset.
+- **How:** `centredSpan` and `ringSegments` in `ring-geometry.ts`; `Ring` takes the lengths. No number appears on the ring. The other playground screens that reuse the ring colours are unaffected apart from the centring.
+- **Not changed:** the live Discover ring (still anchored at the start of each quarter, with its own four parts), the app, scoring and copy.
+- **Tests:** `playground-ring-centred.test.mjs`; `discovery-ring.test.mjs` points at the new location.
+- **Undo:** revert the PR.

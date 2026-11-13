@@ -20,12 +20,19 @@
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Settings, User } from "lucide-react";
-import { Popover, ToggleGroup, Tooltip } from "radix-ui";
+import { Popover, Slider, ToggleGroup, Tooltip } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { usePortalContainer } from "@/components/ui";
 import { DEFAULT_TIER_COLORS } from "@/lib/playground/types";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
-import { CX, arc, spring } from "./ring-geometry";
+import {
+  CX,
+  DEFAULT_SEGMENT_VALUES,
+  arc,
+  ringSegments,
+  spring,
+  type SegmentValues,
+} from "./ring-geometry";
 import { sectionKey } from "@/lib/playground/section-order";
 import { DesignControls, SectionStack } from "./sections";
 
@@ -54,26 +61,7 @@ const SARAH = {
   photo: MOCK_PEOPLE[0].photos[0],
 };
 
-/** Each segment owns a quarter of the ring (top, right, bottom, left), with a small gap between. */
-const SLOT = 90;
-const GAP = 8;
-const START = -45;
-
-/**
- * The four segments, as degrees clockwise from the top. Each fills `value` per cent of its quarter
- * (owner decision 2026-11-10), so the size is indicative; the value itself is never displayed.
- */
-export const SEGMENTS = (
-  [
-    { id: "compat", label: "Compatibility", value: 92, colour: "#7cc7ff" },
-    { id: "lifestyle", label: "Lifestyle", value: 60, colour: "#8f8cff" },
-    { id: "interests", label: "Interests", value: 35, colour: "#a96bff" },
-    { id: "values", label: "Values", value: 78, colour: "#6f7dff" },
-  ] as const
-).map((s, i) => {
-  const from = START + i * SLOT + GAP / 2;
-  return { ...s, from, to: from + ((SLOT - GAP) * s.value) / 100 };
-});
+export const SEGMENTS = ringSegments();
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SERIES_A = [8, 62, 54, 54, 80, 62, 88];
@@ -83,12 +71,21 @@ const SERIES_B = [10, 30, 52, 36, 64, 54, 86];
  * The photo in a circle with the four-segment ring. With `labels`, the four values curve around
  * the outside of the ring, as in the mockup; `thin` is the slimmer Variation B ring.
  */
-function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
+function Ring({
+  thin,
+  labels,
+  values = DEFAULT_SEGMENT_VALUES,
+}: {
+  thin: boolean;
+  labels: boolean;
+  values?: SegmentValues;
+}) {
+  const segments = ringSegments(values);
   const id = useId().replace(/:/g, "");
   const stroke = thin ? 6 : 17;
   const R = 88;
-  // Names only, never the value. Each label is centred on its quarter: top, right, bottom, left.
-  const text = (s: (typeof SEGMENTS)[number]) => (s.id === "compat" ? "COMPATIBILITY" : s.label);
+  // Names only, never the value. Each label is centred on its quarter, which is also the middle of its pill (top, right, bottom, left), so it cannot drift when a length changes.
+  const text = (s: (typeof segments)[number]) => (s.id === "compat" ? "COMPATIBILITY" : s.label);
   const paths: Record<string, string> = {
     compat: arc(106, -45, 45, 1),
     lifestyle: arc(116, 135, 45, 0),
@@ -135,7 +132,7 @@ function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
           strokeWidth={stroke}
           opacity=".45"
         />
-        {SEGMENTS.map((s) => (
+        {segments.map((s) => (
           <path
             key={s.id}
             d={arc(R, s.from, s.to, 1)}
@@ -147,7 +144,7 @@ function Ring({ thin, labels }: { thin: boolean; labels: boolean }) {
           />
         ))}
         {labels &&
-          SEGMENTS.map((s) => (
+          segments.map((s) => (
             <g key={`l-${s.id}`}>
               <path id={`${id}-${s.id}`} d={paths[s.id]} fill="none" />
               <text fontSize="13" letterSpacing=".4" fill="var(--color-muted, #a6adc2)">
@@ -456,14 +453,20 @@ export function BottomBar() {
 }
 
 /** Variation A: the mockup. Curved ring labels, the thick pill overlapping the card edges, a small chart. */
-export function VariationA({ design = false }: { design?: boolean }) {
+export function VariationA({
+  design = false,
+  values = DEFAULT_SEGMENT_VALUES,
+}: {
+  design?: boolean;
+  values?: SegmentValues;
+}) {
   return (
     <SectionStack
       layoutKey={sectionKey("discovery", "A")}
       design={design}
       className="flex flex-col gap-[var(--preset-gap,0.5rem)]"
       sections={[
-        { id: "ring", label: "Photo ring", node: <Ring thin={false} labels /> },
+        { id: "ring", label: "Photo ring", node: <Ring thin={false} labels values={values} /> },
         { id: "card", label: "Profile card", node: <InfoCard compact={false} /> },
         { id: "level", label: "Intent level", node: <LevelControl thick /> },
         { id: "chart", label: "Intent allocation chart", node: <AllocationChart tall={false} /> },
@@ -473,7 +476,13 @@ export function VariationA({ design = false }: { design?: boolean }) {
 }
 
 /** Variation B: the same elements, denser: a thin ring beside its legend, a compact control, a bigger chart. */
-export function VariationB({ design = false }: { design?: boolean }) {
+export function VariationB({
+  design = false,
+  values = DEFAULT_SEGMENT_VALUES,
+}: {
+  design?: boolean;
+  values?: SegmentValues;
+}) {
   return (
     <SectionStack
       layoutKey={sectionKey("discovery", "B")}
@@ -486,7 +495,7 @@ export function VariationB({ design = false }: { design?: boolean }) {
           node: (
             <div className="flex items-center gap-4">
               <div className="w-2/5 shrink-0">
-                <Ring thin labels={false} />
+                <Ring thin labels={false} values={values} />
               </div>
               <RingLegend />
             </div>
@@ -500,10 +509,62 @@ export function VariationB({ design = false }: { design?: boolean }) {
   );
 }
 
+/**
+ * Design Playground only: one slider per ring segment, to try other proportions. Only the length
+ * changes; each pill stays centred on its slot and its label stays centred on the pill. The values
+ * are never shown on the ring (names only).
+ */
+function RingLengths({
+  values,
+  onChange,
+}: {
+  values: SegmentValues;
+  onChange: (next: SegmentValues) => void;
+}) {
+  return (
+    <div className="grid gap-2 border-t border-line pt-2">
+      <p className="type-sm font-semibold">Ring segment lengths</p>
+      {SEGMENTS.map((s) => (
+        <label key={s.id} className="grid gap-1 type-sm">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2 rounded-full" style={{ background: s.colour }} />
+            {s.label}
+          </span>
+          <Slider.Root
+            min={5}
+            max={100}
+            step={1}
+            value={[values[s.id]]}
+            onValueChange={([next]) => onChange({ ...values, [s.id]: next })}
+            aria-label={`${s.label} length`}
+            className="relative flex h-11 touch-none items-center"
+          >
+            <Slider.Track className="relative h-1.5 grow rounded-full bg-line">
+              <Slider.Range className="absolute h-full rounded-full bg-accent" />
+            </Slider.Track>
+            <Slider.Thumb
+              aria-label={`${s.label} length`}
+              className="block size-5 rounded-full bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            />
+          </Slider.Root>
+        </label>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange(DEFAULT_SEGMENT_VALUES)}
+        className="min-h-11 rounded-full border border-line px-4 type-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        Reset ring lengths
+      </button>
+    </div>
+  );
+}
+
 /** The wrapper: Variation A on load; the settings icon opens the switch; `motion` animates the change. */
 export function DiscoveryPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [design, setDesign] = useState(false);
+  const [lengths, setLengths] = useState<SegmentValues>(DEFAULT_SEGMENT_VALUES);
   const reduce = useReducedMotion();
   // Design Playground only: the main horizontal padding follows the layout preset.
   return (
@@ -514,6 +575,7 @@ export function DiscoveryPlayground() {
           design={design}
           onDesign={setDesign}
         />
+        <RingLengths values={lengths} onChange={setLengths} />
       </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -524,7 +586,11 @@ export function DiscoveryPlayground() {
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.98 }}
           transition={reduce ? { duration: 0 } : spring}
         >
-          {variation === "A" ? <VariationA design={design} /> : <VariationB design={design} />}
+          {variation === "A" ? (
+            <VariationA design={design} values={lengths} />
+          ) : (
+            <VariationB design={design} values={lengths} />
+          )}
         </motion.div>
       </AnimatePresence>
       <BottomBar />
