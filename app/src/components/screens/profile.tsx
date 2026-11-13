@@ -357,13 +357,13 @@ export function ProfileCardView({
             <T k="openChat" />
           </button>
         ) : interestSent ? (
-          <p className="type-sm">
+          <p className="type-sm text-muted">
             <T k="interestSent" />
           </p>
         ) : (
           <ExpressInterest title={t("expressInterest")} balance={balance} onChoose={onChoose} />
         )}
-        {note && <p className="type-sm">{note}</p>}
+        {note && <p className="type-sm text-muted">{note}</p>}
         {!matchId && (
           <button type="button" className="min-h-11 w-full type-sm text-muted" onClick={onPass}>
             <T k="notForMe" />

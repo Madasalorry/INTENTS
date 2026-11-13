@@ -169,7 +169,7 @@ export function InboxCard({
       <div className="mt-4">
         <ExpressInterest title={t("expressInterestBack")} balance={balance} onChoose={onReply} />
       </div>
-      {note && <p className="mt-2 type-sm">{note}</p>}
+      {note && <p className="mt-2 type-sm text-muted">{note}</p>}
       <button type="button" className={`mt-2 ${S.secondary}`} onClick={onDismiss}>
         <T k="notForMe" />
       </button>
