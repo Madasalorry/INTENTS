@@ -559,3 +559,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Safety:** unknown ids and repeats are ignored, nothing is dropped or duplicated, and nothing saved means today's order. The Block and Unmatch confirms and the report form are unchanged.
 - **Not done:** You section order (next PR).
 - **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Section order on live You (PR 5)
+
+- **What:** live You renders by the order saved in the playground (`you:B`) and published with "Publish to demo". Top: photo ring and tabs. Edit view: the form and the allocations graph, with Save (and its note) always last.
+- **Safety:** unknown ids and repeats are ignored, nothing is dropped or duplicated, nothing saved means today's order. The graph stays optional (shown only when your data is loaded) and private to you. Save still saves the same fields.
+- **Not done:** the Notice and Express interest redesigns.
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.

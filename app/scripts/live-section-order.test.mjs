@@ -100,3 +100,38 @@ test("wiring: the live Chat card renders its parts by the saved order and keeps 
   assert.match(chat, /<ConfirmDialog\s+open=\{confirmBlock\}/);
   assert.match(chat, /<ConfirmDialog\s+open=\{confirmUnmatch\}/);
 });
+
+const YOU_TOP = [
+  { id: "header", from: ["header"] },
+  { id: "tabs", from: ["mode", "form"] },
+];
+const YOU_EDIT = [
+  { id: "form", from: ["form"] },
+  { id: "allocations", from: ["allocations"] },
+  { id: "save", from: [] },
+];
+
+test("You: the photo ring and tabs move; in the edit view the form and graph move, and Save is always last", () => {
+  assert.deepEqual(liveOrder(YOU_TOP, undefined), ["header", "tabs"]);
+  assert.deepEqual(liveOrder(YOU_TOP, ["mode", "form", "header"]), ["tabs", "header"]);
+  assert.deepEqual(liveOrder(YOU_EDIT, undefined), ["form", "allocations", "save"]);
+  assert.deepEqual(liveOrder(YOU_EDIT, ["allocations", "save", "form"]), [
+    "allocations",
+    "form",
+    "save",
+  ]);
+  assert.deepEqual(liveOrder(YOU_EDIT, ["save", "allocations", "form", "bogus"]), [
+    "allocations",
+    "form",
+    "save",
+  ]);
+});
+
+test("wiring: live You reads you:B for both lists, keeps Save and the note together, and the graph stays optional", () => {
+  const you = read("src/components/screens/you.tsx");
+  assert.equal((you.match(/useLiveSectionOrder\("you:B"/g) ?? []).length, 2);
+  assert.match(you, /topOrder\.map\(\(id\) => \(/);
+  assert.match(you, /editOrder\.map\(\(id\) => \(/);
+  assert.match(you, /allocations: props\.allocations \? \(/);
+  assert.match(you, /onClick=\{props\.onSave\}[\s\S]{0,200}\{note &&/);
+});

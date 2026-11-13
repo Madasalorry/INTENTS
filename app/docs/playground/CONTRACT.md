@@ -60,3 +60,8 @@ Badges are words, never medals: no stars, flames, crowns, trophies, meters, fill
 
 - Live **Chat** follows `chat:B`: the match header, the safety actions (with the report form) and the messages move with the saved order. The **message box always stays last**, so a published design cannot make Chat hard to use. Nothing saved, or junk, keeps the built-in order. Block and Unmatch still ask first.
 - Inbox has a single playground section, so it has no order to apply. You follows in its own PR.
+
+## Update 2026-11-13: section order on live You
+
+- Live **You** follows `you:B` in two places. At the top, the photo ring and the tabs (the playground's Edit-or-preview and form sections) swap by their saved order. Inside the Edit view, the form and the "Recent intent allocations" graph follow the saved order, and **Save always stays last** (with its note). Preview is unchanged. Nothing saved, or junk, keeps the built-in order.
+- The Intent strength section is one field inside the form, so it moves with the form, not on its own.
