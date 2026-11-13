@@ -1,20 +1,21 @@
 @import "tailwindcss";
 
 /*
- * The live design: reverted to the original "warm-paper" palette
- * (docs/playground/designs/original-warm-paper.json; "midnight" was midnight-2026-11-10.json).
- * These values are the defaults in src/lib/playground/tokens.ts, and scripts/live-design.test.mjs
- * keeps the two in step. Colours and fonts live in @theme so Tailwind's utilities use them.
+ * The live design: reverted back to the "midnight" design of 2026-11-10
+ * (docs/playground/designs/midnight-2026-11-10.json; the warm-paper revert of 2026-11-13 is
+ * saved as warm-paper-2026-11-13.json). These values are the defaults in
+ * src/lib/playground/tokens.ts, and scripts/live-design.test.mjs keeps the two in step. Colours
+ * and fonts live in @theme so Tailwind's utilities use them.
  */
 @theme {
-  --color-bg: #f4efe6;
-  --color-surface: #fffdf8;
-  --color-ink: #1c1915;
-  --color-muted: #6b645b;
-  --color-accent: #b4532a;
-  --color-accent-ink: #fff8f3;
-  --color-line: #e4dcd0;
-  /* TODO (Phase 4, Inbox screen): tuned for the midnight bg, now under AA 4.5:1 on warm-paper. */
+  --color-bg: #12141c;
+  --color-surface: #1c202c;
+  --color-ink: #eceef6;
+  --color-muted: #a6adc2;
+  --color-accent: #99a9f5;
+  --color-accent-ink: #0f1220;
+  --color-line: #313849;
+  /* Dismissed people in the Inbox: the deepest red that still meets AA (4.5:1) on surface and bg. */
   --color-dismissed: #e0606a;
   --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;

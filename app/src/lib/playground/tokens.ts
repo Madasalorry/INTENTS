@@ -22,13 +22,13 @@ export type TokenDef = {
 };
 
 export const TOKEN_DEFS: TokenDef[] = [
-  { name: "--color-bg", label: "Background", group: "colour", kind: "color", default: "#f4efe6" },
-  { name: "--color-surface", label: "Surface", group: "colour", kind: "color", default: "#fffdf8" },
-  { name: "--color-ink", label: "Ink (text)", group: "colour", kind: "color", default: "#1c1915" },
-  { name: "--color-muted", label: "Muted text", group: "colour", kind: "color", default: "#6b645b" },
-  { name: "--color-accent", label: "Accent", group: "colour", kind: "color", default: "#b4532a" },
-  { name: "--color-accent-ink", label: "Text on accent", group: "colour", kind: "color", default: "#fff8f3" },
-  { name: "--color-line", label: "Lines", group: "colour", kind: "color", default: "#e4dcd0" },
+  { name: "--color-bg", label: "Background", group: "colour", kind: "color", default: "#12141c" },
+  { name: "--color-surface", label: "Surface", group: "colour", kind: "color", default: "#1c202c" },
+  { name: "--color-ink", label: "Ink (text)", group: "colour", kind: "color", default: "#eceef6" },
+  { name: "--color-muted", label: "Muted text", group: "colour", kind: "color", default: "#a6adc2" },
+  { name: "--color-accent", label: "Accent", group: "colour", kind: "color", default: "#99a9f5" },
+  { name: "--color-accent-ink", label: "Text on accent", group: "colour", kind: "color", default: "#0f1220" },
+  { name: "--color-line", label: "Lines", group: "colour", kind: "color", default: "#313849" },
 
   { name: "--font-sans", label: "Body font", group: "type", kind: "font", default: '"Source Sans 3", ui-sans-serif, system-ui, sans-serif' },
   { name: "--font-display", label: "Display font", group: "type", kind: "font", default: '"Fraunces", ui-serif, Georgia, serif' },
