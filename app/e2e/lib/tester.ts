@@ -289,9 +289,11 @@ export class Tester {
       .toBe(true);
   }
 
-  /** The balance shown in the page header, e.g. "7 tokens today" -> 7. */
+  /** The balance shown in the page header, e.g. "7 INTENTS today" -> 7. Read via the copy key so it
+   *  survives wording changes (the header word is `tokensToday` in copy.ts, whatever it says). */
   async headerBalance() {
-    const text = await this.page.getByText(/\d+ tokens today/).first().innerText();
+    const suffix = t("tokensToday", { n: 0 }).replace(/^\s*0\s*/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const text = await this.page.getByText(new RegExp(`\\d+\\s+${suffix}`)).first().innerText();
     return Number(text.match(/(\d+)/)![1]);
   }
 
