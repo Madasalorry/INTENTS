@@ -156,7 +156,11 @@ export const getMe = createServerFn({ method: "GET" })
     `;
     const sid = await sessionId();
     await emitOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
-    const accepted = await noticeAccepted(sql.query.bind(sql), context.userId);
+    // Owner decision 2026-11-13: in DEMO_MODE the privacy notice is skipped for everyone (all users are
+    // allowlisted, DEMO_ALLOWED_EMAIL). No consent is recorded then — this intentionally overrides
+    // RETENTION-01's recorded agreement for the closed beta. A public build must NOT run with DEMO_MODE
+    // set, or must re-enable the notice (see FINAL-LEGAL-01 / REVIEW-PUBLIC-01).
+    const accepted = demoMode() || (await noticeAccepted(sql.query.bind(sql), context.userId));
     if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
     await touchLastActive(sql, context.userId);
@@ -202,7 +206,7 @@ export const saveProfile = createServerFn({ method: "POST" })
       return { ok: false as const, error };
     };
     // No profile (the first personal data stored) without the recorded agreement to the current notice.
-    if (!(await noticeAccepted(sql.query.bind(sql), context.userId))) return refuse("notice");
+    if (!demoMode() && !(await noticeAccepted(sql.query.bind(sql), context.userId))) return refuse("notice");
     if (!data.displayName || !data.city) return refuse("incomplete");
     if (!Number.isFinite(data.age) || data.age < 18) return refuse("age");
     if (!INTENTS.includes(data.intent)) return refuse("intent");
