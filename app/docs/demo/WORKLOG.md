@@ -543,3 +543,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **How:** `readPublished` returns `icons` (null unless the set id is known, size is 0.5 to 2 and stroke is 0.5 to 4; override keys and values must be short slugs). `usePublishedDesign` returns `{ modules, icons }`. The route builds its renderer from the published icons, or from `LIVE_ICONS`; an unknown icon name falls back to the set default, and any error draws nothing.
 - **Not changed:** the playground components, `copy.ts`, product rules, scoring, the default look.
 - **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Section order on live Discover (PR 3 of 6)
+
+- **What:** the live Discover screen renders its parts in the order saved in the playground (key `discovery:A`) and published with "Publish to demo". Parts: the ring, the profile (card and Intent level picker move together) and Previous / Next (always last).
+- **How:** `lib/live-section-order.ts` (pure `liveOrder`), `readPublished` returns `screens`, `SectionOrderContext` and `useLiveSectionOrder` in `design-context.ts`, provided by the route. No drag on live screens, so no `motion` approval is needed.
+- **Safety:** unknown ids and repeats are ignored; no part is ever dropped or duplicated. Nothing saved means the built-in order, so the default look is unchanged.
+- **Not done:** Inbox, Chat and You section order (next PRs).
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.

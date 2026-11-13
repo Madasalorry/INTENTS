@@ -12,6 +12,8 @@ export type PublishedLook = {
   preset: "classic" | "compact" | "spacious" | null;
   /** Icon set, per-slot choices, size and stroke. Null when missing or any part is out of range. */
   icons: PublishedIcons | null;
+  /** Saved section orders per screen and variation, for example "discovery:A" -> ["level", "ring"]. */
+  screens: Record<string, string[]>;
 };
 
 export type PublishedIcons = {
@@ -102,5 +104,15 @@ export function readPublished(
       strokeWidth: rawIcons.strokeWidth,
     };
   }
-  return { tokens, tierColors, modules, preset, icons };
+
+  // Section orders: only well-formed keys and ids, and small lists, so a bad design cannot bloat anything.
+  const screens: Record<string, string[]> = {};
+  const rawScreens = layout && isRecord(layout.screens) ? layout.screens : {};
+  for (const [key, ids] of Object.entries(rawScreens).slice(0, 30)) {
+    if (!/^[a-z0-9-]{1,40}:[A-Za-z0-9]{1,10}$/.test(key) || !Array.isArray(ids)) continue;
+    screens[key] = ids
+      .filter((id): id is string => typeof id === "string" && isSlug(id))
+      .slice(0, 20);
+  }
+  return { tokens, tierColors, modules, preset, icons, screens };
 }

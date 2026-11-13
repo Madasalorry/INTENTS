@@ -96,7 +96,7 @@ test("the live Discover and You stacks and the main page padding read the layout
   const discover = read("src/routes/index.tsx");
   assert.match(
     discover,
-    /<div className="space-y-\[var\(--preset-gap,0\.75rem\)\]">\s*<DiscoverRing/,
+    /<div className="space-y-\[var\(--preset-gap,0\.75rem\)\]">\s*\{order\.map/,
   );
   const you = read("src/components/screens/you.tsx");
   assert.match(you, /space-y-\[var\(--preset-gap,1rem\)\] motion-fade-in/);
@@ -167,11 +167,11 @@ test("the hook passes the known icon sets and returns icons beside the modules; 
   assert.match(hook, /const ICON_SET_IDS = ICON_SETS\.map\(\(set\) => set\.id\)/);
   assert.match(hook, /readPublished\(published\.designJson, MODULE_IDS, ICON_SET_IDS\)/);
   assert.match(hook, /if \(look\.icons\) setIcons\(look\.icons\)/);
-  assert.match(hook, /return \{ modules, icons \};/);
+  assert.match(hook, /return \{ modules, icons, screens \};/);
   const routeFile = read("src/routes/index.tsx");
   assert.match(
     routeFile,
-    /const \{ modules: designModules, icons: publishedIcons \} = usePublishedDesign\(\)/,
+    /const \{ modules: designModules, icons: publishedIcons, screens \} = usePublishedDesign\(\)/,
   );
   assert.match(routeFile, /publishedIcons \? makeIconRenderer\(publishedIcons\) : renderLiveIcon/);
   assert.match(routeFile, /const renderLiveIcon = makeIconRenderer\(LIVE_ICONS\)/);
