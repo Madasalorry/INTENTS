@@ -9,7 +9,7 @@ import { useT } from "./copy-hooks";
  * `motion` on Discover only). The person's photo sits inside four segments, one per part of the
  * score (docs/14): Distance, Age, Intent, Active. Each segment fills its quarter of the ring by its
  * share (tenths), so it is indicative. No number is ever shown: not on the ring, not in the labels,
- * not in the screen-reader text. Colours are the accent token; speed follows `--motion-duration`
+ * not in the screen-reader text. Colours run from a soft blue into the accent token, with a soft glow; speed follows `--motion-duration`
  * (0 turns it off) and the draw is skipped under reduced motion.
  */
 const PARTS: { id: keyof RingParts; label: CopyKey }[] = [
@@ -18,7 +18,9 @@ const PARTS: { id: keyof RingParts; label: CopyKey }[] = [
   { id: "intent", label: "ringIntent" },
   { id: "active", label: "ringActive" },
 ];
-const OPACITY = [1, 0.82, 0.66, 0.5];
+/** Segment colours run from a soft sky blue into the accent (the mockup look); only the blue is fixed. */
+const MIX = [0, 35, 70, 100];
+const segmentColor = (i: number) => `color-mix(in oklab, var(--color-accent) ${MIX[i]}%, #7dd3fc)`;
 const C = 130;
 const R = 88;
 const SLOT = 90;
@@ -71,7 +73,7 @@ export function DiscoverRing({
     reduce || seconds <= 0 ? { duration: 0 } : { duration: seconds * 4, ease: "easeOut" as const };
   return (
     <div
-      className="relative mx-auto aspect-square w-full max-w-[14rem]"
+      className="relative mx-auto aspect-square w-full max-w-[15rem]"
       data-testid="discover-ring"
     >
       <svg
@@ -79,6 +81,9 @@ export function DiscoverRing({
         className="absolute inset-0 h-full w-full"
         role="img"
         aria-label={t("ringAria", { name })}
+        style={{
+          filter: "drop-shadow(0 0 6px color-mix(in oklab, var(--color-accent) 55%, transparent))",
+        }}
       >
         <circle
           cx={C}
@@ -97,8 +102,7 @@ export function DiscoverRing({
               key={part.id}
               d={arc(R, from, to)}
               fill="none"
-              stroke="var(--color-accent)"
-              strokeOpacity={OPACITY[i]}
+              stroke={segmentColor(i)}
               strokeWidth="14"
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0 }}
