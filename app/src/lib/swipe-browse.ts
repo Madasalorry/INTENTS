@@ -17,8 +17,11 @@ export const SWIPE = {
   flickPxPerMs: 0.5,
   /** A flick must also travel at least this far. */
   flickMinPx: 40,
-  /** Touches that start this close to either edge are left to the browser (iOS back swipe). */
-  edgeGuardPx: 24,
+  /**
+   * Touches that start this close to either edge are left to the browser. 0 (owner decision
+   * 2026-11-13): swipe works right up to the edges, since a page cannot block the OS back swipe anyway.
+   */
+  edgeGuardPx: 0,
   /** How far the content follows the finger when there is nobody in that direction. */
   rubber: 0.35,
 } as const;
@@ -65,8 +68,52 @@ export function decide({
   return far || flick ? direction : "back";
 }
 
-/** True when a touch starts inside the outer edge band, where the browser's own back swipe lives. */
+/** True when a touch starts inside the outer edge band (none while edgeGuardPx is 0). */
 export function edgeGuard(x: number, width: number): boolean {
-  if (!(width > 0)) return false;
+  if (!(width > 0) || SWIPE.edgeGuardPx <= 0) return false;
   return x < SWIPE.edgeGuardPx || x > width - SWIPE.edgeGuardPx;
+}
+
+/** A horizontally scrolling photo strip's scroll position. */
+export type StripMetrics = { scrollLeft: number; clientWidth: number; scrollWidth: number };
+
+/** Sub-pixel slack, so a strip resting a fraction of a pixel short of its end counts as at the end. */
+const STRIP_SLACK_PX = 1;
+
+/**
+ * Whether a strip can still scroll for a drag of dx: a leftward drag (dx < 0) reveals the next
+ * photo, a rightward one the previous photo.
+ */
+export function stripCanScroll(strip: StripMetrics, dx: number): boolean {
+  if (dx < 0) return strip.scrollLeft + strip.clientWidth < strip.scrollWidth - STRIP_SLACK_PX;
+  if (dx > 0) return strip.scrollLeft > STRIP_SLACK_PX;
+  return false;
+}
+
+/**
+ * Who a horizontal drag moves, decided once from its first locked movement: the photo strip while
+ * it can still scroll that way, otherwise the card (which browses people).
+ */
+export function dragTarget(strip: StripMetrics | null, dx: number): "strip" | "card" {
+  return strip && stripCanScroll(strip, dx) ? "strip" : "card";
+}
+
+/** The strip's scrollLeft while dragged dx from startLeft, kept inside the strip. */
+export function stripScrollLeft(startLeft: number, dx: number, strip: StripMetrics): number {
+  const max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  return Math.min(max, Math.max(0, startLeft - dx));
+}
+
+/** The photo offset nearest to scrollLeft (the start when there are none). */
+export function nearestSnap(scrollLeft: number, offsets: number[]): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  for (const offset of offsets) {
+    const distance = Math.abs(offset - scrollLeft);
+    if (distance < bestDistance) {
+      best = offset;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }

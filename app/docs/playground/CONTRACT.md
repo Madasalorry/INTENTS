@@ -79,3 +79,7 @@ animated Discover ring (`motion`, Discover only, docs/16) and by `StaticProfileR
 view. Not touched: You (Preview/Edit), Landing and Onboarding keep their own decorative, dataless
 rings (no other person's score exists on those screens); Chat's header has no ring (would need new
 server-side scoring work for matched pairs, left for a separate decision).
+## Update 2026-11-13: swipe to browse (playground demo only, PR 1 of 2)
+
+- `SwipeBrowse` (`components/screens/swipe-browse.tsx`) exists and is demoed **only** on the playground's original Discover screen (`MockDiscover`), with `BrowseNav variant="icons"` as the keyboard, screen-reader and no-swipe alternative. Swipe only browses (left next, right previous); it never sends, passes, dismisses or spends.
+- Live Discover still uses the visible text Previous / Next buttons until PR 2, which needs the owner's approval of this demo.

@@ -153,18 +153,18 @@ export function OnboardingView({
   );
 }
 
-export type BrowseNavVariant = "text" | "quiet" | "icons";
+export type BrowseNavVariant = "text" | "icons";
+
+const ICON_BUTTON =
+  "inline-flex size-11 items-center justify-center rounded-[var(--radius-full,9999px)] border border-line aria-disabled:opacity-40";
 
 /**
- * Previous / Next through the Discover list. `variant` (for use with SwipeBrowse; PR 1 demos it in
- * the playground only):
+ * Previous / Next through the Discover list.
  * - "text" (default): the visible text buttons, unchanged.
- * - "quiet": the same buttons, visually hidden until one has keyboard focus (keyboard and
- *   screen-reader alternative to swiping, WCAG 2.5.1).
- * - "icons": 44 px chevron buttons for pointer users who cannot swipe (WCAG 2.5.1 / 2.5.7), named
- *   by the same copy keys.
- * The non-text variants keep focus at the ends (aria-disabled, not disabled) and announce the
- * position in a polite status region only after a move, never on first render; focus never moves.
+ * - "icons" (owner decision 2026-11-13, for screens with SwipeBrowse): 44 px chevron buttons named
+ *   by the same copy keys, for keyboard, screen-reader and no-swipe pointer users (WCAG 2.5.1 /
+ *   2.5.7). They stay focusable at the ends (aria-disabled, not disabled), and the position is
+ *   announced in a polite status region only after a move, never on first render; focus never moves.
  */
 export function BrowseNav({
   index,
@@ -212,61 +212,29 @@ export function BrowseNav({
     </span>
   );
 
-  if (variant === "icons") {
-    const icon =
-      "inline-flex size-11 items-center justify-center rounded-[var(--radius-full,9999px)] border border-line aria-disabled:opacity-40";
-    return (
-      <nav className="flex items-center justify-between" aria-label={t("discoverBrowse")}>
-        <button
-          type="button"
-          aria-label={t("discoverPrevious")}
-          aria-disabled={atStart}
-          className={icon}
-          onClick={atStart ? undefined : onPrevious}
-        >
-          <ChevronLeft aria-hidden className="size-5" />
-        </button>
-        <span className="sr-only">
-          <T k="discoverPosition" vars={{ n: index + 1, total }} />
-        </span>
-        {status}
-        <button
-          type="button"
-          aria-label={t("discoverNext")}
-          aria-disabled={atEnd}
-          className={icon}
-          onClick={atEnd ? undefined : onNext}
-        >
-          <ChevronRight aria-hidden className="size-5" />
-        </button>
-      </nav>
-    );
-  }
-
   return (
-    <nav
-      className="flex items-center justify-between type-sm sr-only focus-within:not-sr-only"
-      aria-label={t("discoverBrowse")}
-    >
+    <nav className="flex items-center justify-between" aria-label={t("discoverBrowse")}>
       <button
         type="button"
+        aria-label={t("discoverPrevious")}
         aria-disabled={atStart}
-        className="min-h-11 px-3 aria-disabled:opacity-40"
+        className={ICON_BUTTON}
         onClick={atStart ? undefined : onPrevious}
       >
-        <T k="discoverPrevious" />
+        <ChevronLeft aria-hidden className="size-5" />
       </button>
-      <span className="text-muted">
+      <span className="sr-only">
         <T k="discoverPosition" vars={{ n: index + 1, total }} />
       </span>
       {status}
       <button
         type="button"
+        aria-label={t("discoverNext")}
         aria-disabled={atEnd}
-        className="min-h-11 px-3 aria-disabled:opacity-40"
+        className={ICON_BUTTON}
         onClick={atEnd ? undefined : onNext}
       >
-        <T k="discoverNext" />
+        <ChevronRight aria-hidden className="size-5" />
       </button>
     </nav>
   );

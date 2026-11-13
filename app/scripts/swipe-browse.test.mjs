@@ -5,7 +5,17 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { SWIPE, decide, edgeGuard, lockAxis, rubberBand } from "../src/lib/swipe-browse.ts";
+import {
+  SWIPE,
+  decide,
+  dragTarget,
+  edgeGuard,
+  lockAxis,
+  nearestSnap,
+  rubberBand,
+  stripCanScroll,
+  stripScrollLeft,
+} from "../src/lib/swipe-browse.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 const read = (rel) => readFileSync(join(SRC, rel), "utf8");
@@ -22,7 +32,7 @@ test("SWIPE keeps the agreed tunable constants", () => {
       commitFraction: 0.25,
       flickPxPerMs: 0.5,
       flickMinPx: 40,
-      edgeGuardPx: 24,
+      edgeGuardPx: 0,
       rubber: 0.35,
     },
   );
@@ -99,15 +109,58 @@ test("decide with zero width only commits on a flick", () => {
   assert.equal(decide({ ...base, width: 0, dx: -60, elapsedMs: 50 }), "next");
 });
 
-test("edgeGuard covers only the outer 24 px on each side", () => {
-  assert.equal(edgeGuard(0, 393), true);
-  assert.equal(edgeGuard(23, 393), true);
-  assert.equal(edgeGuard(24, 393), false);
-  assert.equal(edgeGuard(200, 393), false);
-  assert.equal(edgeGuard(369, 393), false);
-  assert.equal(edgeGuard(370, 393), true);
-  assert.equal(edgeGuard(392, 393), true);
+test("edgeGuard is off (0 px, owner decision 2026-11-13): swipe works up to the edges", () => {
+  for (const x of [0, 1, 23, 200, 370, 392, 393]) assert.equal(edgeGuard(x, 393), false, String(x));
   assert.equal(edgeGuard(10, 0), false);
+});
+
+// Two photos of 365 px: scrollWidth 730.
+const at = (scrollLeft, scrollWidth = 730, clientWidth = 365) => ({
+  scrollLeft,
+  scrollWidth,
+  clientWidth,
+});
+
+test("stripCanScroll: leftward drags need room on the right, rightward drags room on the left", () => {
+  assert.equal(stripCanScroll(at(0), -50), true);
+  assert.equal(stripCanScroll(at(0), 50), false);
+  assert.equal(stripCanScroll(at(365), -50), false);
+  assert.equal(stripCanScroll(at(365), 50), true);
+  assert.equal(stripCanScroll(at(180), -50), true);
+  assert.equal(stripCanScroll(at(180), 50), true);
+  // Sub-pixel resting positions count as at the end.
+  assert.equal(stripCanScroll(at(364.5), -50), false);
+  assert.equal(stripCanScroll(at(0.5), 50), false);
+  // One photo never scrolls.
+  assert.equal(stripCanScroll(at(0, 365), -50), false);
+  assert.equal(stripCanScroll(at(0, 365), 50), false);
+  assert.equal(stripCanScroll(at(100), 0), false);
+});
+
+test("dragTarget: the strip while it can scroll that way, else the card browses", () => {
+  assert.equal(dragTarget(null, -50), "card");
+  assert.equal(dragTarget(null, 50), "card");
+  assert.equal(dragTarget(at(0), -50), "strip");
+  assert.equal(dragTarget(at(0), 50), "card");
+  assert.equal(dragTarget(at(365), -50), "card");
+  assert.equal(dragTarget(at(365), 50), "strip");
+  assert.equal(dragTarget(at(0, 365), -50), "card");
+});
+
+test("stripScrollLeft follows the finger and stays inside the strip", () => {
+  assert.equal(stripScrollLeft(0, -100, at(0)), 100);
+  assert.equal(stripScrollLeft(365, 100, at(365)), 265);
+  assert.equal(stripScrollLeft(0, -500, at(0)), 365);
+  assert.equal(stripScrollLeft(0, 100, at(0)), 0);
+  assert.equal(stripScrollLeft(0, -100, at(0, 300, 365)), 0);
+});
+
+test("nearestSnap picks the closest photo offset", () => {
+  assert.equal(nearestSnap(100, [0, 365]), 0);
+  assert.equal(nearestSnap(183, [0, 365]), 365);
+  assert.equal(nearestSnap(182, [0, 365]), 0);
+  assert.equal(nearestSnap(700, [0, 365, 730]), 730);
+  assert.equal(nearestSnap(50, []), 0);
 });
 
 const component = read("components/screens/swipe-browse.tsx");
@@ -128,16 +181,36 @@ test("swipe only browses: no like / nope, stamps, hearts or interest calls", () 
   }
 });
 
-test("the wrapper is pan-y, skips controls and the photo strip, and is off for one person", () => {
+test("the wrapper is pan-y, swipes over controls, skips text fields only, and is off for one person", () => {
   assert.match(component, /touchAction:\s*"pan-y pinch-zoom"/);
-  assert.match(component, /\[data-no-swipe\]/);
-  assert.match(component, /\[role="slider"\]/);
-  assert.match(component, /\[role="radio"\]/);
+  assert.match(
+    component,
+    /const NO_SWIPE = 'input, textarea, select, \[contenteditable="true"\]';/,
+  );
+  assert.doesNotMatch(component, /data-no-swipe|\[role="slider"\]|\[role="radio"\]|'button,/);
+  assert.match(component, /const STRIP = "\[data-swipe-scroll\]"/);
+  assert.match(component, /data-swipe-browse=""/);
   assert.match(component, /setPointerCapture/);
+  assert.match(component, /suppressClick\.current = true/);
   assert.match(component, /total > 1/);
   assert.match(component, /data-testid=\{testId\}/);
   assert.match(component, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(component, /addEventListener\(\s*["']keydown/, "no global arrow keys");
+});
+
+test("the photo strip handoff: target fixed at the lock, scrolled by hand, snapped on release", () => {
+  const move = component.slice(
+    component.indexOf("onPointerMove="),
+    component.indexOf("onPointerUp="),
+  );
+  const lock = move.slice(move.indexOf("if (!g.axis)"), move.indexOf("g.dx = dx;"));
+  assert.match(lock, /g\.target = dragTarget\(g\.strip, dx\)/, "decided once, at the first lock");
+  assert.match(lock, /scrollSnapType = "none"/);
+  assert.match(move, /stripScrollLeft\(g\.stripStart, dx, g\.strip\)/);
+  assert.match(component, /nearestSnap\(strip\.scrollLeft, stripOffsets\(strip\)\)/);
+  assert.match(component, /behavior: "smooth"/);
+  assert.match(component, /const instant = reducedMotion\(\) \|\| settleMs\(strip\) === 0/);
+  assert.match(component, /window\.setTimeout\(restore, \d+\)/);
 });
 
 test("robust on iOS: resets on pointerdown, lostpointercapture and pagehide; no pointer preventDefault", () => {
@@ -159,13 +232,18 @@ test("robust on iOS: resets on pointerdown, lostpointercapture and pagehide; no 
   assert.match(component, /window\.setTimeout\(finish, ms \+ \d+\)/);
 });
 
-test("Gallery's photo strip carries data-no-swipe", () => {
+test("Gallery's photo strip carries data-swipe-scroll; pan-y only inside a swipe wrapper", () => {
   const profile = read("components/screens/profile.tsx");
   const gallery = profile.slice(
     profile.indexOf("export function Gallery"),
     profile.indexOf("export type PublicProfileProps"),
   );
-  assert.match(gallery, /<div\s+data-no-swipe\s+className="[^"]*overflow-x-auto/);
+  assert.match(gallery, /<div\s+data-swipe-scroll\s+className="[^"]*overflow-x-auto/);
+  assert.doesNotMatch(profile, /data-no-swipe|touch-action|touchAction/);
+  assert.match(
+    read("styles.css"),
+    /\[data-swipe-browse\] \[data-swipe-scroll\] \{\s*touch-action: pan-y pinch-zoom;\s*\}/,
+  );
 });
 
 const shell = read("components/screens/shell.tsx");
@@ -176,7 +254,7 @@ const nav = shell.slice(
 const part = (from, to) => nav.slice(nav.indexOf(from), to ? nav.indexOf(to) : undefined);
 
 test("BrowseNav: variant text is the default and its markup is unchanged", () => {
-  assert.match(shell, /export type BrowseNavVariant = "text" \| "quiet" \| "icons";/);
+  assert.match(shell, /export type BrowseNavVariant = "text" \| "icons";/);
   assert.match(nav, /variant = "text"/);
   const text = part('if (variant === "text")', "const atStart");
   assert.match(
@@ -198,29 +276,22 @@ test("BrowseNav: variant text is the default and its markup is unchanged", () =>
   assert.doesNotMatch(text, /aria-live|role="status"|sr-only/);
 });
 
-test("BrowseNav: quiet hides the same text buttons until keyboard focus", () => {
-  const quiet = part("sr-only focus-within:not-sr-only");
-  assert.match(quiet, /k="discoverPrevious"/);
-  assert.match(quiet, /k="discoverNext"/);
-  assert.match(quiet, /k="discoverPosition"/);
-  assert.match(quiet, /aria-disabled=\{atStart\}/);
-  assert.match(quiet, /aria-disabled=\{atEnd\}/);
-  assert.match(quiet, /min-h-11/);
-  assert.match(quiet, /\{status\}/);
-});
-
 test("BrowseNav: icons are 44 px chevrons named by the existing copy keys", () => {
-  const icons = part('if (variant === "icons")', "return (\n    <nav\n");
-  assert.match(icons, /size-11/);
+  const icons = part("const atStart");
+  assert.match(shell, /const ICON_BUTTON =\s*"inline-flex size-11 /);
   assert.match(icons, /aria-label=\{t\("discoverPrevious"\)\}/);
   assert.match(icons, /aria-label=\{t\("discoverNext"\)\}/);
   assert.match(icons, /aria-disabled=\{atStart\}/);
   assert.match(icons, /aria-disabled=\{atEnd\}/);
+  assert.match(icons, /onClick=\{atStart \? undefined : onPrevious\}/);
+  assert.match(icons, /onClick=\{atEnd \? undefined : onNext\}/);
+  assert.doesNotMatch(icons, /\sdisabled=/, "focus stays at the ends");
   assert.match(icons, /<ChevronLeft aria-hidden/);
   assert.match(icons, /<ChevronRight aria-hidden/);
   assert.match(icons, /<span className="sr-only">\s*<T k="discoverPosition"/);
   assert.match(icons, /\{status\}/);
   assert.match(shell, /import \{ ChevronLeft, ChevronRight \} from "lucide-react";/);
+  assert.doesNotMatch(nav, /quiet|focus-within:not-sr-only/);
 });
 
 test("BrowseNav: the polite status speaks only after a move and never takes focus", () => {
@@ -231,14 +302,12 @@ test("BrowseNav: the polite status speaks only after a move and never takes focu
   assert.doesNotMatch(nav, /\.focus\(|autoFocus/);
 });
 
-test("live Discover is untouched in PR 1; the playground demo compares the three variants", () => {
-  assert.doesNotMatch(read("routes/index.tsx"), /SwipeBrowse|variant=|quiet/);
+test("live Discover is untouched in PR 1; the playground demo uses the icon controls", () => {
+  assert.doesNotMatch(read("routes/index.tsx"), /SwipeBrowse|variant=/);
   const screens = read("components/playground/preview/screens.tsx");
   assert.match(screens, /<SwipeBrowse/);
-  assert.match(screens, /<BrowseNav\s+variant=\{variant\}/);
-  assert.match(screens, /useState<BrowseNavVariant>\("quiet"\)/);
-  assert.match(screens, /Browse controls/);
-  assert.match(screens, /\["quiet", "Hidden"\],\s*\["icons", "Icons"\],\s*\["text", "Text"\]/);
+  assert.match(screens, /controls=\{\s*<BrowseNav\s+variant="icons"/);
+  assert.doesNotMatch(screens, /Browse controls|"Hidden"/);
 });
 
 test("swipe keyframes are used only by reduced-motion-safe utilities on the motion tokens", () => {

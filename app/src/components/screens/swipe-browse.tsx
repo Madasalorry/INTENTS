@@ -1,10 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { decide, edgeGuard, lockAxis, rubberBand, type SwipeAxis } from "@/lib/swipe-browse";
+import {
+  decide,
+  dragTarget,
+  edgeGuard,
+  lockAxis,
+  nearestSnap,
+  rubberBand,
+  stripScrollLeft,
+  type SwipeAxis,
+} from "@/lib/swipe-browse";
 
-/** Gestures that start on these keep their own behaviour (the level picker, links, the photo strip). */
-const NO_SWIPE =
-  'button, a, input, select, textarea, label, [role="slider"], [role="radio"], [data-no-swipe]';
+/**
+ * Gestures that start in text fields keep their own behaviour (typing, selecting). Everything else
+ * swipes, controls included: a tap still clicks; only a drag that locks horizontal swipes.
+ */
+const NO_SWIPE = 'input, textarea, select, [contenteditable="true"]';
+/** A horizontally scrolling photo strip inside the card (Gallery), handed the drag while it can scroll. */
+const STRIP = "[data-swipe-scroll]";
 
 type Gesture = {
   id: number;
@@ -14,7 +27,38 @@ type Gesture = {
   width: number;
   axis?: SwipeAxis;
   dx: number;
+  /** Who this drag moves, fixed at the horizontal lock. */
+  target?: "strip" | "card";
+  strip: HTMLElement | null;
+  stripStart: number;
 };
+
+function stripOffsets(strip: HTMLElement): number[] {
+  const left = strip.getBoundingClientRect().left;
+  return Array.from(strip.children).map(
+    (child) => child.getBoundingClientRect().left - left + strip.scrollLeft,
+  );
+}
+
+/** Snap a hand-scrolled strip to its nearest photo, then give it back its CSS scroll snapping. */
+function snapStrip(strip: HTMLElement) {
+  const left = nearestSnap(strip.scrollLeft, stripOffsets(strip));
+  const instant = reducedMotion() || settleMs(strip) === 0;
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    strip.removeEventListener("scrollend", restore);
+    strip.style.scrollSnapType = "";
+  };
+  if (instant || Math.abs(strip.scrollLeft - left) < 1) {
+    strip.scrollLeft = left;
+    return restore();
+  }
+  strip.addEventListener("scrollend", restore);
+  window.setTimeout(restore, 1000);
+  strip.scrollTo({ left, behavior: "smooth" });
+}
 
 function reducedMotion(): boolean {
   try {
@@ -34,8 +78,10 @@ function settleMs(el: HTMLElement): number {
 /**
  * Swipe to browse the Discover list: swipe left for the next person, right for the previous one.
  * Browsing only. A swipe never sends interest, spends, passes, dismisses, blocks or reports. The
- * caller keeps a Previous / Next control (BrowseNav, `quiet`) as the keyboard and screen-reader
- * alternative. Native Pointer Events and CSS only; no neighbouring profile is mounted while dragging.
+ * caller keeps a Previous / Next control (BrowseNav, variant "icons") for keyboard, screen-reader
+ * and no-swipe users. Swipe works everywhere on the card: edges, controls (a tap still clicks) and
+ * the photo strip, which scrolls first and browses once it is at its end. Native Pointer Events and
+ * CSS only; no neighbouring profile is mounted while dragging.
  */
 export function SwipeBrowse({
   index,
@@ -43,6 +89,7 @@ export function SwipeBrowse({
   onPrevious,
   onNext,
   children,
+  controls,
   className,
   testId,
 }: {
@@ -51,6 +98,8 @@ export function SwipeBrowse({
   onPrevious: () => void;
   onNext: () => void;
   children: ReactNode;
+  /** Previous / Next, inside the swipe area (a drag from them swipes) but not moved with the card. */
+  controls?: ReactNode;
   className?: string;
   testId?: string;
 }) {
@@ -107,6 +156,7 @@ export function SwipeBrowse({
     const g = gesture.current;
     if (!g) return;
     endDrag();
+    if (g.target === "strip" && g.strip) return snapStrip(g.strip);
     if (g.axis === "x" && !settling.current) {
       moveRef.current?.classList.remove("swipe-settle");
       place(0);
@@ -147,6 +197,10 @@ export function SwipeBrowse({
     const g = gesture.current;
     if (!g) return;
     const wasX = g.axis === "x";
+    if (g.target === "strip" && g.strip) {
+      endDrag();
+      return snapStrip(g.strip);
+    }
     const { canPrevious: prev, canNext: next } = latest.current;
     const choice = cancelled
       ? "back"
@@ -176,7 +230,8 @@ export function SwipeBrowse({
   if (!enabled) {
     return (
       <div className={className} data-testid={testId}>
-        {children}
+        <div>{children}</div>
+        {controls}
       </div>
     );
   }
@@ -186,6 +241,7 @@ export function SwipeBrowse({
       ref={wrapRef}
       className={`overflow-x-clip ${className ?? ""}`}
       style={{ touchAction: "pan-y pinch-zoom" }}
+      data-swipe-browse=""
       data-testid={testId}
       onPointerDown={(event) => {
         // Every new pointer starts clean; a second finger (a pinch) only cancels the drag.
@@ -195,7 +251,10 @@ export function SwipeBrowse({
         const target = event.target as Element | null;
         if (target?.closest(NO_SWIPE)) return;
         if (event.pointerType === "touch" && edgeGuard(event.clientX, window.innerWidth)) return;
+        const strip = target?.closest<HTMLElement>(STRIP) ?? null;
         gesture.current = {
+          strip: strip && event.currentTarget.contains(strip) ? strip : null,
+          stripStart: 0,
           id: event.pointerId,
           x: event.clientX,
           y: event.clientY,
@@ -222,13 +281,24 @@ export function SwipeBrowse({
           event.currentTarget.style.userSelect = "none";
           window.getSelection()?.removeAllRanges();
           suppressClick.current = true;
-          moveRef.current?.classList.remove(
-            "swipe-settle",
-            "swipe-enter-next",
-            "swipe-enter-previous",
-          );
+          // The photo strip takes the drag while it can still scroll this way; else the card does.
+          g.target = dragTarget(g.strip, dx);
+          if (g.target === "strip" && g.strip) {
+            g.stripStart = g.strip.scrollLeft;
+            g.strip.style.scrollSnapType = "none";
+          } else {
+            moveRef.current?.classList.remove(
+              "swipe-settle",
+              "swipe-enter-next",
+              "swipe-enter-previous",
+            );
+          }
         }
         g.dx = dx;
+        if (g.target === "strip" && g.strip) {
+          g.strip.scrollLeft = stripScrollLeft(g.stripStart, dx, g.strip);
+          return;
+        }
         const { canPrevious: prev, canNext: next } = latest.current;
         place(rubberBand(dx, dx < 0 ? next : prev));
       }}
@@ -264,6 +334,7 @@ export function SwipeBrowse({
       >
         {children}
       </div>
+      {controls}
     </div>
   );
 }

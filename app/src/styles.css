@@ -162,6 +162,14 @@
   animation: swipe-in-from-left calc(var(--motion-duration, 0.15) * 2 * 1s) var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1)) both;
   @media (prefers-reduced-motion: reduce) { animation: none; }
 }
+/*
+ * Inside a swipe wrapper the photo strip leaves horizontal touch drags to SwipeBrowse, which scrolls
+ * the photos by hand and hands over to browsing at the strip's end. Outside one (You, live Discover
+ * today) the strip keeps the browser's own horizontal scrolling.
+ */
+[data-swipe-browse] [data-swipe-scroll] {
+  touch-action: pan-y pinch-zoom;
+}
 
 /*
  * Type scale. Sizes follow --font-size-base and --font-size-display, with fallbacks equal to

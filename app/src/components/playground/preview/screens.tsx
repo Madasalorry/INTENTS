@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { t as baseT, type CopyKey } from "@/lib/copy";
 import {
   AppShell,
@@ -12,7 +12,6 @@ import {
   ProfileCardView,
   SwipeBrowse,
   YouView,
-  type BrowseNavVariant,
   type OnboardingForm,
   type Tab,
   type YouPrefs,
@@ -159,72 +158,42 @@ function cardOf(person: MockPerson, modules: Modules) {
   return { ...rest, modules };
 }
 
-const BROWSE_VARIANTS: [BrowseNavVariant, string][] = [
-  ["quiet", "Hidden"],
-  ["icons", "Icons"],
-  ["text", "Text"],
-];
-
 function MockDiscover({ modules }: { modules: Modules }) {
   const [index, setIndex] = useState(0);
   const [note, setNote] = useState("");
   const person = MOCK_PEOPLE[index];
   const previous = () => setIndex((i) => Math.max(0, i - 1));
   const next = () => setIndex((i) => Math.min(MOCK_PEOPLE.length - 1, i + 1));
-  const [variant, setVariant] = useState<BrowseNavVariant>("quiet");
-  const group = useId();
   return (
-    <div className="space-y-3">
-      {/* Playground only: compare the three Previous / Next styles before deciding PR 2. */}
-      <fieldset className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <legend className="sr-only">Browse controls</legend>
-        <span aria-hidden>Browse controls:</span>
-        {BROWSE_VARIANTS.map(([value, label]) => (
-          <label
-            key={value}
-            className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
-              variant === value ? "border-accent text-ink" : "border-line"
-            }`}
-          >
-            <input
-              type="radio"
-              name={group}
-              value={value}
-              checked={variant === value}
-              onChange={() => setVariant(value)}
-              className="sr-only"
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      {/* Swipe to browse (PR 1 demo): left for next, right for previous, browsing only. Previous /
-          Next stays as the keyboard, screen-reader and no-swipe alternative. */}
-      <SwipeBrowse
-        index={index}
-        total={MOCK_PEOPLE.length}
-        onPrevious={previous}
-        onNext={next}
-        testId="swipe-browse"
-      >
-        <ProfileCardView
-          key={person.id}
-          card={cardOf(person, modules)}
-          balance={MOCK_BALANCE}
-          note={note}
-          onChoose={() => setNote(baseT("interestSentNote"))}
-          onOpenChat={() => undefined}
-          onPass={() => setIndex((index + 1) % MOCK_PEOPLE.length)}
+    // Swipe to browse (PR 1 demo): left for next, right for previous, browsing only. The icon
+    // Previous / Next is the keyboard, screen-reader and no-swipe alternative; dragging from it swipes.
+    <SwipeBrowse
+      index={index}
+      total={MOCK_PEOPLE.length}
+      onPrevious={previous}
+      onNext={next}
+      testId="swipe-browse"
+      className="space-y-3"
+      controls={
+        <BrowseNav
+          variant="icons"
+          index={index}
+          total={MOCK_PEOPLE.length}
+          onPrevious={previous}
+          onNext={next}
         />
-      </SwipeBrowse>
-      <BrowseNav
-        variant={variant}
-        index={index}
-        total={MOCK_PEOPLE.length}
-        onPrevious={previous}
-        onNext={next}
+      }
+    >
+      <ProfileCardView
+        key={person.id}
+        card={cardOf(person, modules)}
+        balance={MOCK_BALANCE}
+        note={note}
+        onChoose={() => setNote(baseT("interestSentNote"))}
+        onOpenChat={() => undefined}
+        onPass={() => setIndex((index + 1) % MOCK_PEOPLE.length)}
       />
-    </div>
+    </SwipeBrowse>
   );
 }
 
