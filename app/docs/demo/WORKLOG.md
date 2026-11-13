@@ -536,3 +536,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Note:** `lib/playground/presets.ts` was not on `main`; it is copied verbatim from the `live-you-graph` branch so the live app can import it.
 - **Not changed:** product rules, copy, scoring, the playground components.
 - **Undo:** revert the PR, or publish with `preset` set to `classic`.
+
+## 2026-11-13 — Live app applies the published icons (PR 2 of 5, live-icons)
+
+- **What:** the live app draws the icons in the published design (set, per-slot choices, size, stroke). Nothing published, or an invalid icons block: the built-in `LIVE_ICONS`, unchanged.
+- **How:** `readPublished` returns `icons` (null unless the set id is known, size is 0.5 to 2 and stroke is 0.5 to 4; override keys and values must be short slugs). `usePublishedDesign` returns `{ modules, icons }`. The route builds its renderer from the published icons, or from `LIVE_ICONS`; an unknown icon name falls back to the set default, and any error draws nothing.
+- **Not changed:** the playground components, `copy.ts`, product rules, scoring, the default look.
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.
