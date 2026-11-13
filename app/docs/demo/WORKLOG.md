@@ -551,3 +551,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Safety:** unknown ids and repeats are ignored; no part is ever dropped or duplicated. Nothing saved means the built-in order, so the default look is unchanged.
 - **Not done:** Inbox, Chat and You section order (next PRs).
 - **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Section order on the live Chat card (PR 4)
+
+- **What:** the open-match Chat card renders its parts in the order saved in the playground (`chat:B`) and published with "Publish to demo". Parts: the match header, the safety actions (and report form) and the messages. The message box has no playground section and always stays last.
+- **Inbox:** nothing to do, the playground Inbox has one section only.
+- **Safety:** unknown ids and repeats are ignored, nothing is dropped or duplicated, and nothing saved means today's order. The Block and Unmatch confirms and the report form are unchanged.
+- **Not done:** You section order (next PR).
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.
