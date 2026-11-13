@@ -28,7 +28,10 @@ export function Gallery({
     );
   }
   return (
-    <div className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink">
+    <div
+      data-swipe-scroll
+      className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink"
+    >
       {photos.map((src, index) =>
         onPhotoTap ? (
           <button

@@ -1,0 +1,260 @@
+// Swipe to browse (PR 1, playground demo only): the pure gesture logic and the source guardrails.
+// Browsing only (docs/15): no like / nope, no stamps or hearts, no motion library (docs/16).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { SWIPE, decide, edgeGuard, lockAxis, rubberBand } from "../src/lib/swipe-browse.ts";
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
+const read = (rel) => readFileSync(join(SRC, rel), "utf8");
+const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+const base = { elapsedMs: 1000, width: 400, canPrevious: true, canNext: true };
+
+test("SWIPE keeps the agreed tunable constants", () => {
+  assert.deepEqual(
+    { ...SWIPE },
+    {
+      slopPx: 10,
+      lockRatio: 1.2,
+      commitFraction: 0.25,
+      flickPxPerMs: 0.5,
+      flickMinPx: 40,
+      edgeGuardPx: 24,
+      rubber: 0.35,
+    },
+  );
+});
+
+test("lockAxis waits for the slop", () => {
+  assert.equal(lockAxis(0, 0), undefined);
+  assert.equal(lockAxis(5, 5), undefined);
+  assert.equal(lockAxis(9, 0), undefined);
+  assert.equal(lockAxis(-9.9, 0), undefined);
+  assert.equal(lockAxis(10, 0), "x");
+  assert.equal(lockAxis(0, -10), "y");
+});
+
+test("lockAxis is horizontal only when |dx| > |dy| * lockRatio", () => {
+  assert.equal(lockAxis(20, 0), "x");
+  assert.equal(lockAxis(-20, 0), "x");
+  assert.equal(lockAxis(13, 10), "x");
+  assert.equal(lockAxis(12, 10), "y"); // exactly 1.2: not more, so vertical
+  assert.equal(lockAxis(-12, -10), "y");
+  assert.equal(lockAxis(10, 10), "y");
+  assert.equal(lockAxis(3, 20), "y");
+  assert.equal(lockAxis(-30, 24), "x");
+});
+
+test("rubberBand follows fully with a target and resists without one", () => {
+  assert.equal(rubberBand(100, true), 100);
+  assert.equal(rubberBand(-100, true), -100);
+  assert.equal(rubberBand(100, false), 35);
+  assert.equal(rubberBand(-100, false), -35);
+  assert.equal(rubberBand(0, false), 0);
+  assert.ok(Math.abs(rubberBand(40, false)) < 40);
+});
+
+test("decide: left is next, right is previous, past a quarter of the width", () => {
+  assert.equal(decide({ ...base, dx: -100 }), "next");
+  assert.equal(decide({ ...base, dx: 100 }), "previous");
+  assert.equal(decide({ ...base, dx: -99 }), "back");
+  assert.equal(decide({ ...base, dx: 99 }), "back");
+  assert.equal(decide({ ...base, dx: -300 }), "next");
+});
+
+test("decide: a short slow drag snaps back; no movement is back", () => {
+  assert.equal(decide({ ...base, dx: -20 }), "back");
+  assert.equal(decide({ ...base, dx: 0 }), "back");
+  assert.equal(decide({ ...base, dx: Number.NaN }), "back");
+});
+
+test("decide: a flick commits when fast and at least flickMinPx (40 px) long", () => {
+  // 40 px in 80 ms = 0.5 px/ms, exactly the flick speed and the minimum distance.
+  assert.equal(decide({ ...base, dx: -40, elapsedMs: 80 }), "next");
+  assert.equal(decide({ ...base, dx: 40, elapsedMs: 80 }), "previous");
+  // Fast but too short (the old three-slop rule would have committed 30 px).
+  assert.equal(decide({ ...base, dx: -30, elapsedMs: 10 }), "back");
+  assert.equal(decide({ ...base, dx: -39, elapsedMs: 10 }), "back");
+  // Long enough but too slow.
+  assert.equal(decide({ ...base, dx: -40, elapsedMs: 100 }), "back");
+  // Zero elapsed time is not a flick (no division by zero).
+  assert.equal(decide({ ...base, dx: -40, elapsedMs: 0 }), "back");
+});
+
+test("decide never commits towards a missing neighbour (no wrap, no loop)", () => {
+  assert.equal(decide({ ...base, dx: -300, canNext: false }), "back");
+  assert.equal(decide({ ...base, dx: 300, canPrevious: false }), "back");
+  assert.equal(decide({ ...base, dx: -60, elapsedMs: 10, canNext: false }), "back");
+  // The other direction still works at an end.
+  assert.equal(decide({ ...base, dx: 300, canNext: false }), "previous");
+  assert.equal(decide({ ...base, dx: -300, canPrevious: false }), "next");
+  assert.equal(decide({ ...base, dx: -300, canPrevious: false, canNext: false }), "back");
+});
+
+test("decide with zero width only commits on a flick", () => {
+  assert.equal(decide({ ...base, width: 0, dx: -300 }), "back");
+  assert.equal(decide({ ...base, width: 0, dx: -60, elapsedMs: 50 }), "next");
+});
+
+test("edgeGuard covers only the outer 24 px on each side", () => {
+  assert.equal(edgeGuard(0, 393), true);
+  assert.equal(edgeGuard(23, 393), true);
+  assert.equal(edgeGuard(24, 393), false);
+  assert.equal(edgeGuard(200, 393), false);
+  assert.equal(edgeGuard(369, 393), false);
+  assert.equal(edgeGuard(370, 393), true);
+  assert.equal(edgeGuard(392, 393), true);
+  assert.equal(edgeGuard(10, 0), false);
+});
+
+const component = read("components/screens/swipe-browse.tsx");
+const logic = read("lib/swipe-browse.ts");
+
+test("neither swipe file imports motion, framer-motion or a gesture library", () => {
+  for (const src of [component, logic]) {
+    assert.doesNotMatch(src, /from\s+["'](motion|motion\/react|framer-motion)["']/);
+    assert.doesNotMatch(src, /@use-gesture|react-swipeable|hammerjs/);
+  }
+  assert.doesNotMatch(logic, /^\s*import\s/m, "the logic stays import-free");
+});
+
+test("swipe only browses: no like / nope, stamps, hearts or interest calls", () => {
+  for (const src of [strip(component), strip(logic)]) {
+    assert.doesNotMatch(src, /\b(like|liked|nope|heart|stamp|superlike|streak)\b/i);
+    assert.doesNotMatch(src, /rotate\(|allocateInterest|reciprocate|dismiss|onPass|onChoose/);
+  }
+});
+
+test("the wrapper is pan-y, skips controls and the photo strip, and is off for one person", () => {
+  assert.match(component, /touchAction:\s*"pan-y pinch-zoom"/);
+  assert.match(component, /\[data-no-swipe\]/);
+  assert.match(component, /\[role="slider"\]/);
+  assert.match(component, /\[role="radio"\]/);
+  assert.match(component, /setPointerCapture/);
+  assert.match(component, /total > 1/);
+  assert.match(component, /data-testid=\{testId\}/);
+  assert.match(component, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(component, /addEventListener\(\s*["']keydown/, "no global arrow keys");
+});
+
+test("robust on iOS: resets on pointerdown, lostpointercapture and pagehide; no pointer preventDefault", () => {
+  const down = component.slice(
+    component.indexOf("onPointerDown="),
+    component.indexOf("onPointerMove="),
+  );
+  assert.match(down, /reset\(\)/);
+  assert.match(component, /onLostPointerCapture=\{[\s\S]*?release\(true\)/);
+  assert.match(component, /addEventListener\("pagehide"/);
+  assert.match(component, /removeEventListener\("pagehide"/);
+  const pointer = component.slice(
+    component.indexOf("onPointerDown="),
+    component.indexOf("onClickCapture="),
+  );
+  assert.doesNotMatch(pointer, /preventDefault/);
+  // Reduced motion (or a zero duration) commits at once; otherwise a timeout backs up transitionend.
+  assert.match(component, /const instant = reducedMotion\(\) \|\| ms === 0/);
+  assert.match(component, /window\.setTimeout\(finish, ms \+ \d+\)/);
+});
+
+test("Gallery's photo strip carries data-no-swipe", () => {
+  const profile = read("components/screens/profile.tsx");
+  const gallery = profile.slice(
+    profile.indexOf("export function Gallery"),
+    profile.indexOf("export type PublicProfileProps"),
+  );
+  assert.match(gallery, /<div\s+data-no-swipe\s+className="[^"]*overflow-x-auto/);
+});
+
+const shell = read("components/screens/shell.tsx");
+const nav = shell.slice(
+  shell.indexOf("export function BrowseNav"),
+  shell.indexOf("export type ShellNote"),
+);
+const part = (from, to) => nav.slice(nav.indexOf(from), to ? nav.indexOf(to) : undefined);
+
+test("BrowseNav: variant text is the default and its markup is unchanged", () => {
+  assert.match(shell, /export type BrowseNavVariant = "text" \| "quiet" \| "icons";/);
+  assert.match(nav, /variant = "text"/);
+  const text = part('if (variant === "text")', "const atStart");
+  assert.match(
+    text,
+    /<nav className="flex items-center justify-between type-sm" aria-label=\{t\("discoverBrowse"\)\}>/,
+  );
+  assert.match(
+    text,
+    /disabled=\{index === 0\} className="min-h-11 px-3 disabled:opacity-40" onClick=\{onPrevious\}/,
+  );
+  assert.match(
+    text,
+    /disabled=\{index >= total - 1\} className="min-h-11 px-3 disabled:opacity-40" onClick=\{onNext\}/,
+  );
+  assert.match(
+    text,
+    /<span className="text-muted">\s*<T k="discoverPosition" vars=\{\{ n: index \+ 1, total \}\} \/>/,
+  );
+  assert.doesNotMatch(text, /aria-live|role="status"|sr-only/);
+});
+
+test("BrowseNav: quiet hides the same text buttons until keyboard focus", () => {
+  const quiet = part("sr-only focus-within:not-sr-only");
+  assert.match(quiet, /k="discoverPrevious"/);
+  assert.match(quiet, /k="discoverNext"/);
+  assert.match(quiet, /k="discoverPosition"/);
+  assert.match(quiet, /aria-disabled=\{atStart\}/);
+  assert.match(quiet, /aria-disabled=\{atEnd\}/);
+  assert.match(quiet, /min-h-11/);
+  assert.match(quiet, /\{status\}/);
+});
+
+test("BrowseNav: icons are 44 px chevrons named by the existing copy keys", () => {
+  const icons = part('if (variant === "icons")', "return (\n    <nav\n");
+  assert.match(icons, /size-11/);
+  assert.match(icons, /aria-label=\{t\("discoverPrevious"\)\}/);
+  assert.match(icons, /aria-label=\{t\("discoverNext"\)\}/);
+  assert.match(icons, /aria-disabled=\{atStart\}/);
+  assert.match(icons, /aria-disabled=\{atEnd\}/);
+  assert.match(icons, /<ChevronLeft aria-hidden/);
+  assert.match(icons, /<ChevronRight aria-hidden/);
+  assert.match(icons, /<span className="sr-only">\s*<T k="discoverPosition"/);
+  assert.match(icons, /\{status\}/);
+  assert.match(shell, /import \{ ChevronLeft, ChevronRight \} from "lucide-react";/);
+});
+
+test("BrowseNav: the polite status speaks only after a move and never takes focus", () => {
+  assert.match(nav, /<span role="status" aria-live="polite" className="sr-only">/);
+  assert.match(nav, /moved === null \? "" : t\("discoverPosition"/);
+  assert.match(nav, /useState<number \| null>\(null\)/);
+  assert.match(nav, /if \(seen !== index\) \{\s*setSeen\(index\);\s*setMoved\(index\);/);
+  assert.doesNotMatch(nav, /\.focus\(|autoFocus/);
+});
+
+test("live Discover is untouched in PR 1; the playground demo compares the three variants", () => {
+  assert.doesNotMatch(read("routes/index.tsx"), /SwipeBrowse|variant=|quiet/);
+  const screens = read("components/playground/preview/screens.tsx");
+  assert.match(screens, /<SwipeBrowse/);
+  assert.match(screens, /<BrowseNav\s+variant=\{variant\}/);
+  assert.match(screens, /useState<BrowseNavVariant>\("quiet"\)/);
+  assert.match(screens, /Browse controls/);
+  assert.match(screens, /\["quiet", "Hidden"\],\s*\["icons", "Icons"\],\s*\["text", "Text"\]/);
+});
+
+test("swipe keyframes are used only by reduced-motion-safe utilities on the motion tokens", () => {
+  const css = read("styles.css");
+  for (const name of ["swipe-in-from-right", "swipe-in-from-left"])
+    assert.match(css, new RegExp(`@keyframes ${name}`));
+  for (const name of ["swipe-settle", "swipe-enter-next", "swipe-enter-previous"]) {
+    const start = css.indexOf(`@utility ${name} {`);
+    assert.ok(start >= 0, name);
+    const block = css.slice(start, css.indexOf("\n}", start));
+    assert.match(block, /var\(--motion-duration/);
+    assert.match(block, /var\(--motion-ease/);
+    assert.match(
+      block,
+      /@media \(prefers-reduced-motion: reduce\) \{ (animation: none|transition-property: none); \}/,
+    );
+    assert.doesNotMatch(block, /\d+m?s\b(?![^(]*\))|ease-out|ease-in\b/);
+  }
+});
