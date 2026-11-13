@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -60,19 +60,39 @@ import {
 
 export const Route = createFileRoute("/")({ component: Home });
 
-/** The live icons: the owner's chosen set, per-place choices, size and stroke (live-design.ts). */
-const iconSet = getIconSet(LIVE_ICONS.setId);
-const overrides: Record<string, string | undefined> = LIVE_ICONS.overrides;
-const renderIcon = (slot: IconSlotId) =>
-  iconSet.render(slot, overrides[slot], {
-    size: LIVE_ICONS.size,
-    strokeWidth: LIVE_ICONS.strokeWidth,
-  });
+/**
+ * Icon renderer for one set of choices. A choice the set does not have falls back to the set's
+ * default for that slot, and any error draws nothing, so a bad design cannot crash a screen.
+ */
+const makeIconRenderer =
+  (icons: {
+    setId: string;
+    overrides: Record<string, string | undefined>;
+    size: number;
+    strokeWidth: number;
+  }) =>
+  (slot: IconSlotId) => {
+    try {
+      return getIconSet(icons.setId).render(slot, icons.overrides[slot], {
+        size: icons.size,
+        strokeWidth: icons.strokeWidth,
+      });
+    } catch {
+      return null;
+    }
+  };
+
+/** The built-in live icons: the owner's chosen set, per-place choices, size and stroke (live-design.ts). */
+const renderLiveIcon = makeIconRenderer(LIVE_ICONS);
 
 function Home() {
   const { user, isPending } = useCurrentUserState();
   // Design Playground only: the design the owner published (built-in when none).
-  const designModules = usePublishedDesign();
+  const { modules: designModules, icons: publishedIcons } = usePublishedDesign();
+  const renderIcon = useMemo(
+    () => (publishedIcons ? makeIconRenderer(publishedIcons) : renderLiveIcon),
+    [publishedIcons],
+  );
   return (
     <DesignContext.Provider value={designModules}>
       {user ? (

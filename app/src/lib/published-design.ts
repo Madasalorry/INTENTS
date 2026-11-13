@@ -10,6 +10,15 @@ export type PublishedLook = {
   modules: Record<string, unknown>[] | null;
   /** Layout preset (spacing only). Null when missing or not one of the three known presets. */
   preset: "classic" | "compact" | "spacious" | null;
+  /** Icon set, per-slot choices, size and stroke. Null when missing or any part is out of range. */
+  icons: PublishedIcons | null;
+};
+
+export type PublishedIcons = {
+  setId: string;
+  overrides: Record<string, string>;
+  size: number;
+  strokeWidth: number;
 };
 
 const PRESET_NAMES = ["classic", "compact", "spacious"] as const;
@@ -19,12 +28,19 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const safeValue = (value: string) =>
   value.length <= 300 && !/[{};<>\\]|url\(|expression\(|@import/i.test(value);
 
+/** Icon slot and icon names: short slugs only. */
+const isSlug = (value: string) => value.length <= 40 && /^[a-z0-9._-]+$/i.test(value);
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+
+const inRange = (v: unknown, min: number, max: number): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 
 export function readPublished(
   designJson: string,
   moduleIds: readonly string[],
+  iconSetIds: readonly string[],
 ): PublishedLook | null {
   let design: unknown;
   try {
@@ -64,5 +80,27 @@ export function readPublished(
     if (list.length > 0) modules = list;
   }
   const preset = PRESET_NAMES.find((name) => name === design.preset) ?? null;
-  return { tokens, tierColors, modules, preset };
+
+  let icons: PublishedIcons | null = null;
+  const rawIcons = isRecord(design.icons) ? design.icons : null;
+  if (
+    rawIcons &&
+    typeof rawIcons.setId === "string" &&
+    iconSetIds.includes(rawIcons.setId) &&
+    inRange(rawIcons.size, 0.5, 2) &&
+    inRange(rawIcons.strokeWidth, 0.5, 4)
+  ) {
+    const overrides: Record<string, string> = {};
+    const rawOverrides = isRecord(rawIcons.overrides) ? rawIcons.overrides : {};
+    for (const [slot, name] of Object.entries(rawOverrides)) {
+      if (isSlug(slot) && typeof name === "string" && isSlug(name)) overrides[slot] = name;
+    }
+    icons = {
+      setId: rawIcons.setId,
+      overrides,
+      size: rawIcons.size,
+      strokeWidth: rawIcons.strokeWidth,
+    };
+  }
+  return { tokens, tierColors, modules, preset, icons };
 }
