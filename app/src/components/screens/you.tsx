@@ -114,7 +114,7 @@ export function YouView(props: YouViewProps) {
             value: "preview",
             label: "preview",
             content: (
-              <div className="space-y-4 motion-fade-in">
+              <div className="space-y-[var(--preset-gap,1rem)] motion-fade-in">
                 <PublicProfile {...card} />
                 <p className="type-sm text-muted">
                   <T k="previewNote" />
@@ -129,7 +129,7 @@ export function YouView(props: YouViewProps) {
 
   function editForm() {
     return (
-      <div className="space-y-4 motion-fade-in">
+      <div className="space-y-[var(--preset-gap,1rem)] motion-fade-in">
         <h2 className="font-display type-3xl">
           <T k="editTitle" />
         </h2>

@@ -602,7 +602,7 @@ function Discover({
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[var(--preset-gap,0.75rem)]">
       <DiscoverRing
         key={`ring-${person.user_id}`}
         name={person.display_name}
@@ -668,7 +668,7 @@ function Inbox({
 
   if (!items.length)
     return (
-      <div className="space-y-6">
+      <div className="space-y-[var(--preset-gap,1.5rem)]">
         <p className="text-muted">{t("inboxEmpty")}</p>
         <DismissedList items={dismissed} />
       </div>
@@ -717,7 +717,7 @@ function Inbox({
     setItems((current) => current.filter((row) => row.interest_id !== interestId));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-[var(--preset-gap,1rem)]">
       {items.map((item, index) => (
         <InboxCard
           balance={balance}

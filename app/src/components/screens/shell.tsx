@@ -211,8 +211,8 @@ export function AppShell({
     <main
       className={
         framed
-          ? "mx-auto flex w-full max-w-md flex-1 flex-col px-[var(--page-padding,1.25rem)] pt-6"
-          : "mx-auto min-h-screen max-w-md px-[var(--page-padding,1.25rem)] pb-28 pt-6"
+          ? "mx-auto flex w-full max-w-md flex-1 flex-col px-[var(--preset-pad,var(--page-padding,1.25rem))] pt-6"
+          : "mx-auto min-h-screen max-w-md px-[var(--preset-pad,var(--page-padding,1.25rem))] pb-28 pt-6"
       }
     >
       {demo && (
@@ -249,8 +249,8 @@ export function AppShell({
       <nav
         className={
           framed
-            ? "sticky bottom-0 -mx-[var(--page-padding,1.25rem)] border-t border-line bg-bg/95 px-[var(--page-padding,1.25rem)] py-3 backdrop-blur"
-            : "fixed inset-x-0 bottom-0 border-t border-line bg-bg/95 px-[var(--page-padding,1.25rem)] py-3 backdrop-blur"
+            ? "sticky bottom-0 -mx-[var(--preset-pad,var(--page-padding,1.25rem))] border-t border-line bg-bg/95 px-[var(--preset-pad,var(--page-padding,1.25rem))] py-3 backdrop-blur"
+            : "fixed inset-x-0 bottom-0 border-t border-line bg-bg/95 px-[var(--preset-pad,var(--page-padding,1.25rem))] py-3 backdrop-blur"
         }
       >
         <div className="mx-auto flex max-w-md gap-[var(--space-sm,0.5rem)]">

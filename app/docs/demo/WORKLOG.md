@@ -528,3 +528,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Applied now:** colour and other tokens, `--tier-low/medium/high`, the card module order. **Stored but not applied yet:** screen section order, presets, icons.
 - **Not changed:** product rules, INTENTS economics, copy, scoring.
 - **Undo:** "Revert to built-in" in the playground (takes effect on the next page load), or revert the PR.
+
+## 2026-11-13 — Live app applies layout presets (PR 1 of 5, live-presets)
+
+- **What:** the live app applies the layout preset in the published design. `compact` and `spacious` set `--preset-gap` and `--preset-pad` on the page root (values from `lib/playground/presets.ts`); `classic` sets nothing, so the default look is unchanged.
+- **How:** `readPublished` returns `preset` (null when missing or unknown). The live Discover and Inbox stacks, the You edit and preview stacks and the main page padding (and the bottom nav, so it lines up) read `--preset-gap` / `--preset-pad`, with today's values as fallback.
+- **Note:** `lib/playground/presets.ts` was not on `main`; it is copied verbatim from the `live-you-graph` branch so the live app can import it.
+- **Not changed:** product rules, copy, scoring, the playground components.
+- **Undo:** revert the PR, or publish with `preset` set to `classic`.
