@@ -581,3 +581,9 @@ Owner asked for a check of E and F. Found and fixed:
 - **Not changed:** the parts, shares, scoring, order, labels (already centred on each quarter), colours, glow, animation and the no-number rule.
 - **Code:** `lib/ring-span.ts` (`centredSpan`), used by `screens/discover-ring.tsx`. Test in `discover-ring-live.test.mjs`.
 - **Undo:** revert the PR.
+
+## 2026-11-13 — Privacy notice skipped in DEMO_MODE (owner decision)
+
+- **What:** in `DEMO_MODE`, the privacy notice is skipped for every allowlisted user and no consent is recorded. `getMe` returns `noticeAccepted = demoMode() || <consent row>`; `saveProfile` only refuses for a missing notice when not in `DEMO_MODE`. `acceptPrivacyNotice` / the `consents` table / `notice_accepted` go unused while `DEMO_MODE` is set.
+- **Why / caveat:** owner decision 2026-11-13. It overrides RETENTION-01's recorded-agreement for the closed beta (no tester records consent). A public build must not rely on this — re-enable the notice + consent before any public launch (RETENTION-01, FINAL-LEGAL-01, REVIEW-PUBLIC-01, all updated).
+- **Tests:** `01-auth` now asserts `notice_accepted` length 0; the e2e harness `acceptNotice()` tolerates the notice being absent. Unit suite and e2e re-run.

@@ -223,7 +223,14 @@ export class Tester {
   }
 
   async acceptNotice() {
+    // In DEMO_MODE the privacy notice is skipped (owner decision 2026-11-13), so the button may never
+    // appear; tolerate its absence and move on.
     const agree = this.page.getByRole("button", { name: t("noticeAgree") });
+    try {
+      await agree.waitFor({ state: "visible", timeout: 3000 });
+    } catch {
+      return;
+    }
     await this.hydrated(agree);
     await agree.click();
   }
