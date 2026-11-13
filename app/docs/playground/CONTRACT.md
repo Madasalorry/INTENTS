@@ -55,3 +55,8 @@ Badges are words, never medals: no stars, flames, crowns, trophies, meters, fill
 
 - A published design's `layout.screens` is read (well-formed keys and ids only). Live **Discover** follows `discovery:A`: the ring, the profile (card and level picker, which move together) and Previous / Next. A part sits where its first playground section sits; Previous / Next always stays last. Nothing saved, or junk, keeps the built-in order.
 - Inbox, Chat and You follow in their own PRs; until then their section order is stored but not applied.
+
+## Update 2026-11-13: section order on the live Chat card
+
+- Live **Chat** follows `chat:B`: the match header, the safety actions (with the report form) and the messages move with the saved order. The **message box always stays last**, so a published design cannot make Chat hard to use. Nothing saved, or junk, keeps the built-in order. Block and Unmatch still ask first.
+- Inbox has a single playground section, so it has no order to apply. You follows in its own PR.

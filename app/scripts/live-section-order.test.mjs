@@ -68,3 +68,35 @@ test("wiring: the route provides the saved orders and Discover renders by them",
     /SectionOrderContext = createContext<Record<string, string\[\]>>\(\{\}\)/,
   );
 });
+
+const CHAT = [
+  { id: "match", from: ["match"] },
+  { id: "actions", from: ["actions"] },
+  { id: "messages", from: ["messages"] },
+  { id: "composer", from: [] },
+];
+
+test("Chat: the built-in order, a saved order, and the message box always last", () => {
+  assert.deepEqual(liveOrder(CHAT, undefined), ["match", "actions", "messages", "composer"]);
+  assert.deepEqual(liveOrder(CHAT, ["messages", "match", "actions", "composer"]), [
+    "messages",
+    "match",
+    "actions",
+    "composer",
+  ]);
+  assert.deepEqual(liveOrder(CHAT, ["composer", "messages", "actions", "match"]), [
+    "messages",
+    "actions",
+    "match",
+    "composer",
+  ]);
+});
+
+test("wiring: the live Chat card renders its parts by the saved order and keeps the dialogs", () => {
+  const chat = read("src/components/screens/chat.tsx");
+  assert.match(chat, /useLiveSectionOrder\("chat:B", CHAT_SECTIONS\)/);
+  assert.match(chat, /composer", from: \[\]/);
+  assert.match(chat, /order\.map\(\(id\) => \(/);
+  assert.match(chat, /<ConfirmDialog\s+open=\{confirmBlock\}/);
+  assert.match(chat, /<ConfirmDialog\s+open=\{confirmUnmatch\}/);
+});

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/ui";
 import { S } from "./style";
 import { T } from "./copy-context";
+import { useLiveSectionOrder } from "./design-context";
 import { useT } from "./copy-hooks";
 import { IconSlot } from "./icon-slot";
 import { ReportForm } from "./inbox";
@@ -19,6 +20,13 @@ export type ChatMatchView = {
 const CHIP =
   "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-full,9999px)] border border-line px-3 type-sm text-muted";
 const TIER_KEY = { low: "tierLow", medium: "tierMedium", high: "tierHigh" } as const;
+/** Chat's parts and the playground sections each stands for ("chat:B"); the message box has none, so it stays last. */
+const CHAT_SECTIONS = [
+  { id: "match", from: ["match"] },
+  { id: "actions", from: ["actions"] },
+  { id: "messages", from: ["messages"] },
+  { id: "composer", from: [] },
+] as const;
 export type ChatMessageView = { id: string; sender_id: string; body: string; flagged?: boolean };
 
 /** An open match: who, your own level as Low / Medium / High, the messages, and the box to write in. */
@@ -51,61 +59,56 @@ export function ChatCard({
   // Block and Unmatch ask first (docs/12 "Block confirm", "Unmatch confirm").
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [confirmUnmatch, setConfirmUnmatch] = useState(false);
-  return (
-    <section className={S.cardPad}>
-      {/* Redesign (owner 2026-11-10): header with the other person's photo, your own tier as a pill. */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display type-2xl">
-            <T k="matchTitle" />
-          </h2>
-          <p className="type-sm text-muted">
-            <T k="matchSub" />
-          </p>
-          <p className="mt-3 type-sm">{current?.display_name}</p>
-          <p className={`mt-1 bg-bg ${S.pillBase} type-sm`}>
-            <T k="youBadgeLine" vars={{ badge: current ? t(TIER_KEY[current.my_tier]) : "" }} />
-          </p>
+  const order = useLiveSectionOrder("chat:B", CHAT_SECTIONS);
+  // Design Playground only: the parts in the order saved in the playground ("chat:B"), with the message
+  // box always last so a published design cannot make Chat hard to use. Built-in order when none.
+  const parts: Record<string, ReactNode> = {
+    match: (
+      <>
+        {/* Redesign (owner 2026-11-10): header with the other person's photo, your own tier as a pill. */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display type-2xl">
+              <T k="matchTitle" />
+            </h2>
+            <p className="type-sm text-muted">
+              <T k="matchSub" />
+            </p>
+            <p className="mt-3 type-sm">{current?.display_name}</p>
+            <p className={`mt-1 bg-bg ${S.pillBase} type-sm`}>
+              <T k="youBadgeLine" vars={{ badge: current ? t(TIER_KEY[current.my_tier]) : "" }} />
+            </p>
+          </div>
+          {current?.photo && (
+            <img
+              src={current.photo}
+              alt=""
+              className="size-16 shrink-0 rounded-full border-2 border-accent object-cover"
+            />
+          )}
         </div>
-        {current?.photo && (
-          <img
-            src={current.photo}
-            alt=""
-            className="size-16 shrink-0 rounded-full border-2 border-accent object-cover"
-          />
+      </>
+    ),
+    actions: (
+      <>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className={CHIP} onClick={() => setConfirmBlock(true)}>
+            <IconSlot slot="safety" />
+            <T k="block" />
+          </button>
+          <button type="button" className={CHIP} onClick={() => setConfirmUnmatch(true)}>
+            <T k="unmatch" />
+          </button>
+          <button type="button" className={CHIP} onClick={onReport}>
+            <T k="report" />
+          </button>
+        </div>
+        {reporting && current && (
+          <ReportForm name={current.display_name} onSubmit={onReportSubmit} />
         )}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={CHIP} onClick={() => setConfirmBlock(true)}>
-          <IconSlot slot="safety" />
-          <T k="block" />
-        </button>
-        <button type="button" className={CHIP} onClick={() => setConfirmUnmatch(true)}>
-          <T k="unmatch" />
-        </button>
-        <button type="button" className={CHIP} onClick={onReport}>
-          <T k="report" />
-        </button>
-      </div>
-      {reporting && current && <ReportForm name={current.display_name} onSubmit={onReportSubmit} />}
-      <ConfirmDialog
-        open={confirmBlock}
-        onOpenChange={setConfirmBlock}
-        title={t("blockConfirmTitle", { name: current?.display_name ?? "" })}
-        body={t("blockConfirmBody")}
-        confirmLabel={t("block")}
-        cancelLabel={t("notNow")}
-        onConfirm={onBlock}
-      />
-      <ConfirmDialog
-        open={confirmUnmatch}
-        onOpenChange={setConfirmUnmatch}
-        title={t("unmatchConfirmTitle", { name: current?.display_name ?? "" })}
-        body={t("unmatchConfirmBody")}
-        confirmLabel={t("unmatch")}
-        cancelLabel={t("notNow")}
-        onConfirm={onUnmatch}
-      />
+      </>
+    ),
+    messages: (
       <div className="mt-4 space-y-2">
         {messages.map((message) => {
           const theirs = Boolean(current && message.sender_id === current.other_id);
@@ -131,6 +134,8 @@ export function ChatCard({
           );
         })}
       </div>
+    ),
+    composer: (
       <form
         className="mt-4 flex gap-2"
         onSubmit={(event) => {
@@ -152,6 +157,31 @@ export function ChatCard({
           <T k="sayHello" />
         </button>
       </form>
+    ),
+  };
+  return (
+    <section className={S.cardPad}>
+      {order.map((id) => (
+        <Fragment key={id}>{parts[id]}</Fragment>
+      ))}
+      <ConfirmDialog
+        open={confirmBlock}
+        onOpenChange={setConfirmBlock}
+        title={t("blockConfirmTitle", { name: current?.display_name ?? "" })}
+        body={t("blockConfirmBody")}
+        confirmLabel={t("block")}
+        cancelLabel={t("notNow")}
+        onConfirm={onBlock}
+      />
+      <ConfirmDialog
+        open={confirmUnmatch}
+        onOpenChange={setConfirmUnmatch}
+        title={t("unmatchConfirmTitle", { name: current?.display_name ?? "" })}
+        body={t("unmatchConfirmBody")}
+        confirmLabel={t("unmatch")}
+        cancelLabel={t("notNow")}
+        onConfirm={onUnmatch}
+      />
     </section>
   );
 }
