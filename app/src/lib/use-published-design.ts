@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { DEFAULT_MODULES, MODULE_IDS, type ModuleConfig } from "@/components/screens";
 import { getPublishedDesign } from "@/lib/playground-publish.functions";
 import { readPublished } from "@/lib/published-design";
+import { PRESETS } from "@/lib/playground/presets";
 
 export function usePublishedDesign(): ModuleConfig[] {
   const [modules, setModules] = useState<ModuleConfig[]>(DEFAULT_MODULES);
@@ -25,6 +26,12 @@ export function usePublishedDesign(): ModuleConfig[] {
           vars["--tier-low"] = look.tierColors.low;
           vars["--tier-medium"] = look.tierColors.medium;
           vars["--tier-high"] = look.tierColors.high;
+        }
+        // Classic sets nothing, so each screen keeps its built-in spacing.
+        const preset = PRESETS.find((p) => p.id === look.preset && p.id !== "classic");
+        if (preset) {
+          vars["--preset-gap"] = preset.gap;
+          vars["--preset-pad"] = preset.pad;
         }
         for (const [name, value] of Object.entries(vars)) {
           root.style.setProperty(name, value);

@@ -60,3 +60,40 @@ test("wiring: one context feeds every profile card; the route applies it; nothin
   assert.match(hook, /removeProperty/);
   assert.match(hook, /if \(!active \|\| !published\) return/);
 });
+
+test("the layout preset is read as classic, compact or spacious; anything else is null", () => {
+  assert.equal(readPublished(design, MODULE_IDS).preset, "classic");
+  const withPreset = (preset) => readPublished(JSON.stringify({ preset }), MODULE_IDS).preset;
+  assert.equal(withPreset("compact"), "compact");
+  assert.equal(withPreset("spacious"), "spacious");
+  assert.equal(withPreset("huge"), null);
+  assert.equal(withPreset(5), null);
+  assert.equal(readPublished(JSON.stringify({}), MODULE_IDS).preset, null);
+});
+
+test("the hook sets --preset-gap and --preset-pad for compact or spacious, clears them on cleanup, and leaves classic alone", () => {
+  const hook = read("src/lib/use-published-design.ts");
+  assert.match(hook, /PRESETS\.find\(\(p\) => p\.id === look\.preset && p\.id !== "classic"\)/);
+  assert.match(hook, /vars\["--preset-gap"\] = preset\.gap/);
+  assert.match(hook, /vars\["--preset-pad"\] = preset\.pad/);
+  assert.match(hook, /for \(const name of set\) root\.style\.removeProperty\(name\)/);
+  assert.match(
+    hook,
+    /for \(const \[name, value\] of Object\.entries\(vars\)\) \{\s*root\.style\.setProperty\(name, value\);\s*set\.push\(name\);/,
+  );
+});
+
+test("the live Discover and You stacks and the main page padding read the layout preset, with today's values as fallback", () => {
+  const discover = read("src/routes/index.tsx");
+  assert.match(
+    discover,
+    /<div className="space-y-\[var\(--preset-gap,0\.75rem\)\]">\s*<DiscoverRing/,
+  );
+  const you = read("src/components/screens/you.tsx");
+  assert.match(you, /space-y-\[var\(--preset-gap,1rem\)\] motion-fade-in/);
+  const shell = read("src/components/screens/shell.tsx");
+  assert.equal(
+    (shell.match(/px-\[var\(--preset-pad,var\(--page-padding,1\.25rem\)\)\]/g) ?? []).length,
+    4,
+  );
+});

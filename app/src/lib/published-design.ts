@@ -1,14 +1,18 @@
 /**
  * Design Playground only: reads the design the owner published (already validated on the server)
  * into the few things the live app can apply today: colour and other tokens, the Low / Medium / High
- * colours, and the profile card module order. Anything malformed is skipped, so a bad design can
- * never break a screen. No imports, so tests can load it directly.
+ * colours, the profile card module order and the layout preset. Anything malformed is skipped, so a
+ * bad design can never break a screen. No imports, so tests can load it directly.
  */
 export type PublishedLook = {
   tokens: Record<string, string>;
   tierColors: { low: string; medium: string; high: string } | null;
   modules: Record<string, unknown>[] | null;
+  /** Layout preset (spacing only). Null when missing or not one of the three known presets. */
+  preset: "classic" | "compact" | "spacious" | null;
 };
+
+const PRESET_NAMES = ["classic", "compact", "spacious"] as const;
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 /** Same rule as Import: short, and nothing that could escape a CSS value. */
@@ -59,5 +63,6 @@ export function readPublished(
     }
     if (list.length > 0) modules = list;
   }
-  return { tokens, tierColors, modules };
+  const preset = PRESET_NAMES.find((name) => name === design.preset) ?? null;
+  return { tokens, tierColors, modules, preset };
 }
