@@ -65,6 +65,35 @@ function setBearerToken(token: string | null): void {
   }
 }
 
+// ── Owner "act as" (god-mode, testing only) ──────────────────────────────────
+// The /admin/god screen stores the id of the account the owner is acting as. The
+// middleware forwards it to the server, which honours it ONLY for the owner and
+// ONLY in DEMO_MODE (see verify.server.ts). Null for everyone else, so the normal
+// path is untouched. Kept in sessionStorage so it persists while navigating the
+// app as that person, and clears when the tab closes.
+const ACT_AS_KEY = "intents.act-as";
+
+/** The id the owner is currently acting as, or null. */
+export function getActAs(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem(ACT_AS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Set (or clear, with null) the account the owner is acting as. */
+export function setActAs(userId: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (userId) window.sessionStorage.setItem(ACT_AS_KEY, userId);
+    else window.sessionStorage.removeItem(ACT_AS_KEY);
+  } catch {
+    /* storage unavailable — ignore */
+  }
+}
+
 /**
  * The sandbox live preview runs this app inside an iframe on a `*.grok-sandbox.com`
  * host, where a full-page redirect to the broker can't work — so sign-in uses a

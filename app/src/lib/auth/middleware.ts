@@ -29,9 +29,15 @@ export const authMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
     // Live preview (partitioned iframe): the session rides a bearer token, not a
     // cookie, so forward it to the server. Null when deployed (cookie auth), so
-    // this is a no-op there.
-    const { getBearerToken } = await import("./client");
-    return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
+    // this is a no-op there. `actAs` is the owner "act as" id (god-mode, testing
+    // only); null for everyone, honoured server-side only for the owner + DEMO_MODE.
+    const { getBearerToken, getActAs } = await import("./client");
+    return next({
+      sendContext: {
+        bearerToken: getBearerToken() ?? undefined,
+        actAs: getActAs() ?? undefined,
+      },
+    });
   })
   .server(async ({ next, context }) => {
     // ONLY import `*.server` modules here. This file is dual client/server
@@ -39,9 +45,11 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // `isolation.server.ts` — keep this import in sync so image `tsc` resolves
     // it, and so Vite does not ship `@tanstack/react-start/server` to the browser.
     const { assertSameSiteRequest } = await import("./isolation.server");
-    const { requireUserId } = await import("./verify.server");
+    const { resolveCallerId, currentImpersonatedBy } = await import("./verify.server");
     // Reject scripted cross-site/sibling requests before touching per-user data.
     assertSameSiteRequest();
-    const userId = await requireUserId(context.bearerToken);
-    return next({ context: { userId } });
+    // Resolve the id to run as. `actAs` is ignored unless the verified caller is the
+    // owner and DEMO_MODE is on — otherwise this is exactly requireUserId(bearerToken).
+    const userId = await resolveCallerId(context.bearerToken, context.actAs);
+    return next({ context: { userId, impersonatedBy: currentImpersonatedBy() ?? undefined } });
   });

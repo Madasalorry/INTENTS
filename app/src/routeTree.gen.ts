@@ -16,6 +16,7 @@ import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
 import { Route as AdminAnalyticsDotcsvRouteImport } from './routes/admin/analytics[.]csv'
+import { Route as AdminGodRouteImport } from './routes/admin/god'
 import { Route as AdminMetricsDotcsvRouteImport } from './routes/admin/metrics[.]csv'
 import { Route as PhotosIdRouteImport } from './routes/photos/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -58,6 +59,11 @@ const AdminAnalyticsDotcsvRoute = AdminAnalyticsDotcsvRouteImport.update({
   path: '/admin/analytics.csv',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminGodRoute = AdminGodRouteImport.update({
+  id: '/admin/god',
+  path: '/admin/god',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminMetricsDotcsvRoute = AdminMetricsDotcsvRouteImport.update({
   id: '/admin/metrics.csv',
   path: '/admin/metrics.csv',
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/analytics.csv': typeof AdminAnalyticsDotcsvRoute
+  '/admin/god': typeof AdminGodRoute
   '/admin/metrics.csv': typeof AdminMetricsDotcsvRoute
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/analytics.csv': typeof AdminAnalyticsDotcsvRoute
+  '/admin/god': typeof AdminGodRoute
   '/admin/metrics.csv': typeof AdminMetricsDotcsvRoute
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/analytics.csv': typeof AdminAnalyticsDotcsvRoute
+  '/admin/god': typeof AdminGodRoute
   '/admin/metrics.csv': typeof AdminMetricsDotcsvRoute
   '/photos/$id': typeof PhotosIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/analytics.csv'
+    | '/admin/god'
     | '/admin/metrics.csv'
     | '/photos/$id'
     | '/api/auth/$'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/analytics.csv'
+    | '/admin/god'
     | '/admin/metrics.csv'
     | '/photos/$id'
     | '/api/auth/$'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin/analytics'
     | '/admin/analytics.csv'
+    | '/admin/god'
     | '/admin/metrics.csv'
     | '/photos/$id'
     | '/api/auth/$'
@@ -191,6 +203,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminAnalyticsDotcsvRoute: typeof AdminAnalyticsDotcsvRoute
+  AdminGodRoute: typeof AdminGodRoute
   AdminMetricsDotcsvRoute: typeof AdminMetricsDotcsvRoute
   PhotosIdRoute: typeof PhotosIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -250,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAnalyticsDotcsvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/god': {
+      id: '/admin/god'
+      path: '/admin/god'
+      fullPath: '/admin/god'
+      preLoaderRoute: typeof AdminGodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/metrics.csv': {
       id: '/admin/metrics.csv'
       path: '/admin/metrics.csv'
@@ -303,6 +323,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminAnalyticsDotcsvRoute: AdminAnalyticsDotcsvRoute,
+  AdminGodRoute: AdminGodRoute,
   AdminMetricsDotcsvRoute: AdminMetricsDotcsvRoute,
   PhotosIdRoute: PhotosIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

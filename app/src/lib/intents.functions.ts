@@ -45,6 +45,18 @@ async function sessionId(): Promise<string> {
   return (await currentSessionId().catch(() => null)) ?? "none";
 }
 
+// Owner "act as" (god-mode): the owner's real id when this request is impersonating, else null.
+// Folded into events so simulated activity carries `impersonated_by` and can be set apart from real
+// tester data in the beta figures. Null (nothing added) on every normal request.
+async function impersonatedById(): Promise<string | null> {
+  try {
+    const { currentImpersonatedBy } = await import("@/lib/auth/verify.server");
+    return currentImpersonatedBy();
+  } catch {
+    return null;
+  }
+}
+
 // Autonomous demo profiles (docs/demo/AUTOPILOT.md) act on a tester's own requests. Best effort: it
 // never slows or breaks the page (errors are logged), and the same person is not ticked again
 // within 20 seconds on this server. A repeat is harmless anyway: decisions are deterministic.
@@ -68,11 +80,21 @@ type EventQuery = (text: string, params?: unknown[]) => Promise<Record<string, u
 // inside that transaction by allocateInterest / expireDue / rollDay instead.
 async function emit(query: EventQuery, name: string, props: Record<string, unknown>) {
   const sid = await sessionId();
-  return track(query, name, { ...(sid !== "none" ? { session_id: sid } : {}), ...props });
+  const imp = await impersonatedById();
+  return track(query, name, {
+    ...(sid !== "none" ? { session_id: sid } : {}),
+    ...(imp ? { impersonated_by: imp } : {}),
+    ...props,
+  });
 }
 async function emitOnce(query: EventQuery, name: string, key: string, props: Record<string, unknown>) {
   const sid = await sessionId();
-  return trackOnce(query, name, key, { ...(sid !== "none" ? { session_id: sid } : {}), ...props });
+  const imp = await impersonatedById();
+  return trackOnce(query, name, key, {
+    ...(sid !== "none" ? { session_id: sid } : {}),
+    ...(imp ? { impersonated_by: imp } : {}),
+    ...props,
+  });
 }
 
 // Measurement context for one candidate (bands only, docs/demo/MEASUREMENT_SPEC.md). Failing to
@@ -671,6 +693,7 @@ export const sendInterest = createServerFn({ method: "POST" })
     return allocateInterest(sql, context.userId, data.recipientId, data.level, new Date(), {
       ...listPosition(data),
       ...(sid !== "none" ? { sessionId: sid } : {}),
+      ...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
       context: await contextFor(sql, context.userId, data.recipientId),
     });
   });
@@ -940,6 +963,7 @@ export const reciprocate = createServerFn({ method: "POST" })
     return reciprocateInterest(sql, context.userId, data.interestId, data.level, new Date(), {
       position: listPosition({ position: data.position }).position,
       ...(sid !== "none" ? { sessionId: sid } : {}),
+      ...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
       ...(incoming[0] ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) } : {}),
     });
   });
@@ -1133,4 +1157,105 @@ export const noteInterestOpened = createServerFn({ method: "POST" })
       ...(await contextFor(sql, context.userId, row.sender_id)),
     });
     return { ok: true as const };
+  });
+
+// ── Owner "act as" admin surface (god-mode, testing only; CLAUDE.md) ─────────
+// Read-only, owner-only, behind requireGodMode (owner + DEMO_MODE; fail closed otherwise). These let
+// the owner SEE everyone to choose who to act as and to inspect a profile. There is no write path
+// here: acting "as" someone drives the normal server functions through the client act-as id, so the
+// allowance, costs, 409s, expiry and one-match-per-pair all still apply (no bypass).
+
+type AdminUserRow = {
+  user_id: string;
+  display_name: string;
+  age: number | null;
+  city: string | null;
+  intent: string | null;
+  gender: string | null;
+  balance: number;
+  daily_spend: number;
+};
+
+export const adminListUsers = createServerFn({ method: "GET" }).handler(async () => {
+  const { requireGodMode } = await import("@/lib/auth/verify.server");
+  const { assertSameSiteRequest } = await import("@/lib/auth/isolation.server");
+  assertSameSiteRequest();
+  await requireGodMode();
+  const sql = await getSql();
+  const rows = await sql<AdminUserRow>`
+    select p.user_id, p.display_name, p.age, p.city, p.intent, p.gender,
+           coalesce(a.balance, 0)::int as balance, coalesce(a.daily_spend, 0)::int as daily_spend
+    from profiles p
+    left join token_accounts a on a.user_id = p.user_id
+    order by p.display_name asc, p.user_id asc
+  `;
+  return rows.map((r) => ({
+    userId: r.user_id,
+    displayName: r.display_name,
+    age: r.age,
+    city: r.city,
+    intent: r.intent,
+    gender: r.gender,
+    balance: Number(r.balance),
+    dailySpend: Number(r.daily_spend),
+  }));
+});
+
+type AdminProfileRow = {
+  user_id: string;
+  display_name: string;
+  age: number | null;
+  city: string | null;
+  intent: string | null;
+  gender: string | null;
+  bio: string | null;
+  show_me: string | null;
+  copy_mode: string | null;
+  casual_style: string | null;
+};
+
+export const adminGetProfile = createServerFn({ method: "GET" })
+  .validator((input: { userId: string }) => ({ userId: profileId.parse(input?.userId) }))
+  .handler(async ({ data }) => {
+    const { requireGodMode } = await import("@/lib/auth/verify.server");
+    const { assertSameSiteRequest } = await import("@/lib/auth/isolation.server");
+    assertSameSiteRequest();
+    await requireGodMode();
+    const sql = await getSql();
+    const profile =
+      (
+        await sql<AdminProfileRow>`
+          select user_id, display_name, age, city, intent, gender, bio, show_me, copy_mode, casual_style
+          from profiles where user_id = ${data.userId}
+        `
+      )[0] ?? null;
+    if (!profile) return { ok: false as const, error: "not_found" };
+    const account =
+      (
+        await sql<{ balance: number; daily_spend: number }>`
+          select balance::int as balance, daily_spend::int as daily_spend
+          from token_accounts where user_id = ${data.userId}
+        `
+      )[0] ?? null;
+    const pendingInbox =
+      (
+        await sql<{ count: number }>`
+          select count(*)::int as count from interests
+          where recipient_id = ${data.userId} and status = 'pending'
+        `
+      )[0]?.count ?? 0;
+    const matches =
+      (
+        await sql<{ count: number }>`
+          select count(*)::int as count from matches
+          where (user_a_id = ${data.userId} or user_b_id = ${data.userId}) and active = true
+        `
+      )[0]?.count ?? 0;
+    return {
+      ok: true as const,
+      profile,
+      account,
+      pendingInbox: Number(pendingInbox),
+      matches: Number(matches),
+    };
   });

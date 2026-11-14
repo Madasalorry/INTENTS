@@ -176,6 +176,12 @@ export async function allocateInterest(
     list?: "discover" | "inbox";
     /** The caller's session id, recorded on the events. */
     sessionId?: string;
+    /**
+     * Owner "act as" (god-mode, testing only): the owner's real id. When set, every event this
+     * allocation records carries `impersonated_by`, so simulated activity can be set apart from real
+     * tester data. The rules, costs and constraints are unchanged (no bypass).
+     */
+    impersonatedBy?: string;
     /** Measurement context for the candidate (intents-context.ts). Recorded on interest_sent only. */
     context?: Record<string, unknown>;
     /**
@@ -205,6 +211,7 @@ export async function allocateInterest(
 
   const reply = options.replyTo ? { reciprocal: true, original_interest_id: options.replyTo } : {};
   const session = options.sessionId ? { session_id: options.sessionId } : {};
+  const impersonated = options.impersonatedBy ? { impersonated_by: options.impersonatedBy } : {};
   const where = {
     ...(options.position ? { position: options.position } : {}),
     ...(options.list ? { list: options.list } : {}),
@@ -221,6 +228,7 @@ export async function allocateInterest(
     ...where,
     ...reply,
     ...session,
+    ...impersonated,
   });
   // `shown` is what the caller is told, when it must differ from the reason recorded for the owner.
   const refuse = async (code: number, error: string, shown = error) => {
@@ -372,6 +380,7 @@ export async function allocateInterest(
         daily_spend_after: dailySpendAfter,
         ...reply,
         ...session,
+        ...impersonated,
       });
       await record(tx.query.bind(tx), "interest_sent", {
         user_id: senderId,
@@ -383,6 +392,7 @@ export async function allocateInterest(
         ...(options.context ?? {}),
         ...reply,
         ...session,
+        ...impersonated,
       });
       await record(tx.query.bind(tx), "interest_received", {
         recipient_id: recipientId,
@@ -392,6 +402,7 @@ export async function allocateInterest(
         badge_shown: LEVEL_BADGE[levelRaw],
         ...reply,
         ...session,
+        ...impersonated,
       });
       if (options.settle) await options.settle(tx, { interest_id: id, cost, level: levelRaw });
       return {
