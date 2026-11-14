@@ -500,6 +500,27 @@ export const COPY = {
     dashOnboardingError_gender: "Gender",
     dashOnboardingError_unknown: "Other",
 
+    // Owner "act as" testing admin (god-mode; CLAUDE.md). Owner-only, DEMO_MODE only.
+    godTitle: "Act as (testing)",
+    godIntro: "Owner only, demo builds only. Pick someone to use the app as them. Everything still goes through the normal rules — INTENTS, costs, limits and matches all apply.",
+    godLoading: "Loading people…",
+    godForbidden: "This page is for the demo owner on a demo build only.",
+    godSearch: "Search by name or id",
+    godActAs: "Act as",
+    godViewing: "Acting as {name}",
+    godStop: "Stop acting as",
+    godInspect: "Inspect",
+    godColName: "Name",
+    godColIntent: "Intent",
+    godColCity: "City",
+    godColBalance: "Balance",
+    godProfileBalance: "Balance",
+    godProfileDailySpend: "Spent today",
+    godProfilePending: "Pending inbox",
+    godProfileMatches: "Active matches",
+    godClose: "Close",
+    godNone: "No one to show.",
+
     // Discover
     discoverNeedsPhoto: "Add a photo on You before you browse. One is enough.",
     discoverEmpty: "No one new right now.",

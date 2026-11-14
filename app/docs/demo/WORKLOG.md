@@ -596,3 +596,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **Why separate:** the real demo's testers did not agree to "anyone with the link." This flag must never be set on the deployment whose database holds their data.
 - **Tests:** `allowlist.test.ts` (on by default-off, exact-`true` matching, still requires an email).
 - **Undo:** revert the PR, or just never set the env var.
+
+## 2026-11-14 — Owner "act as" testing admin (god-mode, DEMO_MODE only)
+
+- **What:** a single owner-only testing admin that can browse everyone and use the app **as** any chosen profile, to drive flows during the closed beta. It is **not** a rule bypass: acting-as runs every action through the normal server functions, so the allowance, daily cap, costs, 409s, expiry, one-match-per-pair and all DB constraints still hold (same posture as the autopilot profiles). Owner only (`DEMO_OWNER_EMAIL`) **and** `DEMO_MODE=true` only — fail closed otherwise.
+- **How:** `requireGodMode` (owner + DEMO_MODE) and `resolveCallerId(bearerToken, actAs)` in `src/lib/auth/verify.server.ts`; `authMiddleware` (`src/lib/auth/middleware.ts`) forwards a client `actAs` id (`getActAs`/`setActAs` in `auth/client.ts`, sessionStorage) and honours it only for the owner in demo mode, setting `context.userId = actAs` and request-scoped `impersonatedBy`. One hook → every existing server function inherits act-as with no per-function change. Read-only `adminListUsers` / `adminGetProfile` and the picker screen `src/routes/admin/god.tsx` (mirrors the `/admin/analytics` owner guard). Copy via `copy.ts` (`god*`).
+- **Audit tag:** events caused while acting-as carry `impersonated_by: <ownerId>` — folded into `emit`/`emitOnce` (best-effort events) and threaded through `allocateInterest` / `reciprocateInterest` (the transactional interest/match events) — so simulated activity can be set apart from real tester figures.
+- **Tests:** `scripts/god-mode.test.mjs` — the owner+DEMO_MODE gate matrix, impersonation tags events, acting-as still hits the daily cap (no bypass) and still obeys one-match-per-pair; a normal send carries no tag.
+- **Caveat:** `DEMO_MODE`-gated, so REVIEW-PUBLIC-01 already blocks it on a public build; both CLAUDE.md (new fixed rule) and REVIEW-PUBLIC-01 updated to confirm it stays off there. Raw/unbounded manipulation and reading real prod profiles are out of scope — Neon branch only, never live prod.
+- **Undo:** revert the PR.
