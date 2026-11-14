@@ -587,3 +587,12 @@ Owner asked for a check of E and F. Found and fixed:
 - **What:** in `DEMO_MODE`, the privacy notice is skipped for every allowlisted user and no consent is recorded. `getMe` returns `noticeAccepted = demoMode() || <consent row>`; `saveProfile` only refuses for a missing notice when not in `DEMO_MODE`. `acceptPrivacyNotice` / the `consents` table / `notice_accepted` go unused while `DEMO_MODE` is set.
 - **Why / caveat:** owner decision 2026-11-13. It overrides RETENTION-01's recorded-agreement for the closed beta (no tester records consent). A public build must not rely on this — re-enable the notice + consent before any public launch (RETENTION-01, FINAL-LEGAL-01, REVIEW-PUBLIC-01, all updated).
 - **Tests:** `01-auth` now asserts `notice_accepted` length 0; the e2e harness `acceptNotice()` tolerates the notice being absent. Unit suite and e2e re-run.
+
+## 2026-11-14 — Open testing mode (`OPEN_TESTING_MODE`), for a separate deployment
+
+- **What:** `OPEN_TESTING_MODE=true` lets anyone sign up or sign in with no `DEMO_ALLOWED_EMAIL` check and no email confirmation (confirmation was already skipped whenever no mail provider is configured). Off by default; unset or anything other than exactly `true` behaves exactly as before, so the real demo's allowlist is untouched.
+- **Where:** `emailAllowed` (`lib/auth/allowlist.ts`), checked in both places the allowlist already was — `requireUserId` and the sign-up/sign-in route — so there is no second path that misses it. Owner-only pages (`requireOwner`) are unaffected.
+- **Not a database change, not a new deployment by itself:** this PR is code only. Setting it up for real needs a separate Neon database (migrated and seeded with sample profiles, never branched from production) and a separate Vercel project, both outside what this session can provision on its own. Steps: `docs/demo/OPEN_TESTING.md`.
+- **Why separate:** the real demo's testers did not agree to "anyone with the link." This flag must never be set on the deployment whose database holds their data.
+- **Tests:** `allowlist.test.ts` (on by default-off, exact-`true` matching, still requires an email).
+- **Undo:** revert the PR, or just never set the env var.

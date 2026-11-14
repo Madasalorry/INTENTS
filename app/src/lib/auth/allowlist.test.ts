@@ -41,3 +41,12 @@ test("owner: no email, or nothing configured, is never the owner", () => {
   assert.equal(ownerAllowed(undefined, undefined, "me@x.com"), false);
   assert.equal(ownerAllowed("me@x.com", undefined, undefined), false);
 });
+
+test("open testing mode: anyone with an email is let in, DEMO_ALLOWED_EMAIL ignored; off by default", () => {
+  assert.equal(emailAllowed("anyone@x.com", "owner@x.com", "true", "true"), true);
+  assert.equal(emailAllowed(null, "owner@x.com", "true", "true"), false, "still needs an email");
+  // Unset or anything but "true" behaves exactly as before (production untouched).
+  assert.equal(emailAllowed("anyone@x.com", "owner@x.com", "true", undefined), false);
+  assert.equal(emailAllowed("anyone@x.com", "owner@x.com", "true", "false"), false);
+  assert.equal(emailAllowed("anyone@x.com", "", "true", "TRUE"), false, "exact 'true' only, like demoModeOn");
+});
