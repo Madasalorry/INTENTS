@@ -14,7 +14,7 @@ async function guardedPost(request: Request): Promise<Response> {
     // Reset and verification mail go only to allowed addresses. The reply is the
     // same either way, so it does not reveal who has an account.
     const body = await request.clone().json().catch(() => null);
-    if (!emailAllowed(requestEmail(pathname, body), process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+    if (!emailAllowed(requestEmail(pathname, body), process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE, process.env.OPEN_TESTING_MODE)) {
       return Response.json({ status: true });
     }
     return auth.handler(request);
@@ -23,7 +23,7 @@ async function guardedPost(request: Request): Promise<Response> {
   const method = pathname.endsWith("/sign-up/email") ? "sign_up" : "sign_in";
   const body = await request.clone().json().catch(() => null);
   const email = requestEmail(pathname, body);
-  if (!emailAllowed(email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+  if (!emailAllowed(email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE, process.env.OPEN_TESTING_MODE)) {
     await noteSignIn("sign_in_failed", { method, reason: "not_allowed" });
     return Response.json({ code: "NOT_ALLOWED", message: "This preview is private." }, { status: 403 });
   }

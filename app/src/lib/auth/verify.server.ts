@@ -126,7 +126,7 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
   const user = await getSessionUser(bearerToken);
   if (!user) throw new UnauthorizedError();
   // Demo allowlist: checked here, on the server, for every caller.
-  if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+  if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE, process.env.OPEN_TESTING_MODE)) {
     throw new ForbiddenError();
   }
   if (!(await authAccountExists(user.id))) throw new UnauthorizedError();

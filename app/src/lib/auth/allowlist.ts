@@ -13,6 +13,16 @@ export function demoModeOn(demoMode: string | undefined): boolean {
   return demoMode?.trim() === "true";
 }
 
+/**
+ * A separate, open-testing deployment only (docs/demo/OPEN_TESTING.md): `OPEN_TESTING_MODE=true`
+ * lets anyone sign up or sign in, skipping `DEMO_ALLOWED_EMAIL` entirely. Off by default, so the
+ * real demo's allowlist is unchanged unless this is explicitly set. Never set this on a deployment
+ * whose database holds real testers' data.
+ */
+export function openTestingOn(openTesting: string | undefined): boolean {
+  return openTesting?.trim() === "true";
+}
+
 export function parseAllowlist(raw: string | undefined): string[] {
   return (raw ?? "")
     .split(",")
@@ -25,7 +35,9 @@ export function emailAllowed(
   email: string | null | undefined,
   allowRaw: string | undefined,
   demoMode: string | undefined,
+  openTesting?: string | undefined,
 ): boolean {
+  if (openTestingOn(openTesting)) return Boolean(email);
   const list = parseAllowlist(allowRaw);
   if (list.length === 0) return !demoModeOn(demoMode);
   return Boolean(email) && list.includes(String(email).trim().toLowerCase());
