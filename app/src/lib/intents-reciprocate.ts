@@ -28,7 +28,7 @@ export async function reciprocateInterest(
   interestId: string,
   levelRaw: string,
   now = new Date(),
-  options: { position?: number; sessionId?: string; context?: Record<string, unknown> } = {},
+  options: { position?: number; sessionId?: string; context?: Record<string, unknown>; impersonatedBy?: string } = {},
 ): Promise<ReciprocateResult> {
   if (!isLevel(levelRaw)) return { ok: false, code: 400, error: "unknown_level" };
   const incoming = await sql.query(
@@ -40,6 +40,7 @@ export async function reciprocateInterest(
   const senderId = String(row.sender_id);
   const theirLevel = String(row.level) as InterestLevel;
   const session = options.sessionId ? { session_id: options.sessionId } : {};
+  const impersonated = options.impersonatedBy ? { impersonated_by: options.impersonatedBy } : {};
   const matchId = `match-${crypto.randomUUID()}`;
 
   const result = await allocateInterest(sql, userId, senderId, levelRaw, now, {
@@ -49,6 +50,7 @@ export async function reciprocateInterest(
     ...(options.position ? { position: options.position } : {}),
     ...(options.sessionId ? { sessionId: options.sessionId } : {}),
     ...(options.context ? { context: options.context } : {}),
+    ...(options.impersonatedBy ? { impersonatedBy: options.impersonatedBy } : {}),
     settle: async (tx, spent) => {
       // Claim the incoming interest. If it was dismissed, blocked, expired or answered since it was
       // read, nothing is spent: the whole allocation is undone.
@@ -78,6 +80,7 @@ export async function reciprocateInterest(
         reciprocal_level: levelRaw,
         reciprocal_cost: spent.cost,
         ...session,
+        ...impersonated,
       });
       await record(tx.query, "match_created", {
         match_id: matchId,
@@ -87,6 +90,7 @@ export async function reciprocateInterest(
         level_b: levelRaw,
         ...(isSyntheticInterestId(interestId) ? { synthetic: true } : {}),
         ...session,
+        ...impersonated,
       });
     },
   });
