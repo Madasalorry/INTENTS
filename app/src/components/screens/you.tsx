@@ -1,7 +1,7 @@
 import { Fragment, useId, useState, type ChangeEvent, type ReactNode } from "react";
 import { INTENTS, INTENT_LABELS, SHOW_ME } from "@/lib/intents-profile";
 import { CASUAL_INTENT, CASUAL_STYLES, CASUAL_STYLE_LABEL } from "@/lib/intents-mode";
-import { Select, Switch, Tabs } from "@/components/ui";
+import { PhotoViewer, Select, Switch, Tabs } from "@/components/ui";
 import { S } from "./style";
 import { T } from "./copy-context";
 import { RecentAllocations } from "./allocations";
@@ -91,6 +91,9 @@ export function YouView(props: YouViewProps) {
   const topOrder = useLiveSectionOrder("you:B", YOU_TOP);
   const editOrder = useLiveSectionOrder("you:B", YOU_EDIT);
   const { screen, name, age, city, bio, photos, rest, prefs, interestsText, note } = props;
+  // The full-screen photo viewer on your own Preview tab: no Express interest / Not for me (you
+  // cannot express interest in yourself) — just close, swipe and the photo count.
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const card: PublicProfileProps = {
     name: name || t("youFallbackName"),
     age: age ?? undefined,
@@ -137,7 +140,24 @@ export function YouView(props: YouViewProps) {
             label: "preview",
             content: (
               <div className="space-y-[var(--preset-gap,1rem)] motion-fade-in">
-                <PublicProfile {...card} />
+                <PublicProfile {...card} onPhotoTap={setViewerIndex} />
+                <PhotoViewer
+                  open={viewerIndex != null}
+                  onOpenChange={(open) => {
+                    if (!open) setViewerIndex(null);
+                  }}
+                  photos={photos}
+                  index={viewerIndex ?? 0}
+                  onIndexChange={setViewerIndex}
+                  name={card.name}
+                  closeLabel={t("photoViewerClose")}
+                  positionLabel={t("photoViewerPosition", {
+                    n: (viewerIndex ?? 0) + 1,
+                    total: photos.length,
+                  })}
+                  previousLabel={t("photoViewerPrevious")}
+                  nextLabel={t("photoViewerNext")}
+                />
                 <p className="type-sm text-muted">
                   <T k="previewNote" />
                 </p>
