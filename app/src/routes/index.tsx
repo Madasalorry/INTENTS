@@ -53,6 +53,7 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
+  StaticProfileRing,
   type IconSlotId,
   type OnboardingForm,
   type Tab,
@@ -373,44 +374,55 @@ function OtherProfile({
   }
 
   return (
-    <ProfileCardView
-      card={{
-        name: person.display_name,
-        age: person.age,
-        city: person.city,
-        photos: person.photos,
-        bio: person.bio ?? "",
-        intent: person.intent,
-        heightCm: person.height_cm,
-        kids: person.kids ?? "",
-        smoking: person.smoking ?? "",
-        drinking: person.drinking ?? "",
-        prompts,
-        interests: person.interests,
-        line: t("distanceKm", { n: person.distance_km }),
-      }}
-      badge={view.badge ?? undefined}
-      matchId={view.match_id}
-      interestSent={Boolean(view.interest_sent)}
-      balance={balance}
-      note={note}
-      onBack={
-        onBack
-          ? () => {
-              setExit("back");
-              onBack();
-            }
-          : undefined
-      }
-      onChoose={choose}
-      onOpenChat={onMatched}
-      onPass={async () => {
-        if (interestId) await dismissInterest({ data: { interestId, position, list } });
-        else await passPerson({ data: { userId, position, list } });
-        setExit(interestId ? "dismiss" : "pass");
-        onLeft();
-      }}
-    />
+    <>
+      {/* Only outside Discover: Discover already shows its own ring above this view, so this
+          avoids a redundant second ring there (2026-11-16, static ring for the Inbox detail). */}
+      {list !== "discover" && person.ring && (
+        <StaticProfileRing
+          name={person.display_name}
+          photo={person.photos[0] ?? null}
+          parts={person.ring}
+        />
+      )}
+      <ProfileCardView
+        card={{
+          name: person.display_name,
+          age: person.age,
+          city: person.city,
+          photos: person.photos,
+          bio: person.bio ?? "",
+          intent: person.intent,
+          heightCm: person.height_cm,
+          kids: person.kids ?? "",
+          smoking: person.smoking ?? "",
+          drinking: person.drinking ?? "",
+          prompts,
+          interests: person.interests,
+          line: t("distanceKm", { n: person.distance_km }),
+        }}
+        badge={view.badge ?? undefined}
+        matchId={view.match_id}
+        interestSent={Boolean(view.interest_sent)}
+        balance={balance}
+        note={note}
+        onBack={
+          onBack
+            ? () => {
+                setExit("back");
+                onBack();
+              }
+            : undefined
+        }
+        onChoose={choose}
+        onOpenChat={onMatched}
+        onPass={async () => {
+          if (interestId) await dismissInterest({ data: { interestId, position, list } });
+          else await passPerson({ data: { userId, position, list } });
+          setExit(interestId ? "dismiss" : "pass");
+          onLeft();
+        }}
+      />
+    </>
   );
 }
 

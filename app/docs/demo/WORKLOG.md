@@ -605,3 +605,13 @@ Owner asked for a check of E and F. Found and fixed:
 - **Tests:** `scripts/god-mode.test.mjs` — the owner+DEMO_MODE gate matrix, impersonation tags events, acting-as still hits the daily cap (no bypass) and still obeys one-match-per-pair; a normal send carries no tag.
 - **Caveat:** `DEMO_MODE`-gated, so REVIEW-PUBLIC-01 already blocks it on a public build; both CLAUDE.md (new fixed rule) and REVIEW-PUBLIC-01 updated to confirm it stays off there. Raw/unbounded manipulation and reading real prod profiles are out of scope — Neon branch only, never live prod.
 - **Undo:** revert the PR.
+
+## 2026-11-16 — Ring look: pastel gradients, bigger scale; static version for Inbox detail
+
+- **What:** the live Discover ring keeps its real four parts (Distance, Age, Intent, Active) and positions, now with the owner's reference look: four fixed pastel radial-gradient colours (green/blue/purple/red, top/right/bottom/left), a bigger ring filling more of the card, tighter photo-to-ring padding, and labels coloured to match their segment.
+- **Not adopted:** the reference images' category names (Compatibility, Lifestyle, Interests, Values) — raised with the owner as a rule conflict (those aren't the real score parts, and "Compatibility" is the banned word) and explicitly declined; only the colours/positions/scale came from the reference, the real labels stay.
+- **Shared module:** `lib/ring-visual.ts` (geometry + the four fixed pastel colours, no per-call configuration). `discover-ring.tsx` (motion, Discover only) and the new `screens/profile-ring.tsx` (`StaticProfileRing`, no motion) both use it.
+- **New:** `StaticProfileRing` on the Inbox opened-profile view only (`getPerson` now also computes and returns the viewer's ring shares for the viewed person, same formula as Discover, never a number; null when the viewer has no profile). Discover's own detail view is unchanged (it already shows the ring separately, so this avoids a redundant second ring there).
+- **Deferred, flagged, not built:** You (Preview/Edit), Landing and Onboarding keep their existing decorative, dataless rings — there is no other person's score to show on those screens. Chat's header has no ring; adding one needs new server-side scoring for matched pairs, a separate decision.
+- **Tests:** `discover-ring-live.test.mjs` extended (shared-module centring, fixed four pastel colours, `getPerson`'s ring computation, the static ring never imports motion, used only outside Discover).
+- **Undo:** revert the PR.
