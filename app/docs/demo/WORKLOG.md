@@ -630,3 +630,11 @@ Owner asked for a check of E and F. Found and fixed:
 - **Colours:** the action pills inside the viewer use the app's own locked styling (the accent-coloured `Express interest` button that opens the level sheet, and the plain muted `Not for me` text button) — not the green/red pills from the reference mockups, which don't match the no-bid design rules (docs/15).
 - **Tests:** `photo-viewer.test.mjs` (pure paging logic; the component imports no `motion`, no hardcoded wording; the wiring and order in `ProfileCardView` and `you.tsx`).
 - **Undo:** revert the PR.
+
+## 2026-11-17 — God-mode: demo profiles only, real testers off-limits
+
+- **What:** a code review of the merged god-mode PR (#139) found that `adminListUsers` / `adminGetProfile` and the `actAs` id honoured in `resolveCallerId` had no `is_sample` filter — the owner could list, inspect (bio, gender, show me, casual style, balance, pending, matches) and act as **any** real tester, not only the scripted demo profiles, even though the picker UI's intent was testing with demo profiles. Owner decision: tighten it to demo profiles only.
+- **Fix:** `resolveCallerId` (the one place `actAs` is actually honoured) now checks `isSampleProfile(actAs)` against `profiles.is_sample` before substituting it; a non-sample id silently falls back to the owner's own real id, same as every other guard in that function. `adminListUsers` filters `where p.is_sample`; `adminGetProfile` filters `where user_id = $1 and is_sample`. Both enforced in the SQL itself, not only by hiding rows from the `/admin/god` picker, so a hand-crafted `actAs` can't reach a real account either.
+- **Unchanged:** the owner+`DEMO_MODE` gate, the no-bypass guarantee (allowance, cap, costs, 409s, one-match-per-pair), and the `impersonated_by` event tagging — all already correct on review.
+- **Tests:** `god-mode.test.mjs` extended — `isSampleProfile`-style checks against a real DB, the two admin functions' SQL filters, a real tester excluded from both the list and a direct lookup.
+- **Undo:** revert the PR (the owner would then again be able to act as real testers; not recommended).
