@@ -1399,11 +1399,14 @@ export const adminListUsers = createServerFn({ method: "GET" }).handler(async ()
   assertSameSiteRequest();
   await requireGodMode();
   const sql = await getSql();
+  // 2026-11-17 (owner decision): god-mode drives the demo profiles only — real testers are
+  // off-limits, never listed here (see also the matching check in resolveCallerId).
   const rows = await sql<AdminUserRow>`
     select p.user_id, p.display_name, p.age, p.city, p.intent, p.gender,
            coalesce(a.balance, 0)::int as balance, coalesce(a.daily_spend, 0)::int as daily_spend
     from profiles p
     left join token_accounts a on a.user_id = p.user_id
+    where p.is_sample
     order by p.display_name asc, p.user_id asc
   `;
   return rows.map((r) => ({
@@ -1439,11 +1442,13 @@ export const adminGetProfile = createServerFn({ method: "GET" })
     assertSameSiteRequest();
     await requireGodMode();
     const sql = await getSql();
+    // 2026-11-17 (owner decision): a real tester's profile is off-limits here too, not only
+    // absent from the list — this is the same server function a hand-crafted userId could hit.
     const profile =
       (
         await sql<AdminProfileRow>`
           select user_id, display_name, age, city, intent, gender, bio, show_me, copy_mode, casual_style
-          from profiles where user_id = ${data.userId}
+          from profiles where user_id = ${data.userId} and is_sample
         `
       )[0] ?? null;
     if (!profile) return { ok: false as const, error: "not_found" };
