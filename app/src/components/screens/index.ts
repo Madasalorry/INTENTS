@@ -12,5 +12,6 @@ export * from "./shell";
 export * from "./notice";
 export * from "./you";
 export * from "./discover-ring";
+export * from "./profile-ring";
 export * from "./allocations";
 export * from "./design-context";

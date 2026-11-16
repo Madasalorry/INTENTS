@@ -3,21 +3,54 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { blockPair, fileReport, hideReported } from "@/lib/intents-safety";
-import { isSyntheticInterestId, listPosition, MAX_LIST_POSITION, track, trackOnce } from "@/lib/intents-events";
+import {
+  isSyntheticInterestId,
+  listPosition,
+  MAX_LIST_POSITION,
+  track,
+  trackOnce,
+} from "@/lib/intents-events";
 import { changedCriteria, filteredOutCounts, listKey } from "@/lib/intents-analytics";
 import { refundNote } from "@/lib/intents-notices";
 import { ownsPhotos, pruneRemovedPhotos, storePhoto } from "@/lib/intents-photos";
-import { cleanDetails, cleanPhotos, cleanPreferences, GENDERS, INTENTS, type Preferences, type ProfileDetails, type Prompt } from "@/lib/intents-profile";
-import { compatibility, compatibilityParts, inboxKey, newestFirst, ringParts } from "@/lib/intents-score";
+import {
+  cleanDetails,
+  cleanPhotos,
+  cleanPreferences,
+  GENDERS,
+  INTENTS,
+  type Preferences,
+  type ProfileDetails,
+  type Prompt,
+} from "@/lib/intents-profile";
+import {
+  compatibility,
+  compatibilityParts,
+  inboxKey,
+  newestFirst,
+  ringParts,
+} from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
 import { reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
 import { autopilotEnabled, runAutopilot } from "@/lib/intents-autopilot";
-import { contextRows, discoverRows, dismissedRows, inboxRows, touchLastActive } from "@/lib/intents-discover";
+import {
+  contextRows,
+  discoverRows,
+  dismissedRows,
+  inboxRows,
+  touchLastActive,
+} from "@/lib/intents-discover";
 import { exposureContext, listItems } from "@/lib/intents-context";
 import type { Sql } from "@/lib/db";
-import { DIST_ME_TO_P as DIST_ME_TO_P_SQL, DIST_P_TO_ME as DIST_P_TO_ME_SQL, distanceSql, ensureCoordinates, lookupPlace } from "@/lib/intents-geo";
+import {
+  DIST_ME_TO_P as DIST_ME_TO_P_SQL,
+  DIST_P_TO_ME as DIST_P_TO_ME_SQL,
+  distanceSql,
+  ensureCoordinates,
+  lookupPlace,
+} from "@/lib/intents-geo";
 import { loadAllocations } from "@/lib/intents-allocations";
 import { matchItem, type MatchRow } from "@/lib/intents-match-view";
 import { badgeWord, setCopyMode, viewerCopyMode, visibleCasualStyle } from "@/lib/intents-mode";
@@ -87,7 +120,12 @@ async function emit(query: EventQuery, name: string, props: Record<string, unkno
     ...props,
   });
 }
-async function emitOnce(query: EventQuery, name: string, key: string, props: Record<string, unknown>) {
+async function emitOnce(
+  query: EventQuery,
+  name: string,
+  key: string,
+  props: Record<string, unknown>,
+) {
   const sid = await sessionId();
   const imp = await impersonatedById();
   return trackOnce(query, name, key, {
@@ -104,7 +142,10 @@ async function contextFor(sql: Sql, viewerId: string, candidateId: string) {
     const row = (await contextRows(sql, viewerId, [candidateId]))[0];
     return row ? exposureContext(row) : {};
   } catch (error) {
-    console.error("[events] could not build context:", error instanceof Error ? error.message : error);
+    console.error(
+      "[events] could not build context:",
+      error instanceof Error ? error.message : error,
+    );
     return {};
   }
 }
@@ -177,13 +218,17 @@ export const getMe = createServerFn({ method: "GET" })
       from profiles where user_id = ${context.userId}
     `;
     const sid = await sessionId();
-    await emitOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
+    await emitOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, {
+      user_id: context.userId,
+      session_id: sid,
+    });
     // Owner decision 2026-11-13: in DEMO_MODE the privacy notice is skipped for everyone (all users are
     // allowlisted, DEMO_ALLOWED_EMAIL). No consent is recorded then — this intentionally overrides
     // RETENTION-01's recorded agreement for the closed beta. A public build must NOT run with DEMO_MODE
     // set, or must re-enable the notice (see FINAL-LEGAL-01 / REVIEW-PUBLIC-01).
     const accepted = demoMode() || (await noticeAccepted(sql.query.bind(sql), context.userId));
-    if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
+    if (!profiles[0])
+      return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
     await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
@@ -214,7 +259,11 @@ export const acceptPrivacyNotice = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     const first = await acceptNotice(sql.query.bind(sql), context.userId);
-    if (first) await emit(sql.query.bind(sql), "notice_accepted", { user_id: context.userId, version: NOTICE_VERSION });
+    if (first)
+      await emit(sql.query.bind(sql), "notice_accepted", {
+        user_id: context.userId,
+        version: NOTICE_VERSION,
+      });
     return { ok: true as const };
   });
 
@@ -223,19 +272,25 @@ export const saveProfile = createServerFn({ method: "POST" })
   .validator(asProfile)
   .handler(async ({ context, data }) => {
     const sql = await getSql();
-    const refuse = async (error: "incomplete" | "age" | "intent" | "preferences" | "gender" | "notice") => {
+    const refuse = async (
+      error: "incomplete" | "age" | "intent" | "preferences" | "gender" | "notice",
+    ) => {
       await emit(sql.query.bind(sql), "onboarding_failed", { user_id: context.userId, error });
       return { ok: false as const, error };
     };
     // No profile (the first personal data stored) without the recorded agreement to the current notice.
-    if (!demoMode() && !(await noticeAccepted(sql.query.bind(sql), context.userId))) return refuse("notice");
+    if (!demoMode() && !(await noticeAccepted(sql.query.bind(sql), context.userId)))
+      return refuse("notice");
     if (!data.displayName || !data.city) return refuse("incomplete");
     if (!Number.isFinite(data.age) || data.age < 18) return refuse("age");
     if (!INTENTS.includes(data.intent)) return refuse("intent");
     if (data.ageMin > data.ageMax || data.maxDistanceKm <= 0) return refuse("preferences");
-    if (data.gender && !(GENDERS as readonly string[]).includes(data.gender)) return refuse("gender");
+    if (data.gender && !(GENDERS as readonly string[]).includes(data.gender))
+      return refuse("gender");
 
-    const existing = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
+    const existing = await sql<{
+      user_id: string;
+    }>`select user_id from profiles where user_id = ${context.userId}`;
     // City-level coordinates from the built-in UK place table. An unknown city leaves them empty
     // and distance falls back to distance_km.
     const place = lookupPlace(data.city);
@@ -346,9 +401,16 @@ export const savePreferences = createServerFn({ method: "POST" })
       // Values are numbers and fixed choices (age range, distance, intent, deal-breaker, show-me),
       // so old and new are recorded as well as the field names.
       const changes = Object.fromEntries(
-        fields.map((field) => [field, [before[0]?.[field] ?? null, (clean.data as Record<string, unknown>)[field] ?? null]]),
+        fields.map((field) => [
+          field,
+          [before[0]?.[field] ?? null, (clean.data as Record<string, unknown>)[field] ?? null],
+        ]),
       );
-      await emit(sql.query.bind(sql), "search_criteria_changed", { user_id: context.userId, fields, changes });
+      await emit(sql.query.bind(sql), "search_criteria_changed", {
+        user_id: context.userId,
+        fields,
+        changes,
+      });
     }
     return { ok: true as const };
   });
@@ -361,11 +423,16 @@ export const savePhotos = createServerFn({ method: "POST" })
     const query = sql.query.bind(sql);
     const clean = cleanPhotos(data.photos);
     if (!clean.ok) {
-      await emit(query, "profile_photos_failed", { user_id: context.userId, error: String((clean as { error?: unknown }).error ?? "photos") });
+      await emit(query, "profile_photos_failed", {
+        user_id: context.userId,
+        error: String((clean as { error?: unknown }).error ?? "photos"),
+      });
       return clean;
     }
     // photo_files.owner_id references profiles, and a kept /photos/ path must be the caller's own.
-    const profile = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${context.userId}`;
+    const profile = await sql<{
+      user_id: string;
+    }>`select user_id from profiles where user_id = ${context.userId}`;
     if (!profile[0]) return { ok: false as const, error: "incomplete" };
     if (!(await ownsPhotos(query, context.userId, clean.data))) {
       await emit(query, "profile_photos_failed", { user_id: context.userId, error: "photos" });
@@ -373,7 +440,9 @@ export const savePhotos = createServerFn({ method: "POST" })
     }
     const stored: string[] = [];
     for (const photo of clean.data) {
-      stored.push(photo.startsWith("data:") ? await storePhoto(query, context.userId, photo) : photo);
+      stored.push(
+        photo.startsWith("data:") ? await storePhoto(query, context.userId, photo) : photo,
+      );
     }
     const rows = await sql<{ user_id: string }>`
       update profiles set
@@ -429,9 +498,17 @@ export const getPerson = createServerFn({ method: "GET" })
       prompts: Prompt[];
       photos: string[];
       interests: string[];
+      active_at: string;
+      viewer_intent: string | null;
+      viewer_age_min: number | null;
+      viewer_age_max: number | null;
+      viewer_max_distance_km: number | null;
     }>(
       `select p.user_id, p.display_name, p.age, p.city, ${distanceSql("me", "p", "p.distance_km")} as distance_km,
-              p.intent, p.bio, p.height_cm, p.kids, p.smoking, p.drinking, p.prompts, p.photos, p.interests
+              p.intent, p.bio, p.height_cm, p.kids, p.smoking, p.drinking, p.prompts, p.photos, p.interests,
+              coalesce(p.last_active_at, p.updated_at) as active_at,
+              me.intent as viewer_intent, me.age_min as viewer_age_min, me.age_max as viewer_age_max,
+              me.max_distance_km as viewer_max_distance_km
        from profiles p
        left join profiles me on me.user_id = $1
        where p.user_id = $2`,
@@ -443,13 +520,48 @@ export const getPerson = createServerFn({ method: "GET" })
       select copy_mode, casual_style from profiles where user_id = ${userId}
     `;
     if (!person) return { ok: false as const, error: "hidden" };
+    // The same live-ring shares as Discover (docs/15 A8 revision), never a number. Null when the
+    // viewer has no profile (dev-user mode, or an incomplete account) rather than guess at it.
+    const ring =
+      person.viewer_age_min == null ||
+      person.viewer_age_max == null ||
+      person.viewer_max_distance_km == null ||
+      person.viewer_intent == null
+        ? null
+        : ringParts(
+            compatibilityParts(
+              {
+                age: 0,
+                distanceKm: 0,
+                intent: person.viewer_intent,
+                activeAt: new Date(),
+                ageMin: person.viewer_age_min,
+                ageMax: person.viewer_age_max,
+                maxDistanceKm: person.viewer_max_distance_km,
+              },
+              {
+                age: Number(person.age),
+                distanceKm: Number(person.distance_km),
+                intent: person.intent,
+                activeAt: person.active_at,
+                ageMin: 0,
+                ageMax: 0,
+                maxDistanceKm: 0,
+              },
+            ),
+          );
     const sid = await sessionId();
-    await emitOnce(sql.query.bind(sql), "profile_viewed", `profile_viewed:${sid}:${context.userId}:${userId}`, {
-      user_id: context.userId,
-      profile_id: userId,
-      session_id: sid,
-      ...listPosition(data),
-    });
+    await emitOnce(
+      sql.query.bind(sql),
+      "profile_viewed",
+      `profile_viewed:${sid}:${context.userId}:${userId}`,
+      {
+        user_id: context.userId,
+        profile_id: userId,
+        session_id: sid,
+        ...listPosition(data),
+      },
+    );
     const incoming = await sql<{ level: InterestLevel }>`
       select level from interests
       where sender_id = ${userId} and recipient_id = ${context.userId} and status = 'pending'
@@ -470,16 +582,29 @@ export const getPerson = createServerFn({ method: "GET" })
     return {
       ok: true as const,
       person: {
-        ...person,
+        user_id: person.user_id,
+        display_name: person.display_name,
+        city: person.city,
+        intent: person.intent,
+        bio: person.bio,
+        kids: person.kids,
+        smoking: person.smoking,
+        drinking: person.drinking,
         age: Number(person.age),
         distance_km: Math.round(Number(person.distance_km)),
         height_cm: person.height_cm == null ? null : Number(person.height_cm),
         prompts: Array.isArray(person.prompts) ? person.prompts : [],
         photos: Array.isArray(person.photos) ? person.photos : [],
         interests: Array.isArray(person.interests) ? person.interests : [],
+        // The live ring's shares, same as Discover (docs/15 A8 revision); never a number.
+        ring,
       },
       badge: incoming[0] ? badgeWord(incoming[0].level, viewerMode) : null,
-      casual_style: visibleCasualStyle(viewerMode, theirMode[0]?.copy_mode, theirMode[0]?.casual_style),
+      casual_style: visibleCasualStyle(
+        viewerMode,
+        theirMode[0]?.copy_mode,
+        theirMode[0]?.casual_style,
+      ),
       interest_sent: outgoing.length > 0,
       match_id: matched[0]?.id ?? null,
     };
@@ -525,7 +650,10 @@ export const listRefundNotes = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     await expireDue(sql);
-    const rows = await sql<{ id: string; props: { profile_id?: string; amount_refunded?: number } }>`
+    const rows = await sql<{
+      id: string;
+      props: { profile_id?: string; amount_refunded?: number };
+    }>`
       select e.id, e.props
       from events e
       where e.user_id = ${context.userId}
@@ -540,7 +668,9 @@ export const listRefundNotes = createServerFn({ method: "GET" })
       const profileId = String(row.props?.profile_id ?? "");
       const amount = Number(row.props?.amount_refunded ?? 0);
       const names = profileId
-        ? await sql<{ display_name: string }>`select display_name from profiles where user_id = ${profileId}`
+        ? await sql<{
+            display_name: string;
+          }>`select display_name from profiles where user_id = ${profileId}`
         : [];
       notes.push({ id: row.id, text: refundNote(names[0]?.display_name ?? "", amount) });
     }
@@ -568,22 +698,38 @@ export const listDiscover = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     await expireDue(sql);
-    const mine = await sql<{ photos: unknown }>`select photos from profiles where user_id = ${context.userId}`;
+    const mine = await sql<{
+      photos: unknown;
+    }>`select photos from profiles where user_id = ${context.userId}`;
     const minePhotos = Array.isArray(mine[0]?.photos) ? mine[0].photos : [];
     if (minePhotos.length === 0) {
       const sid = await sessionId();
-      await emitOnce(sql.query.bind(sql), "discover_empty", `discover_empty:${sid}:${context.userId}:photo`, {
-        user_id: context.userId,
-        reason: "no_photo",
-      });
+      await emitOnce(
+        sql.query.bind(sql),
+        "discover_empty",
+        `discover_empty:${sid}:${context.userId}:photo`,
+        {
+          user_id: context.userId,
+          reason: "no_photo",
+        },
+      );
       return { items: [], incomplete: "photo" as const };
     }
     await ensureCoordinates(sql.query.bind(sql));
     const rows = await discoverRows(sql, context.userId);
     const items = rows
-      .filter((row) => intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal))
+      .filter((row) =>
+        intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal),
+      )
       // Both ways, like age (migration 0017; owner-approved, Discover only — not the Inbox).
-      .filter((row) => genderCompatible(row.viewer_show_me, row.viewer_gender, row.other_show_me, row.other_gender))
+      .filter((row) =>
+        genderCompatible(
+          row.viewer_show_me,
+          row.viewer_gender,
+          row.other_show_me,
+          row.other_gender,
+        ),
+      )
       .map((row) => {
         const parts = compatibilityParts(
           {
@@ -614,13 +760,20 @@ export const listDiscover = createServerFn({ method: "GET" })
           photo: typeof row.photo === "string" ? row.photo : null,
           // The live ring (docs/15 A8 revision 2026-11-10): shares in tenths, never displayed as numbers.
           ring: ringParts(parts),
-          sort: Math.min(100, Math.max(0, Math.round(parts.distance + parts.age + parts.intent + parts.activity))),
+          sort: Math.min(
+            100,
+            Math.max(0, Math.round(parts.distance + parts.age + parts.intent + parts.activity)),
+          ),
           updated_at: row.updated_at,
         };
       })
       .sort((a, b) => b.sort - a.sort || newestFirst(a.updated_at, b.updated_at))
       .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
-    await noteDiscoverShown(sql, context.userId, items.map((item) => item.user_id));
+    await noteDiscoverShown(
+      sql,
+      context.userId,
+      items.map((item) => item.user_id),
+    );
     return { items, incomplete: null };
   });
 
@@ -640,7 +793,10 @@ async function noteDiscoverShown(sql: Sql, userId: string, shown: string[]) {
     items = listItems(shown.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : [])));
     viewerIntent = rows[0]?.viewer_intent;
   } catch (error) {
-    console.error("[events] could not build the list context:", error instanceof Error ? error.message : error);
+    console.error(
+      "[events] could not build the list context:",
+      error instanceof Error ? error.message : error,
+    );
   }
   const fresh = await emitOnce(query, "profiles_displayed", `profiles_displayed:${key}`, {
     user_id: userId,
@@ -651,9 +807,17 @@ async function noteDiscoverShown(sql: Sql, userId: string, shown: string[]) {
   });
   if (!fresh) return;
   if (shown.length === 0) {
-    await emitOnce(query, "discover_empty", `discover_empty:${sid}:${userId}:filtered`, { user_id: userId, reason: "filtered" });
+    await emitOnce(query, "discover_empty", `discover_empty:${sid}:${userId}:filtered`, {
+      user_id: userId,
+      reason: "filtered",
+    });
   }
-  const viewer = (await query(`select intent, intent_dealbreaker, show_me, gender from profiles where user_id = $1`, [userId]))[0];
+  const viewer = (
+    await query(
+      `select intent, intent_dealbreaker, show_me, gender from profiles where user_id = $1`,
+      [userId],
+    )
+  )[0];
   const candidates = await query(
     `select p.user_id,
             jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) >= 1 and length(trim(p.city)) > 0 as has_photo,
@@ -760,14 +924,27 @@ export const blockPerson = createServerFn({ method: "POST" })
     }
     // A block ends an open match without the unmatch action; record it as an unmatch with its reason.
     for (const match of result.ended) {
-      await emit(query, "unmatch", { match_id: match.id, user_id: context.userId, initiated_by: context.userId, reason: "block" });
+      await emit(query, "unmatch", {
+        match_id: match.id,
+        user_id: context.userId,
+        initiated_by: context.userId,
+        reason: "block",
+      });
     }
     return { ok: true as const, blocked: true, notified: false, refunded: false };
   });
 
 export const reportPerson = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { otherId: string; reason: string; note?: string; interestId?: string; matchId?: string }) => input)
+  .validator(
+    (input: {
+      otherId: string;
+      reason: string;
+      note?: string;
+      interestId?: string;
+      matchId?: string;
+    }) => input,
+  )
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const query = sql.query.bind(sql);
@@ -785,7 +962,12 @@ export const reportPerson = createServerFn({ method: "POST" })
       if (pair) level = row.level;
     }
     if (data.matchId) {
-      const matches = await sql<{ user_a_id: string; user_b_id: string; level_a: string; level_b: string }>`
+      const matches = await sql<{
+        user_a_id: string;
+        user_b_id: string;
+        level_a: string;
+        level_b: string;
+      }>`
         select user_a_id, user_b_id, level_a, level_b from matches
         where id = ${data.matchId}
           and (user_a_id = ${context.userId} or user_b_id = ${context.userId})
@@ -801,10 +983,17 @@ export const reportPerson = createServerFn({ method: "POST" })
         messages = thread.reverse();
       }
     }
-    const result = await fileReport(query, context.userId, data.otherId, data.reason, data.note ?? "", {
-      level,
-      messages,
-    });
+    const result = await fileReport(
+      query,
+      context.userId,
+      data.otherId,
+      data.reason,
+      data.note ?? "",
+      {
+        level,
+        messages,
+      },
+    );
     if (!result.ok) return result;
     const hidden = await hideReported(query, context.userId, data.otherId);
     // The report dismisses their pending interest and ends any open match, with no other event.
@@ -819,7 +1008,12 @@ export const reportPerson = createServerFn({ method: "POST" })
       });
     }
     for (const matchId of hidden.unmatched) {
-      await emit(query, "unmatch", { match_id: matchId, user_id: context.userId, initiated_by: context.userId, reason: "report" });
+      await emit(query, "unmatch", {
+        match_id: matchId,
+        user_id: context.userId,
+        initiated_by: context.userId,
+        reason: "report",
+      });
     }
     await emit(query, "report", {
       reporter_id: context.userId,
@@ -847,9 +1041,13 @@ export const listInbox = createServerFn({ method: "GET" })
     await autopilotTick(sql, context.userId);
     const viewerMode = await viewerCopyMode(sql.query.bind(sql), context.userId);
     await ensureCoordinates(sql.query.bind(sql));
-    const rows = (await inboxRows(sql, context.userId)) as (Awaited<ReturnType<typeof inboxRows>>[number] & { level: InterestLevel })[];
+    const rows = (await inboxRows(sql, context.userId)) as (Awaited<
+      ReturnType<typeof inboxRows>
+    >[number] & { level: InterestLevel })[];
     const items = rows
-      .filter((row) => intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal))
+      .filter((row) =>
+        intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal),
+      )
       .map((row) => ({
         interest_id: row.interest_id,
         sender: {
@@ -929,11 +1127,17 @@ async function noteInboxShown(
   }
   let items: Record<string, unknown>[] = [];
   try {
-    const rows = await contextRows(sql, userId, shown.map((item) => item.sender.profile_id));
+    const rows = await contextRows(
+      sql,
+      userId,
+      shown.map((item) => item.sender.profile_id),
+    );
     const byId = new Map(rows.map((row) => [row.id, row]));
     items = shown.slice(0, 100).map((item, index) => {
       const row = byId.get(item.sender.profile_id);
-      const { viewer_intent: _viewer, ...context } = row ? exposureContext(row) : ({} as Record<string, unknown>);
+      const { viewer_intent: _viewer, ...context } = row
+        ? exposureContext(row)
+        : ({} as Record<string, unknown>);
       return {
         interest_id: item.interest_id,
         position: index + 1,
@@ -944,9 +1148,17 @@ async function noteInboxShown(
       };
     });
   } catch (error) {
-    console.error("[events] could not build the inbox context:", error instanceof Error ? error.message : error);
+    console.error(
+      "[events] could not build the inbox context:",
+      error instanceof Error ? error.message : error,
+    );
   }
-  await emitOnce(query, "inbox_displayed", `inbox_displayed:${key}`, { user_id: userId, session_id: sid, count: shown.length, items });
+  await emitOnce(query, "inbox_displayed", `inbox_displayed:${key}`, {
+    user_id: userId,
+    session_id: sid,
+    count: shown.length,
+    items,
+  });
 }
 
 export const reciprocate = createServerFn({ method: "POST" })
@@ -964,7 +1176,9 @@ export const reciprocate = createServerFn({ method: "POST" })
       position: listPosition({ position: data.position }).position,
       ...(sid !== "none" ? { sessionId: sid } : {}),
       ...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
-      ...(incoming[0] ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) } : {}),
+      ...(incoming[0]
+        ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) }
+        : {}),
     });
   });
 
@@ -1060,7 +1274,9 @@ export const sendMessage = createServerFn({ method: "POST" })
         and (user_a_id = ${context.userId} or user_b_id = ${context.userId})
     `;
     if (!allowed[0]) return { ok: false as const, error: "not_in_active_match" };
-    const prior = await sql<{ id: string }>`select id from messages where match_id = ${data.matchId} limit 1`;
+    const prior = await sql<{
+      id: string;
+    }>`select id from messages where match_id = ${data.matchId} limit 1`;
     const id = `msg-${crypto.randomUUID()}`;
     await sql`
       insert into messages (id, match_id, sender_id, body)
@@ -1096,7 +1312,8 @@ export const flagMessage = createServerFn({ method: "POST" })
     `;
     const row = rows[0];
     const inMatch = row && (row.user_a_id === context.userId || row.user_b_id === context.userId);
-    if (!row || !inMatch || !row.active) return { ok: false as const, error: "not_in_active_match" };
+    if (!row || !inMatch || !row.active)
+      return { ok: false as const, error: "not_in_active_match" };
     if (row.sender_id === context.userId) return { ok: false as const, error: "cannot_flag_own" };
     const id = `flag-${crypto.randomUUID()}`;
     await sql`

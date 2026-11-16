@@ -65,3 +65,17 @@ Badges are words, never medals: no stars, flames, crowns, trophies, meters, fill
 
 - Live **You** follows `you:B` in two places. At the top, the photo ring and the tabs (the playground's Edit-or-preview and form sections) swap by their saved order. Inside the Edit view, the form and the "Recent intent allocations" graph follow the saved order, and **Save always stays last** (with its note). Preview is unchanged. Nothing saved, or junk, keeps the built-in order.
 - The Intent strength section is one field inside the form, so it moves with the form, not on its own.
+
+## Update 2026-11-16: ring segment colours and positions are locked
+
+Ring segment colours and positions (Distance green 12 o'clock, Age blue 3 o'clock, Intent purple 6
+o'clock, Active red 9 o'clock) are locked (owner reference images, "Perfect Discovery" / "Perfect
+You (Preview)"). The four real score parts (docs/14) keep their own labels — the reference images'
+category names (Compatibility / Lifestyle / Interests / Values) were not adopted, since they are
+not what the segments actually measure; only the four fixed pastel colours and positions came from
+the reference. Shared geometry and colours live in `src/lib/ring-visual.ts`, used by the live,
+animated Discover ring (`motion`, Discover only, docs/16) and by `StaticProfileRing`
+(`screens/profile-ring.tsx`), a non-animated version of the same look for the Inbox opened-profile
+view. Not touched: You (Preview/Edit), Landing and Onboarding keep their own decorative, dataless
+rings (no other person's score exists on those screens); Chat's header has no ring (would need new
+server-side scoring work for matched pairs, left for a separate decision).
