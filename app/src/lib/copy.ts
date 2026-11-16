@@ -536,6 +536,13 @@ export const COPY = {
     discoverNext: "Next",
     discoverPosition: "{n} of {total}",
 
+    // Full-screen photo viewer (components/ui/photo-viewer.tsx)
+    photoViewerOpen: "View {name}'s photo {n} of {total}",
+    photoViewerClose: "Close",
+    photoViewerPosition: "{n} of {total}",
+    photoViewerPrevious: "Previous photo",
+    photoViewerNext: "Next photo",
+
     // Inbox
     inboxEmpty: "Your inbox is quiet.",
     inboxDismissedTitle: "Dismissed",

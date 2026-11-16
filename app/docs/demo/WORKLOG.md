@@ -615,3 +615,18 @@ Owner asked for a check of E and F. Found and fixed:
 - **Deferred, flagged, not built:** You (Preview/Edit), Landing and Onboarding keep their existing decorative, dataless rings — there is no other person's score to show on those screens. Chat's header has no ring; adding one needs new server-side scoring for matched pairs, a separate decision.
 - **Tests:** `discover-ring-live.test.mjs` extended (shared-module centring, fixed four pastel colours, `getPerson`'s ring computation, the static ring never imports motion, used only outside Discover).
 - **Undo:** revert the PR.
+
+## 2026-11-16 — Full-screen photo viewer (Discover, Other Profile, Inbox, You Preview)
+
+- **What:** tapping a profile photo opens a full-screen viewer. Swipe left/right or tap the edges to page through all of that person's photos; Escape or the close button dismiss it (Radix Dialog gives the focus trap and Escape for free). The index ("n of total") only announces after a real page change, never on open. Reduced motion is honoured (no slide, the page jumps).
+- **New kit part, its own step first (per `.claude/skills/radix/SKILL.md`):** `components/ui/photo-viewer.tsx` (`PhotoViewer`), added to the playground Kit screen. It is pure chrome — the close label, the position text and the bottom action area all come in as props, so it holds no wording and no product logic. Plain Pointer Events and a CSS transform; no `motion` import (docs/16 confines that to the Discover ring), and no dependency on the not-yet-merged swipe-to-browse work (`src/lib/photo-swipe.ts` is self-contained, so the two can land independently).
+- **Wired into:**
+  - `ProfileCardView` (Discover's and Inbox's opened-profile view, i.e. "Other Profile") — the SAME action area (Express interest, the note, Not for me, in the same order as before) feeds both the card and the viewer; tapping a pill inside the viewer does exactly what it does on the card, then closes the viewer. `Gallery` gained an optional `onPhotoTap`, off by default.
+  - You's Preview tab — same viewer, no action area (you cannot express interest in yourself).
+- **Deliberately not touched, to keep the change minimal and the ring semantics untouched:**
+  - The Discover ring's and the Inbox static ring's own photo are not (yet) tap targets — the full photo gallery right below each already opens the viewer for all of that person's photos. Wiring the ring itself would mean lifting state across two separate components for the same benefit.
+  - Chat's header photo has no viewer yet: `listMatches` only sends the matched person's first photo today, not the full list; showing "all available photos" there needs a small server addition (same shape as `getPerson`'s ring addition, PR 140), left for a follow-up.
+  - The You screen's Edit tab photo list is unchanged (no `onPhotoTap` passed there): tapping a photo while editing must keep doing whatever it does today, not open a view-only overlay.
+- **Colours:** the action pills inside the viewer use the app's own locked styling (the accent-coloured `Express interest` button that opens the level sheet, and the plain muted `Not for me` text button) — not the green/red pills from the reference mockups, which don't match the no-bid design rules (docs/15).
+- **Tests:** `photo-viewer.test.mjs` (pure paging logic; the component imports no `motion`, no hardcoded wording; the wiring and order in `ProfileCardView` and `you.tsx`).
+- **Undo:** revert the PR.
