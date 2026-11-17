@@ -41,10 +41,10 @@ export const GAP = 8;
  * itself is never displayed. Changing a length never moves a pill's middle (`centredSpan`).
  */
 const SEGMENT_BASE = [
-  { id: "compat", label: "Compatibility", value: 92, colour: "#7cc7ff" },
-  { id: "lifestyle", label: "Lifestyle", value: 60, colour: "#8f8cff" },
-  { id: "interests", label: "Interests", value: 35, colour: "#a96bff" },
-  { id: "values", label: "Values", value: 78, colour: "#6f7dff" },
+  { id: "compat", label: "Compatibility", value: 92, colour: "#7ec8a0" },
+  { id: "lifestyle", label: "Lifestyle", value: 60, colour: "#7cc3f5" },
+  { id: "interests", label: "Interests", value: 35, colour: "#b09fed" },
+  { id: "values", label: "Values", value: 78, colour: "#e88fa4" },
 ] as const;
 export type SegmentId = (typeof SEGMENT_BASE)[number]["id"];
 export type SegmentValues = Record<SegmentId, number>;

@@ -13,8 +13,9 @@ import { DeviceFrame } from "./device-frame";
 import { frameSize } from "./frame-size";
 import { PreviewProviders, PreviewScreen } from "./screens";
 
-/** Design Playground only: the redesign screens sit on their own line of pills, below the originals. */
 const isRevised = (id: ScreenId) => id === "discovery" || id.endsWith("-redesign");
+/** Only the redesign screens are shown in the tab strip. */
+const REDESIGN_IDS = SCREEN_IDS.filter(isRevised);
 
 const SCREEN_LABEL: Record<ScreenId, string> = {
   landing: "Landing",
@@ -126,14 +127,14 @@ export function PreviewStage({ className = "" }: { className?: string }) {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      const target = SCREEN_IDS[event.key === "Home" ? 0 : SCREEN_IDS.length - 1];
+      const target = REDESIGN_IDS[event.key === "Home" ? 0 : REDESIGN_IDS.length - 1];
       go(target);
       tabRefs.current[target]?.focus();
       return;
     }
     if (!step) return;
     event.preventDefault();
-    const target = SCREEN_IDS[(index + step + SCREEN_IDS.length) % SCREEN_IDS.length];
+    const target = REDESIGN_IDS[(index + step + REDESIGN_IDS.length) % REDESIGN_IDS.length];
     go(target);
     tabRefs.current[target]?.focus();
   }
@@ -209,35 +210,25 @@ export function PreviewStage({ className = "" }: { className?: string }) {
         aria-label="Preview"
         className={`${className} flex min-h-0 min-w-0 flex-col gap-2 max-lg:contents lg:h-full`}
       >
-        <div role="tablist" aria-label="Screen" className="grid gap-1">
-          {[false, true].map((revised) => (
-            <div
-              key={revised ? "revised" : "original"}
-              role="presentation"
-              className="flex flex-wrap gap-1 lg:justify-center"
+        <div role="tablist" aria-label="Screen" className="flex flex-wrap gap-1 lg:justify-center">
+          {REDESIGN_IDS.map((id, index) => (
+            <button
+              key={id}
+              ref={(el) => {
+                tabRefs.current[id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`preview-tab-${id}`}
+              aria-selected={screen === id}
+              aria-controls="preview-frame"
+              tabIndex={screen === id ? 0 : -1}
+              onClick={() => go(id)}
+              onKeyDown={(event) => onTabKey(event, index)}
+              className={chip(screen === id)}
             >
-              {SCREEN_IDS.map((id, index) =>
-                isRevised(id) !== revised ? null : (
-                  <button
-                    key={id}
-                    ref={(el) => {
-                      tabRefs.current[id] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`preview-tab-${id}`}
-                    aria-selected={screen === id}
-                    aria-controls="preview-frame"
-                    tabIndex={screen === id ? 0 : -1}
-                    onClick={() => go(id)}
-                    onKeyDown={(event) => onTabKey(event, index)}
-                    className={chip(screen === id)}
-                  >
-                    {SCREEN_LABEL[id]}
-                  </button>
-                ),
-              )}
-            </div>
+              {SCREEN_LABEL[id]}
+            </button>
           ))}
         </div>
 
@@ -344,7 +335,7 @@ export function PreviewStage({ className = "" }: { className?: string }) {
                 onChange={(event) => go(event.target.value as ScreenId)}
                 className="min-h-11 w-full rounded-full border border-line bg-surface px-3 text-sm text-ink"
               >
-                {SCREEN_IDS.map((id) => (
+                {REDESIGN_IDS.map((id) => (
                   <option key={id} value={id}>
                     {SCREEN_LABEL[id]}
                   </option>
