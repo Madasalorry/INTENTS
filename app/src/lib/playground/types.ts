@@ -65,6 +65,51 @@ const moduleSchema = z.object({
 
 const copyKeys = Object.keys(COPY.standard) as [CopyKey, ...CopyKey[]];
 
+/** Design Playground only: a mock profile used by the Discovery and You redesign screens. */
+const redesignProfileSchema = z.object({
+  name: z.string(),
+  age: z.string(),
+  city: z.string(),
+  bio: z.string(),
+  interests: z.array(z.string()),
+  lookingFor: z.string(),
+});
+export type RedesignProfile = z.infer<typeof redesignProfileSchema>;
+
+/** Design Playground only: ring segment lengths (1–100). */
+const redesignRingSchema = z.object({
+  compat: z.number().min(1).max(100),
+  lifestyle: z.number().min(1).max(100),
+  interests: z.number().min(1).max(100),
+  values: z.number().min(1).max(100),
+});
+export type RedesignRing = z.infer<typeof redesignRingSchema>;
+
+const redesignSchema = z.object({
+  /** Mock person shown in the Discovery redesign screen. */
+  discoverProfile: redesignProfileSchema.default({
+    name: "Howie B",
+    age: "28",
+    city: "London",
+    bio: "Music obsessive, coffee perfectionist and weekend explorer. Looking for someone who's curious, kind and up for real conversations.",
+    interests: ["Live Music", "Vinyl Records", "Specialty Coffee", "City Walks", "Photography"],
+    lookingFor: "",
+  }),
+  /** Your own profile as shown in the You redesign screen preview. */
+  youProfile: redesignProfileSchema.default({
+    name: "Sarah",
+    age: "26",
+    city: "Brighton",
+    bio: "Coffee enthusiast, sea swimmer and weekend hiker. Looking for someone to share adventures and quiet Sundays with.",
+    interests: ["Hiking", "Swimming", "Coffee", "Live Music", "Travel"],
+    lookingFor: "A kind, active partner with a good sense of humour to explore new places and experiences.",
+  }),
+  /** Ring segment lengths for redesign screens (shared by Discovery and You). */
+  ring: redesignRingSchema.default({ compat: 92, lifestyle: 60, interests: 35, values: 78 }),
+  /** Hidden sections per sectionKey (e.g. "discovery:A"). */
+  hiddenSections: z.record(z.string(), z.array(z.string())).default({}),
+});
+
 export const playgroundSchema = z.object({
   version: z.literal(1),
   /** Which screen and device the preview shows. */
@@ -117,6 +162,8 @@ export const playgroundSchema = z.object({
     .default({ ...DEFAULT_TIER_COLORS }),
   /** Design Playground only: the active layout preset. Old saves load as "classic". */
   preset: z.enum(PRESET_IDS).default("classic"),
+  /** Design Playground only: mock data and state for the redesign screens. Old saves load with defaults. */
+  redesign: redesignSchema,
 });
 
 export type PlaygroundState = z.infer<typeof playgroundSchema>;
@@ -144,6 +191,7 @@ export function defaultState(): PlaygroundState {
     // Design Playground only
     tierColors: { ...DEFAULT_TIER_COLORS },
     preset: "classic",
+    redesign: redesignSchema.parse({}),
   };
 }
 

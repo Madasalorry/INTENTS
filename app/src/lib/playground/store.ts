@@ -15,6 +15,8 @@ import {
   type DeviceId,
   type PlaygroundState,
   type PresetId,
+  type RedesignProfile,
+  type RedesignRing,
   type ScreenId,
 } from "./types";
 
@@ -58,6 +60,11 @@ export type PlaygroundActions = {
   setTierColor: (tier: keyof PlaygroundState["tierColors"], hex: string) => void;
   resetTierColors: () => void;
   setPreset: (id: PresetId) => void;
+  // Design Playground only: redesign screen mock data
+  setRedesignDiscoverProfile: (patch: Partial<RedesignProfile>) => void;
+  setRedesignYouProfile: (patch: Partial<RedesignProfile>) => void;
+  setRedesignRing: (patch: Partial<RedesignRing>) => void;
+  toggleRedesignSection: (key: string, sectionId: string, visible: boolean) => void;
   // Whole state
   resetAll: () => void;
   importState: (value: unknown) => boolean;
@@ -66,9 +73,9 @@ export type PlaygroundActions = {
 export type PlaygroundStore = PlaygroundState & PlaygroundActions;
 
 function dataOf(store: PlaygroundStore): PlaygroundState {
-  const { version, view, theme, layout, type, icons, ux, tierColors, preset } = store;
-  // Design Playground only: tierColors and preset are saved, exported and reset with the rest.
-  return { version, view, theme, layout, type, icons, ux, tierColors, preset };
+  const { version, view, theme, layout, type, icons, ux, tierColors, preset, redesign } = store;
+  // Design Playground only: tierColors, preset and redesign are saved, exported and reset with the rest.
+  return { version, view, theme, layout, type, icons, ux, tierColors, preset, redesign };
 }
 
 export const usePlayground = create<PlaygroundStore>()(
@@ -173,6 +180,40 @@ export const usePlayground = create<PlaygroundStore>()(
       },
       resetTierColors: () => set({ tierColors: { ...DEFAULT_TIER_COLORS } }),
       setPreset: (id) => set({ preset: id }),
+
+      setRedesignDiscoverProfile: (patch) =>
+        set((s) => ({
+          redesign: {
+            ...s.redesign,
+            discoverProfile: { ...s.redesign.discoverProfile, ...patch },
+          },
+        })),
+      setRedesignYouProfile: (patch) =>
+        set((s) => ({
+          redesign: {
+            ...s.redesign,
+            youProfile: { ...s.redesign.youProfile, ...patch },
+          },
+        })),
+      setRedesignRing: (patch) =>
+        set((s) => ({
+          redesign: { ...s.redesign, ring: { ...s.redesign.ring, ...patch } },
+        })),
+      toggleRedesignSection: (key, sectionId, visible) =>
+        set((s) => {
+          const hidden = s.redesign.hiddenSections[key] ?? [];
+          const next = visible
+            ? hidden.filter((id) => id !== sectionId)
+            : hidden.includes(sectionId)
+              ? hidden
+              : [...hidden, sectionId];
+          return {
+            redesign: {
+              ...s.redesign,
+              hiddenSections: { ...s.redesign.hiddenSections, [key]: next },
+            },
+          };
+        }),
 
       resetAll: () => set(defaultState()),
       importState: (value) => {

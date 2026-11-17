@@ -4,12 +4,8 @@ import { checkState } from "@/lib/playground/rules";
 import { snapshot, usePlayground } from "@/lib/playground/store";
 import { ExportDialog, ResetButton } from "./export-dialog";
 import { PublishControls } from "./publish-controls";
-import { IconPanel } from "./panels/icon-panel";
-import { LayoutPanel } from "./panels/layout-panel";
-import { PhotosPanel } from "./panels/photos-panel";
-import { SizingPanel } from "./panels/sizing-panel";
+import { RedesignPanel } from "./panels/redesign-panel";
 import { ThemePanel } from "./panels/theme-panel";
-import { TypePanel } from "./panels/type-panel";
 import { UxPanel } from "./panels/ux-panel";
 import { PreviewStage } from "./preview/preview-stage";
 import {
@@ -19,14 +15,10 @@ import {
   useSaveStatus,
 } from "./preview/safe-storage";
 
-/** Sidebar sections, in priority order: modules, colours and images, copy and fonts, icons, RGB and size, sample profile photos. */
+/** Sidebar sections for the redesign playground: screen controls and colours. */
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
-  { id: "modules", title: "1. Modules", body: <LayoutPanel /> },
+  { id: "screen", title: "1. Screen controls", body: <RedesignPanel /> },
   { id: "colours", title: "2. Colours and images", body: <ThemePanel /> },
-  { id: "copy", title: "3. Copy and fonts", body: <TypePanel /> },
-  { id: "icons", title: "4. Icons", body: <IconPanel /> },
-  { id: "sizing", title: "5. RGB and size", body: <SizingPanel /> },
-  { id: "photos", title: "6. Sample profile photos", body: <PhotosPanel /> },
 ];
 
 /**
@@ -180,7 +172,7 @@ function UxStatus() {
 
 export function PlaygroundPage() {
   const ready = useReady();
-  const [open, setOpen] = useState<string[]>(["modules"]);
+  const [open, setOpen] = useState<string[]>(["screen"]);
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-ink lg:h-dvh lg:overflow-hidden">
       <a

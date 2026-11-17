@@ -26,11 +26,14 @@ export function SectionStack({
   sections,
   design,
   className,
+  hidden = [],
 }: {
   layoutKey: string;
   sections: Section[];
   design: boolean;
   className?: string;
+  /** Section IDs to hide entirely (not shown and not draggable). */
+  hidden?: string[];
 }) {
   const reduce = useReducedMotion();
   const saved = usePlayground((s) => s.layout.screens[layoutKey]);
@@ -41,7 +44,9 @@ export function SectionStack({
     saved,
   );
   const byId = new Map(sections.map((s) => [s.id, s]));
-  const ordered = order.map((id) => byId.get(id)).filter((s): s is Section => Boolean(s));
+  const ordered = order
+    .map((id) => byId.get(id))
+    .filter((s): s is Section => s !== undefined && !hidden.includes(s.id));
   if (!design) {
     return (
       <div className={className}>

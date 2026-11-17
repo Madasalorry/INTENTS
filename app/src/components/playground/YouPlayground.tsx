@@ -18,10 +18,11 @@
  * Controls are Radix (ToggleGroup, Popover, Tooltip); transitions use `motion`.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { X } from "lucide-react";
+import { MapPin, ShieldCheck, X } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { useState } from "react";
 import { MOCK_YOU } from "@/lib/playground/mock-data";
+import { usePlayground } from "@/lib/playground/store";
 import {
   BottomBar,
   CARD_CLASS,
@@ -263,26 +264,45 @@ function EditForm({
 /** How the profile looks to others, in the Discovery card style. */
 function Preview({ p, dense }: { p: Profile; dense: boolean }) {
   return (
-    <section className={`${CARD_CLASS} p-3.5`}>
-      <h2 className="font-sans text-[1.6rem] font-medium leading-tight">
-        {p.name || "Your name"}
-        {p.age ? `, ${p.age}` : ""}
+    <div className="px-0.5">
+      <h2 className="font-sans text-2xl font-semibold leading-tight">
+        {p.name || "Your name"}{" "}
+        {p.age && <span className="font-normal text-muted">{p.age}</span>}
       </h2>
-      <p className="text-muted">{p.city}</p>
-      <p className="mt-1">{p.bio}</p>
+      {p.city && (
+        <p className="mt-1 flex items-center gap-1.5 type-sm text-muted">
+          <MapPin aria-hidden className="size-3.5 shrink-0" />
+          {p.city}
+        </p>
+      )}
+      <p className="mt-0.5 flex items-center gap-1.5 type-sm text-accent">
+        <ShieldCheck aria-hidden className="size-3.5 shrink-0" />
+        Verified
+      </p>
+      {p.bio && <p className="mt-2 type-sm">{p.bio}</p>}
       {!dense && p.interests.length > 0 && (
         <>
-          <h3 className="mt-2 font-semibold">Interests</h3>
-          <div className="mt-1">
-            <Pills interests={p.interests} />
-          </div>
+          <h3 className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-muted">
+            Interests
+          </h3>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {p.interests.map((label) => (
+              <li key={label} className="rounded-full border border-line/60 px-3 py-1 type-sm">
+                {label}
+              </li>
+            ))}
+          </ul>
         </>
       )}
-      <h3 className="mt-2 font-semibold">Looking For</h3>
-      <p className="type-xs text-ink/90">
-        {p.looking.length ? p.looking.join(" • ") : "Nothing chosen yet"}
-      </p>
-    </section>
+      {p.looking.length > 0 && (
+        <>
+          <h3 className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-muted">
+            Looking For
+          </h3>
+          <p className="mt-1 type-xs text-ink/90">{p.looking.join(" · ")}</p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -399,30 +419,47 @@ export function YouPlayground() {
   const [mode, setMode] = useState<Mode>("edit");
   const [saved, setSaved] = useState(false);
   const [design, setDesign] = useState(false);
+  const youProfile = usePlayground((s) => s.redesign.youProfile);
+  const setRedesignYouProfile = usePlayground((s) => s.setRedesignYouProfile);
+  const hiddenSections = usePlayground((s) => s.redesign.hiddenSections);
   const [profile, setProfile] = useState<Profile>({
-    name: MOCK_YOU.name,
-    age: String(MOCK_YOU.age ?? ""),
-    city: MOCK_YOU.city,
-    bio: MOCK_YOU.bio,
-    interests: [...MOCK_YOU.rest.interests],
-    looking: ["Serious Dating", "Genuine Connection"],
+    name: youProfile.name,
+    age: youProfile.age,
+    city: youProfile.city,
+    bio: youProfile.bio,
+    interests: [...youProfile.interests],
+    looking: youProfile.lookingFor
+      ? youProfile.lookingFor.split("·").map((s) => s.trim()).filter(Boolean)
+      : ["Serious Dating", "Genuine Connection"],
   });
   const reduce = useReducedMotion();
   const dense = variation === "B";
+  const lKey = sectionKey("you", variation);
+  const hidden = hiddenSections[lKey] ?? [];
   const set = (patch: Partial<Profile>) => {
-    setProfile((current) => ({ ...current, ...patch }));
+    setProfile((prev) => {
+      const next = { ...prev, ...patch };
+      // Schedule the store sync outside the React setState callback to avoid cascade.
+      queueMicrotask(() =>
+        setRedesignYouProfile({
+          name: next.name,
+          age: next.age,
+          city: next.city,
+          bio: next.bio,
+          interests: next.interests,
+          lookingFor: next.looking.join(" · "),
+        }),
+      );
+      return next;
+    });
     setSaved(false);
   };
   const t = reduce ? { duration: 0 } : spring;
   // Design Playground only: the main horizontal padding follows the layout preset.
   return (
-    <div className="flex min-h-full flex-col gap-2.5 px-[var(--preset-pad,var(--page-padding,1rem))] pb-3 pt-1 text-ink">
+    <div className="flex min-h-full flex-col gap-2.5 px-3 pb-3 pt-1 text-ink">
       <TopBar variation={variation} onVariation={setVariation} caption={CAPTION}>
-        <DesignControls
-          layoutKey={sectionKey("you", variation)}
-          design={design}
-          onDesign={setDesign}
-        />
+        <DesignControls layoutKey={lKey} design={design} onDesign={setDesign} />
       </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -436,8 +473,9 @@ export function YouPlayground() {
         >
           {/* Design Playground only: the section gap (A and B) follows the layout preset. */}
           <SectionStack
-            layoutKey={sectionKey("you", variation)}
+            layoutKey={lKey}
             design={design}
+            hidden={hidden}
             className="flex flex-col gap-[var(--preset-gap,0.625rem)]"
             sections={[
               {
@@ -538,7 +576,7 @@ export function YouPlayground() {
           />
         </motion.div>
       </AnimatePresence>
-      <BottomBar />
+      <BottomBar active="You" />
     </div>
   );
 }

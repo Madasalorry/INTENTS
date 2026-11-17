@@ -19,11 +19,12 @@
  * The variation switch lives behind the settings icon so Variation A shows only the mockup.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Settings, User } from "lucide-react";
+import { Heart, MapPin, Settings, ShieldCheck, User, X } from "lucide-react";
 import { Popover, Slider, ToggleGroup, Tooltip } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { usePortalContainer } from "@/components/ui";
-import { DEFAULT_TIER_COLORS } from "@/lib/playground/types";
+import { DEFAULT_TIER_COLORS, type RedesignProfile } from "@/lib/playground/types";
+import { usePlayground } from "@/lib/playground/store";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import {
   CX,
@@ -46,21 +47,6 @@ const TIER_VAR: Record<Level, string> = {
   high: `var(--tier-high, ${DEFAULT_TIER_COLORS.high})`,
 };
 
-const SARAH = {
-  name: "Sarah",
-  age: 26,
-  city: "Los Angeles, CA",
-  bio: "Hey! I'm a foodie, art lover...",
-  interests: [
-    { emoji: "🥾", label: "Hiking", tone: "bg-sky-900/60" },
-    { emoji: "🍣", label: "Sushi", tone: "bg-rose-900/60" },
-    { emoji: "🖼️", label: "Modern Art", tone: "bg-fuchsia-900/50" },
-    { emoji: "🐶", label: "Dogs", tone: "bg-lime-900/50" },
-  ],
-  lookingFor: "Serious Dating • Genuine Connection • Common Values",
-  photo: MOCK_PEOPLE[0].photos[0],
-};
-
 export const SEGMENTS = ringSegments();
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -75,17 +61,19 @@ function Ring({
   thin,
   labels,
   values = DEFAULT_SEGMENT_VALUES,
+  photo = MOCK_PEOPLE[0].photos[0],
 }: {
   thin: boolean;
   labels: boolean;
   values?: SegmentValues;
+  photo?: string;
 }) {
   const segments = ringSegments(values);
   const id = useId().replace(/:/g, "");
   const stroke = thin ? 6 : 17;
   const R = 88;
-  // Names only, never the value. Each label is centred on its quarter, which is also the middle of its pill (top, right, bottom, left), so it cannot drift when a length changes.
-  const text = (s: (typeof segments)[number]) => (s.id === "compat" ? "COMPATIBILITY" : s.label);
+  // Labels are always uppercase and coloured to match their segment.
+  const text = (s: (typeof segments)[number]) => s.label.toUpperCase();
   const paths: Record<string, string> = {
     compat: arc(106, -45, 45, 1),
     lifestyle: arc(116, 135, 45, 0),
@@ -95,7 +83,7 @@ function Ring({
   return (
     <div
       className="relative mx-auto aspect-square w-full"
-      style={{ maxWidth: thin ? "9rem" : "14rem" }}
+      style={{ maxWidth: thin ? "9rem" : "100%" }}
     >
       <svg
         viewBox="0 0 260 260"
@@ -147,7 +135,7 @@ function Ring({
           segments.map((s) => (
             <g key={`l-${s.id}`}>
               <path id={`${id}-${s.id}`} d={paths[s.id]} fill="none" />
-              <text fontSize="13" letterSpacing=".4" fill="var(--color-muted, #a6adc2)">
+              <text fontSize="13" letterSpacing=".8" fontWeight="600" fill={s.colour}>
                 <textPath href={`#${id}-${s.id}`} startOffset="50%" textAnchor="middle">
                   {text(s)}
                 </textPath>
@@ -156,13 +144,13 @@ function Ring({
           ))}
       </svg>
       <img
-        src={SARAH.photo}
+        src={photo}
         alt=""
         className="absolute rounded-full border-[3px] border-bg object-cover"
         style={{
-          inset: thin ? "11%" : "22%",
-          width: thin ? "78%" : "56%",
-          height: thin ? "78%" : "56%",
+          inset: thin ? "11%" : "19%",
+          width: thin ? "78%" : "62%",
+          height: thin ? "78%" : "62%",
         }}
       />
     </div>
@@ -186,30 +174,68 @@ function RingLegend() {
 /** The card look shared with the You playground: rounded surface, line border. */
 export const CARD_CLASS = "rounded-[var(--radius-md,1rem)] border border-line bg-surface text-ink";
 
-function InfoCard({ compact }: { compact: boolean }) {
+function InfoCard({ compact, profile }: { compact: boolean; profile: RedesignProfile }) {
   return (
-    <section className={`${CARD_CLASS} p-3.5`}>
-      <h2 className="font-sans text-[1.6rem] font-medium leading-tight">
-        {SARAH.name}, {SARAH.age}
+    <div className="px-0.5">
+      <h2 className="font-sans text-2xl font-semibold leading-tight">
+        {profile.name}{" "}
+        <span className="font-normal text-muted">{profile.age}</span>
       </h2>
-      <p className="text-muted">{SARAH.city}</p>
-      <p className="mt-1">{SARAH.bio}</p>
-      {!compact && (
+      <p className="mt-1 flex items-center gap-1.5 type-sm text-muted">
+        <MapPin aria-hidden className="size-3.5 shrink-0" />
+        {profile.city}
+      </p>
+      <p className="mt-0.5 flex items-center gap-1.5 type-sm text-accent">
+        <ShieldCheck aria-hidden className="size-3.5 shrink-0" />
+        Verified
+      </p>
+      <p className="mt-2 type-sm">{profile.bio}</p>
+      {!compact && profile.interests.length > 0 && (
         <>
-          <h3 className="mt-2 font-semibold">Interests</h3>
-          <ul className="mt-1 flex gap-2 overflow-hidden whitespace-nowrap">
-            {SARAH.interests.map((i) => (
-              <li key={i.label} className={`shrink-0 rounded-full px-3 py-1 type-sm ${i.tone}`}>
-                <span aria-hidden>{i.emoji} </span>
-                {i.label}
+          <h3 className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-muted">
+            Interests
+          </h3>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {profile.interests.map((label) => (
+              <li
+                key={label}
+                className="rounded-full border border-line/60 px-3 py-1 type-sm"
+              >
+                {label}
               </li>
             ))}
           </ul>
         </>
       )}
-      <h3 className="mt-2 font-semibold">Looking For</h3>
-      <p className="type-xs text-ink/90">{SARAH.lookingFor}</p>
-    </section>
+      {profile.lookingFor && (
+        <>
+          <h3 className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-muted">
+            Looking For
+          </h3>
+          <p className="mt-1 type-xs text-ink/90">{profile.lookingFor}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Express interest / Not for me action buttons. */
+function ActionButtons() {
+  return (
+    <div className="flex gap-2.5">
+      <button
+        type="button"
+        className="flex flex-1 items-center justify-center gap-2 min-h-12 rounded-full bg-violet-700 font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        <Heart aria-hidden className="size-4" /> Express interest
+      </button>
+      <button
+        type="button"
+        className="flex flex-1 items-center justify-center gap-2 min-h-12 rounded-full border border-line bg-surface text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <X aria-hidden className="size-4" /> Not for me
+      </button>
+    </div>
   );
 }
 
@@ -437,14 +463,14 @@ export function TopBar({
   );
 }
 
-export function BottomBar() {
+export function BottomBar({ active = "Discover" }: { active?: string }) {
   return (
     <nav
       aria-label="Mock navigation"
       className="mt-auto flex justify-around border-t border-line pt-2.5 type-sm text-muted"
     >
-      {["Matches", "Explore", "Messages", "Profile"].map((tab, i) => (
-        <span key={tab} className={i === 0 ? "text-ink" : undefined}>
+      {["Discover", "Inbox", "Chat", "You"].map((tab) => (
+        <span key={tab} className={tab === active ? "text-ink" : undefined}>
           {tab}
         </span>
       ))}
@@ -456,18 +482,28 @@ export function BottomBar() {
 export function VariationA({
   design = false,
   values = DEFAULT_SEGMENT_VALUES,
+  profile,
+  hidden = [],
 }: {
   design?: boolean;
   values?: SegmentValues;
+  profile: RedesignProfile;
+  hidden?: string[];
 }) {
   return (
     <SectionStack
       layoutKey={sectionKey("discovery", "A")}
       design={design}
+      hidden={hidden}
       className="flex flex-col gap-[var(--preset-gap,0.5rem)]"
       sections={[
-        { id: "ring", label: "Photo ring", node: <Ring thin={false} labels values={values} /> },
-        { id: "card", label: "Profile card", node: <InfoCard compact={false} /> },
+        {
+          id: "ring",
+          label: "Photo ring",
+          node: <Ring thin={false} labels values={values} photo={MOCK_PEOPLE[0].photos[0]} />,
+        },
+        { id: "card", label: "Profile card", node: <InfoCard compact={false} profile={profile} /> },
+        { id: "actions", label: "Action buttons", node: <ActionButtons /> },
         { id: "level", label: "Intent level", node: <LevelControl thick /> },
         { id: "chart", label: "Intent allocation chart", node: <AllocationChart tall={false} /> },
       ]}
@@ -479,14 +515,19 @@ export function VariationA({
 export function VariationB({
   design = false,
   values = DEFAULT_SEGMENT_VALUES,
+  profile,
+  hidden = [],
 }: {
   design?: boolean;
   values?: SegmentValues;
+  profile: RedesignProfile;
+  hidden?: string[];
 }) {
   return (
     <SectionStack
       layoutKey={sectionKey("discovery", "B")}
       design={design}
+      hidden={hidden}
       className="flex flex-col gap-[var(--preset-gap,0.75rem)]"
       sections={[
         {
@@ -495,13 +536,14 @@ export function VariationB({
           node: (
             <div className="flex items-center gap-4">
               <div className="w-2/5 shrink-0">
-                <Ring thin labels={false} values={values} />
+                <Ring thin labels={false} values={values} photo={MOCK_PEOPLE[0].photos[0]} />
               </div>
               <RingLegend />
             </div>
           ),
         },
-        { id: "card", label: "Profile card", node: <InfoCard compact /> },
+        { id: "card", label: "Profile card", node: <InfoCard compact profile={profile} /> },
+        { id: "actions", label: "Action buttons", node: <ActionButtons /> },
         { id: "level", label: "Intent level", node: <LevelControl thick={false} /> },
         { id: "chart", label: "Intent allocation chart", node: <AllocationChart tall /> },
       ]}
@@ -564,18 +606,32 @@ function RingLengths({
 export function DiscoveryPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [design, setDesign] = useState(false);
-  const [lengths, setLengths] = useState<SegmentValues>(DEFAULT_SEGMENT_VALUES);
   const reduce = useReducedMotion();
+
+  const discoverProfile = usePlayground((s) => s.redesign.discoverProfile);
+  const ring = usePlayground((s) => s.redesign.ring);
+  const hiddenSections = usePlayground((s) => s.redesign.hiddenSections);
+  const setRedesignRing = usePlayground((s) => s.setRedesignRing);
+
+  const lKey = sectionKey("discovery", variation);
+  const hidden = hiddenSections[lKey] ?? [];
+  const values: SegmentValues = {
+    compat: ring.compat,
+    lifestyle: ring.lifestyle,
+    interests: ring.interests,
+    values: ring.values,
+  };
+
   // Design Playground only: the main horizontal padding follows the layout preset.
   return (
-    <div className="flex min-h-full flex-col gap-2.5 px-[var(--preset-pad,var(--page-padding,1rem))] pb-3 pt-1 text-ink">
+    <div className="flex min-h-full flex-col gap-2.5 px-3 pb-3 pt-1 text-ink">
       <TopBar variation={variation} onVariation={setVariation}>
         <DesignControls
-          layoutKey={sectionKey("discovery", variation)}
+          layoutKey={lKey}
           design={design}
           onDesign={setDesign}
         />
-        <RingLengths values={lengths} onChange={setLengths} />
+        <RingLengths values={values} onChange={(next) => setRedesignRing(next)} />
       </TopBar>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -587,13 +643,13 @@ export function DiscoveryPlayground() {
           transition={reduce ? { duration: 0 } : spring}
         >
           {variation === "A" ? (
-            <VariationA design={design} values={lengths} />
+            <VariationA design={design} values={values} profile={discoverProfile} hidden={hidden} />
           ) : (
-            <VariationB design={design} values={lengths} />
+            <VariationB design={design} values={values} profile={discoverProfile} hidden={hidden} />
           )}
         </motion.div>
       </AnimatePresence>
-      <BottomBar />
+      <BottomBar active="Discover" />
     </div>
   );
 }
