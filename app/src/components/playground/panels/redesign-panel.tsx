@@ -1,12 +1,13 @@
 /**
  * Design Playground only — sidebar controls for the redesign screens.
  *
- * Shows profile inputs, ring sliders and section visibility toggles for the
- * Discovery and You (redesign) screens. Displays a note for all other redesign screens.
+ * Shows profile inputs, ring sliders and section visibility toggles for all
+ * redesign screens. Discovery and You have full profile controls; the other seven
+ * screens show section visibility toggles and a note pointing to the in-screen gear menu.
  */
 import { Slider, Switch } from "radix-ui";
 import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { usePlayground } from "@/lib/playground/store";
 import { SEGMENTS } from "../DiscoveryPlayground";
 import { sectionKey } from "@/lib/playground/section-order";
@@ -32,6 +33,64 @@ const YOU_SECTIONS = [
   { id: "allocations", label: "Recent allocations" },
   { id: "save", label: "Save button" },
 ];
+
+const INBOX_SECTIONS = [
+  { id: "list", label: "Received interests" },
+  { id: "dismissed", label: "Dismissed list" },
+];
+
+const CHAT_SECTIONS = [
+  { id: "match", label: "Match card" },
+  { id: "actions", label: "Block, Unmatch and Report" },
+  { id: "messages", label: "Messages" },
+  { id: "composer", label: "Message box" },
+];
+
+const LANDING_SECTIONS_A = [
+  { id: "ring", label: "Photo ring" },
+  { id: "name", label: "App name" },
+  { id: "headline", label: "Headline" },
+  { id: "line", label: "Line" },
+  { id: "start", label: "Start" },
+];
+const LANDING_SECTIONS_B = [
+  { id: "brand", label: "Ring and app name" },
+  { id: "headline", label: "Headline" },
+  { id: "line", label: "Line" },
+  { id: "start", label: "Start" },
+];
+
+const ONBOARDING_SECTIONS_A = [
+  { id: "intro", label: "Intro" },
+  { id: "steps", label: "The current step" },
+  { id: "nav", label: "Back and Next" },
+];
+const ONBOARDING_SECTIONS_B = [
+  { id: "intro", label: "Intro" },
+  { id: "about", label: "About you" },
+  { id: "looking", label: "Looking for" },
+  { id: "submit", label: "Message and Start browsing" },
+];
+
+const SIGNIN_SECTIONS_A = [
+  { id: "ring", label: "Ring" },
+  { id: "heading", label: "Title and line" },
+  { id: "form", label: "Form and button" },
+  { id: "links", label: "Links" },
+];
+const SIGNIN_SECTIONS_B = [
+  { id: "heading", label: "Title and line" },
+  { id: "form", label: "Form and button" },
+  { id: "links", label: "Links" },
+];
+
+const NOTICE_SECTIONS = [
+  { id: "heading", label: "Title and placeholder note" },
+  { id: "body", label: "Notice text" },
+  { id: "agree", label: "Agree button" },
+];
+
+const EXPRESS_SECTIONS = [{ id: "main", label: "Profile card / empty state" }];
 
 function SectionToggleRow({
   id,
@@ -280,14 +339,154 @@ function YouControls() {
   );
 }
 
+function GearNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-xs text-muted">
+      Edit sample data with the <strong>⚙</strong> icon on the screen. {children}
+    </p>
+  );
+}
+
+function InboxControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Change names and badge words there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("inbox", "A")}
+        sections={INBOX_SECTIONS}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("inbox", "B")}
+        sections={INBOX_SECTIONS}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
+function ChatControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Change the name and your level there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("chat", "A")}
+        sections={CHAT_SECTIONS}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("chat", "B")}
+        sections={CHAT_SECTIONS}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
+function LandingControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Toggle the session-check state there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("landing", "A")}
+        sections={LANDING_SECTIONS_A}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("landing", "B")}
+        sections={LANDING_SECTIONS_B}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
+function OnboardingControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Toggle the error state and clear the form there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("onboarding", "A")}
+        sections={ONBOARDING_SECTIONS_A}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("onboarding", "B")}
+        sections={ONBOARDING_SECTIONS_B}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
+function SignInControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Switch page (Sign in / Create / Forgot / New password) and show messages there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("signin", "A")}
+        sections={SIGNIN_SECTIONS_A}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("signin", "B")}
+        sections={SIGNIN_SECTIONS_B}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
+function NoticeControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Toggle the saving state and error message there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("notice", "A")}
+        sections={NOTICE_SECTIONS}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("notice", "B")}
+        sections={NOTICE_SECTIONS}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
+function ExpressControls() {
+  return (
+    <div className="grid gap-5">
+      <GearNote>Change the token balance and toggle the empty state there.</GearNote>
+      <SectionToggles
+        screenKey={sectionKey("express", "A")}
+        sections={EXPRESS_SECTIONS}
+        label="Sections — Variation A"
+      />
+      <SectionToggles
+        screenKey={sectionKey("express", "B")}
+        sections={EXPRESS_SECTIONS}
+        label="Sections — Variation B"
+      />
+    </div>
+  );
+}
+
 export function RedesignPanel() {
   const screen = usePlayground((s) => s.view.screen);
   if (screen === "discovery") return <DiscoveryControls />;
   if (screen === "you-redesign") return <YouControls />;
+  if (screen === "inbox-redesign") return <InboxControls />;
+  if (screen === "chat-redesign") return <ChatControls />;
+  if (screen === "landing-redesign") return <LandingControls />;
+  if (screen === "onboarding-redesign") return <OnboardingControls />;
+  if (screen === "signin-redesign") return <SignInControls />;
+  if (screen === "notice-redesign") return <NoticeControls />;
+  if (screen === "express-redesign") return <ExpressControls />;
   return (
     <p className="text-sm text-muted">
-      Switch to <strong>Discover (redesign)</strong> or <strong>You (redesign)</strong> to edit
-      mock data and section visibility.
+      Switch to a redesign screen to edit mock data and section visibility.
     </p>
   );
 }
