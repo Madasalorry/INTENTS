@@ -645,3 +645,10 @@ Owner asked for a check of E and F. Found and fixed:
 - **Where:** the playground's original Discover screen only. **Live Discover is unchanged** until PR 2 (after the owner approves the demo). `Gallery` gained a `data-swipe-scroll` attribute; its `touch-action: pan-y` applies only inside a swipe wrapper, so You and live Discover keep native photo scrolling.
 - **Checks:** `scripts/swipe-browse.test.mjs` (25 tests), typecheck, eslint, the playground and live-design tests. Real browser (Playwright, 393x852): next, previous, snap back, both ends resist, vertical drag, photo strip handoff (mouse and touch), drag from and tap on the icon buttons, edge drags, Tab to the icon buttons, reduced motion.
 - **Undo:** revert the PR.
+
+## 2026-11-17 — Swipe to browse: photo drags only scroll the strip (Task B)
+
+- **What:** a drag starting on the profile photo now only ever scrolls that photo strip — it never hands off to browsing the next or previous person, even at the first or last photo, even with a single photo. Only a drag starting outside the photo moves between people. Previously, once the strip reached its end in the drag's direction, the same gesture carried on into browsing; the owner asked for that removed until the screen layouts are settled.
+- **Where:** `dragTarget` (`lib/swipe-browse.ts`) now takes only the strip, no longer the drag direction, and returns `"strip"` whenever a strip was found at the gesture's start. `stripCanScroll` is gone (unused once the hand-off was removed).
+- **Not run this round (owner instruction):** typecheck, lint and the test suite were not run for this change. `scripts/swipe-browse.test.mjs` was still updated to match the new, simpler `dragTarget`, but not executed.
+- **Undo:** revert this commit (or the merge) to restore the old hand-off.

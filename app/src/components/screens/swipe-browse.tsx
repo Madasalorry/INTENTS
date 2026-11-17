@@ -295,8 +295,9 @@ export function SwipeBrowse({
       area.style.userSelect = "none";
       window.getSelection()?.removeAllRanges();
       suppressClick.current = true;
-      // The photo strip takes the drag while it can still scroll this way; else the card does.
-      g.target = dragTarget(g.strip, dx);
+      // A drag starting on the photo strip only ever scrolls it (Task B, 2026-11-17); the card
+      // only browses people for a drag starting outside the photo.
+      g.target = dragTarget(g.strip);
       if (g.target === "strip" && g.strip) {
         g.stripStart = g.strip.scrollLeft;
         g.strip.style.scrollSnapType = "none";

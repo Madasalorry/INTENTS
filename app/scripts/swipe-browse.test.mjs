@@ -14,7 +14,6 @@ import {
   lockAxis,
   nearestSnap,
   rubberBand,
-  stripCanScroll,
   stripScrollLeft,
   toLocal,
 } from "../src/lib/swipe-browse.ts";
@@ -123,30 +122,11 @@ const at = (scrollLeft, scrollWidth = 730, clientWidth = 365) => ({
   clientWidth,
 });
 
-test("stripCanScroll: leftward drags need room on the right, rightward drags room on the left", () => {
-  assert.equal(stripCanScroll(at(0), -50), true);
-  assert.equal(stripCanScroll(at(0), 50), false);
-  assert.equal(stripCanScroll(at(365), -50), false);
-  assert.equal(stripCanScroll(at(365), 50), true);
-  assert.equal(stripCanScroll(at(180), -50), true);
-  assert.equal(stripCanScroll(at(180), 50), true);
-  // Sub-pixel resting positions count as at the end.
-  assert.equal(stripCanScroll(at(364.5), -50), false);
-  assert.equal(stripCanScroll(at(0.5), 50), false);
-  // One photo never scrolls.
-  assert.equal(stripCanScroll(at(0, 365), -50), false);
-  assert.equal(stripCanScroll(at(0, 365), 50), false);
-  assert.equal(stripCanScroll(at(100), 0), false);
-});
-
-test("dragTarget: the strip while it can scroll that way, else the card browses", () => {
-  assert.equal(dragTarget(null, -50), "card");
-  assert.equal(dragTarget(null, 50), "card");
-  assert.equal(dragTarget(at(0), -50), "strip");
-  assert.equal(dragTarget(at(0), 50), "card");
-  assert.equal(dragTarget(at(365), -50), "card");
-  assert.equal(dragTarget(at(365), 50), "strip");
-  assert.equal(dragTarget(at(0, 365), -50), "card");
+test("dragTarget: a strip takes the drag, outright, whatever its scroll position (Task B, 2026-11-17)", () => {
+  assert.equal(dragTarget(null), "card");
+  assert.equal(dragTarget(at(0)), "strip");
+  assert.equal(dragTarget(at(365)), "strip");
+  assert.equal(dragTarget(at(0, 365)), "strip", "a single photo still keeps the drag, it never browses");
 });
 
 test("stripScrollLeft follows the finger and stays inside the strip", () => {
@@ -236,7 +216,7 @@ test("the photo strip handoff: target fixed at the lock, scrolled by hand, snapp
     component.indexOf("const handlers = useRef"),
   );
   const lock = move.slice(move.indexOf("if (!g.axis)"), move.indexOf("g.dx = dx;"));
-  assert.match(lock, /g\.target = dragTarget\(g\.strip, dx\)/, "decided once, at the first lock");
+  assert.match(lock, /g\.target = dragTarget\(g\.strip\)/, "decided once, at the first lock, and not from dx");
   assert.match(lock, /scrollSnapType = "none"/);
   assert.match(move, /const local = toLocal\(dx, g\.scale\)/);
   assert.match(move, /stripScrollLeft\(g\.stripStart, local, g\.strip\)/);

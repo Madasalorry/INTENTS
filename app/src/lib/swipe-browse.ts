@@ -77,25 +77,14 @@ export function edgeGuard(x: number, width: number): boolean {
 /** A horizontally scrolling photo strip's scroll position. */
 export type StripMetrics = { scrollLeft: number; clientWidth: number; scrollWidth: number };
 
-/** Sub-pixel slack, so a strip resting a fraction of a pixel short of its end counts as at the end. */
-const STRIP_SLACK_PX = 1;
-
 /**
- * Whether a strip can still scroll for a drag of dx: a leftward drag (dx < 0) reveals the next
- * photo, a rightward one the previous photo.
+ * Who a horizontal drag moves, decided once from its first locked movement (owner decision
+ * 2026-11-17, Task B): a drag that starts on the profile photo only ever scrolls that photo strip —
+ * it never hands off to browsing the next or previous person, even at the first or last photo, even
+ * with a single photo. Only a drag starting outside the photo moves to the next or previous person.
  */
-export function stripCanScroll(strip: StripMetrics, dx: number): boolean {
-  if (dx < 0) return strip.scrollLeft + strip.clientWidth < strip.scrollWidth - STRIP_SLACK_PX;
-  if (dx > 0) return strip.scrollLeft > STRIP_SLACK_PX;
-  return false;
-}
-
-/**
- * Who a horizontal drag moves, decided once from its first locked movement: the photo strip while
- * it can still scroll that way, otherwise the card (which browses people).
- */
-export function dragTarget(strip: StripMetrics | null, dx: number): "strip" | "card" {
-  return strip && stripCanScroll(strip, dx) ? "strip" : "card";
+export function dragTarget(strip: StripMetrics | null): "strip" | "card" {
+  return strip ? "strip" : "card";
 }
 
 /** The strip's scrollLeft while dragged dx from startLeft, kept inside the strip. */
