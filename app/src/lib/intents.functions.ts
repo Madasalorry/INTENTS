@@ -1058,6 +1058,7 @@ export const listInbox = createServerFn({ method: "GET" })
           photo: typeof row.photo === "string" ? row.photo : null,
         },
         badge: badgeWord(row.level, viewerMode),
+        level: row.level,
         created_at: row.created_at,
         sort: inboxKey(
           compatibility(
