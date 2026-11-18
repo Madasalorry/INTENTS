@@ -1,0 +1,58 @@
+{
+  "global": {
+    "$type": "group",
+    "description": "INTENTS design tokens — paste into Penpot Tokens plugin",
+
+    "color": {
+      "$type": "group",
+
+      "bg":           { "$type": "color", "$value": "#12141c", "$description": "Page background" },
+      "surface":      { "$type": "color", "$value": "#1c202c", "$description": "Card / panel surface" },
+      "ink":          { "$type": "color", "$value": "#eceef6", "$description": "Primary text / fills" },
+      "muted":        { "$type": "color", "$value": "#a6adc2", "$description": "Secondary text" },
+      "accent":       { "$type": "color", "$value": "#99a9f5", "$description": "Accent / interactive" },
+      "accent-ink":   { "$type": "color", "$value": "#0f1220", "$description": "Text on accent" },
+      "line":         { "$type": "color", "$value": "#313849", "$description": "Borders / dividers" },
+      "dismissed":    { "$type": "color", "$value": "#e0606a", "$description": "Dismissed state" }
+    },
+
+    "ring": {
+      "$type": "group",
+      "$description": "Discover ring segment colours (ring-geometry.ts)",
+
+      "distance":          { "$type": "color", "$value": "#4fae77" },
+      "distance-light":    { "$type": "color", "$value": "#bdf2cf" },
+      "age":               { "$type": "color", "$value": "#4a93d9" },
+      "age-light":         { "$type": "color", "$value": "#bfe0fb" },
+      "intent":            { "$type": "color", "$value": "#9a63d6" },
+      "intent-light":      { "$type": "color", "$value": "#e4cdfb" },
+      "active":            { "$type": "color", "$value": "#d9647b" },
+      "active-light":      { "$type": "color", "$value": "#fbcfd6" }
+    },
+
+    "tier": {
+      "$type": "group",
+      "$description": "Interest level badge tints (Low / Medium / High)",
+
+      "low":    { "$type": "color", "$value": "#7cc7ff", "$description": "Interested" },
+      "medium": { "$type": "color", "$value": "#8f8cff", "$description": "Highly interested" },
+      "high":   { "$type": "color", "$value": "#a96bff", "$description": "Strong interest" }
+    },
+
+    "spacing": {
+      "$type": "group",
+
+      "gap-compact":  { "$type": "dimension", "$value": "0.5rem",  "$description": "Compact preset gap" },
+      "gap-default":  { "$type": "dimension", "$value": "0.75rem", "$description": "Default preset gap" },
+      "gap-relaxed":  { "$type": "dimension", "$value": "1rem",    "$description": "Relaxed preset gap" },
+      "pad-default":  { "$type": "dimension", "$value": "1rem",    "$description": "Card inner padding" }
+    },
+
+    "typography": {
+      "$type": "group",
+
+      "display": { "$type": "fontFamily", "$value": "Space Grotesk", "$description": "Headings / name / INTENTS wordmark" },
+      "body":    { "$type": "fontFamily", "$value": "Inter",         "$description": "Body text / UI labels" }
+    }
+  }
+}
