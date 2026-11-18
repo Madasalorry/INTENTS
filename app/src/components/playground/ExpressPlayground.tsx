@@ -21,8 +21,8 @@ import { IconSlot, T, useT } from "@/components/screens";
 import type { CopyKey } from "@/lib/copy";
 import { MOCK_PEOPLE } from "@/lib/playground/mock-data";
 import { sectionKey } from "@/lib/playground/section-order";
-import { CARD_CLASS, VariationMenu, type Variation } from "./DiscoveryPlayground";
-import { spring } from "./ring-geometry";
+import { CARD_CLASS, SEGMENTS, VariationMenu, type Variation } from "./DiscoveryPlayground";
+import { arc, spring } from "./ring-geometry";
 import { DesignControls, SectionStack } from "./sections";
 
 const CAPTION =
@@ -45,6 +45,41 @@ const LEVELS: { id: Level; label: CopyKey; cost: CopyKey }[] = [
   { id: "strong", label: "levelStrong", cost: "costStrong" },
 ];
 const BALANCES = ["10", "6", "1"];
+
+/** Circular photo inside the four-segment decorative ring. No labels or numbers (docs/15 A8). */
+function PersonRing({ photo, size, glow }: { photo: string; size: string; glow: boolean }) {
+  return (
+    <div className="relative aspect-square shrink-0" style={{ width: size }}>
+      <svg viewBox="0 0 260 260" aria-hidden className="absolute inset-0 h-full w-full">
+        <circle
+          cx="130"
+          cy="130"
+          r="108"
+          fill="none"
+          stroke="var(--color-line, #313849)"
+          strokeWidth="14"
+          opacity=".5"
+        />
+        {SEGMENTS.map((s) => (
+          <path
+            key={s.id}
+            d={arc(108, s.from, s.to, 1)}
+            fill="none"
+            stroke={s.colour}
+            strokeWidth="14"
+            strokeLinecap="round"
+            style={glow ? { filter: `drop-shadow(0 0 8px ${s.colour}99)` } : undefined}
+          />
+        ))}
+      </svg>
+      <img
+        src={photo}
+        alt=""
+        className="absolute inset-[14%] size-[72%] rounded-full object-cover"
+      />
+    </div>
+  );
+}
 
 export function ExpressPlayground() {
   const reduce = useReducedMotion();
@@ -113,41 +148,39 @@ export function ExpressPlayground() {
   );
 
   const card = (
-    <section className={`${CARD_CLASS} overflow-hidden`}>
-      <img
-        src={person.photos[0]}
-        alt=""
-        className={`w-full object-cover ${dense ? "h-48" : "h-64"}`}
-      />
-      <div className="grid gap-2 p-3.5">
+    <section
+      className={`${CARD_CLASS} flex flex-col items-center gap-3 ${dense ? "p-3.5" : "p-5"}`}
+    >
+      <PersonRing photo={person.photos[0]} size={dense ? "7rem" : "10rem"} glow={!dense} />
+      <div className="grid gap-1 text-center">
         <p className="font-display type-2xl">
           {person.name}, {person.age}
         </p>
         <p className="type-sm text-muted">{person.city}</p>
-        {!(dense && open) && (
-          <button type="button" className={PILL} onClick={openSheet}>
-            <T k="expressInterest" />
-          </button>
-        )}
-        <AnimatePresence initial={false}>
-          {dense && open && (
-            <motion.div
-              initial={reduce ? false : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              transition={move}
-              className="overflow-hidden"
-            >
-              {choices}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {note && (
-          <p role="status" className="type-sm text-muted">
-            {note}
-          </p>
-        )}
       </div>
+      {!(dense && open) && (
+        <button type="button" className={PILL} onClick={openSheet}>
+          <T k="expressInterest" />
+        </button>
+      )}
+      <AnimatePresence initial={false}>
+        {dense && open && (
+          <motion.div
+            initial={reduce ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            transition={move}
+            className="w-full overflow-hidden"
+          >
+            {choices}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {note && (
+        <p role="status" className="type-sm text-muted">
+          {note}
+        </p>
+      )}
     </section>
   );
 
