@@ -32,6 +32,7 @@ import {
   savePreferences,
   setMode,
 } from "@/lib/intents.functions";
+import { PhotoViewer } from "@/components/ui";
 import { CASUAL_INTENT } from "@/lib/intents-mode";
 import { t } from "@/lib/copy";
 import { LIVE_ICONS } from "@/lib/live-design";
@@ -320,6 +321,7 @@ function OtherProfile({
 }) {
   const [view, setView] = useState<Awaited<ReturnType<typeof getPerson>> | null>(null);
   const [note, setNote] = useState("");
+  const [ringViewer, setRingViewer] = useState<number | null>(null);
 
   useEffect(() => {
     getPerson({ data: { userId, position, list } }).then(setView);
@@ -381,20 +383,28 @@ function OtherProfile({
   return (
     <>
       {/* Only outside Discover: Discover already shows its own ring above this view, so this
-          avoids a redundant second ring there (2026-11-16, static ring for the Inbox detail). */}
+          avoids a redundant second ring there (2026-11-16, static ring for the Inbox detail).
+          The ring is a tap target that opens the full-screen photo viewer. */}
       {list !== "discover" && person.ring && (
-        <StaticProfileRing
-          name={person.display_name}
-          photo={person.photos[0] ?? null}
-          parts={person.ring}
-        />
+        <button
+          type="button"
+          className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={() => setRingViewer(0)}
+          aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: person.photos.length })}
+        >
+          <StaticProfileRing
+            name={person.display_name}
+            photo={person.photos[0] ?? null}
+            parts={person.ring}
+          />
+        </button>
       )}
       <ProfileCardView
         card={{
           name: person.display_name,
           age: person.age,
           city: person.city,
-          photos: person.photos,
+          photos: list === "discover" ? [] : person.photos,
           bio: person.bio ?? "",
           intent: person.intent,
           heightCm: person.height_cm,
@@ -427,6 +437,20 @@ function OtherProfile({
           onLeft();
         }}
       />
+      {list !== "discover" && person.photos.length > 0 && (
+        <PhotoViewer
+          open={ringViewer != null}
+          onOpenChange={(open) => { if (!open) setRingViewer(null); }}
+          photos={person.photos}
+          index={ringViewer ?? 0}
+          onIndexChange={setRingViewer}
+          name={person.display_name}
+          closeLabel={t("photoViewerClose")}
+          positionLabel={t("photoViewerPosition", { n: (ringViewer ?? 0) + 1, total: person.photos.length })}
+          previousLabel={t("photoViewerPrevious")}
+          nextLabel={t("photoViewerNext")}
+        />
+      )}
     </>
   );
 }
@@ -646,6 +670,7 @@ function Discover({
 
   // Design Playground only: the parts in the order saved in the playground (built-in order when none).
   const order = useLiveSectionOrder("discovery:A", DISCOVER_SECTIONS);
+  const [discoverGallery, setDiscoverGallery] = useState<number | null>(null);
 
   // Browse without spending: Previous/Next only move through the loaded list.
   const [position, setPosition] = useState(0);
@@ -660,12 +685,20 @@ function Discover({
 
   const parts: Record<string, ReactNode> = {
     ring: (
-      <DiscoverRing
+      <button
         key={`ring-${person.user_id}`}
-        name={person.display_name}
-        photo={person.photo}
-        parts={person.ring}
-      />
+        type="button"
+        className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onClick={() => setDiscoverGallery(0)}
+        aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: 1 })}
+        disabled={!person.photo}
+      >
+        <DiscoverRing
+          name={person.display_name}
+          photo={person.photo}
+          parts={person.ring}
+        />
+      </button>
     ),
     profile: (
       <OtherProfile
@@ -699,12 +732,29 @@ function Discover({
       ) : null,
   };
 
+  const discoverPhotos = person.photo ? [person.photo] : [];
   return (
-    <div className="space-y-[var(--preset-gap,0.75rem)]">
-      {order.map((id) => (
-        <Fragment key={id}>{parts[id]}</Fragment>
-      ))}
-    </div>
+    <>
+      <div className="space-y-[var(--preset-gap,0.75rem)]">
+        {order.map((id) => (
+          <Fragment key={id}>{parts[id]}</Fragment>
+        ))}
+      </div>
+      {discoverPhotos.length > 0 && (
+        <PhotoViewer
+          open={discoverGallery != null}
+          onOpenChange={(open) => { if (!open) setDiscoverGallery(null); }}
+          photos={discoverPhotos}
+          index={0}
+          onIndexChange={() => {}}
+          name={person.display_name}
+          closeLabel={t("photoViewerClose")}
+          positionLabel={t("photoViewerPosition", { n: 1, total: 1 })}
+          previousLabel={t("photoViewerPrevious")}
+          nextLabel={t("photoViewerNext")}
+        />
+      )}
+    </>
   );
 }
 

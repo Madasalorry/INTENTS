@@ -90,7 +90,7 @@ const LEVEL_TINT: Record<"standard" | "high" | "strong", string> = {
 
 function InboxRing({ photo, level }: { photo: string | null; level: "standard" | "high" | "strong" }) {
   return (
-    <div aria-hidden className="relative size-16 shrink-0">
+    <div aria-hidden className="relative size-16">
       <svg viewBox="0 0 260 260" className="absolute inset-0 h-full w-full">
         <circle
           cx="130"
@@ -180,7 +180,14 @@ export function InboxCard({
     <article className={S.cardPad}>
       {/* Redesign (owner 2026-11-10): photo in a plain decorative ring (no data), name, city, badge. */}
       <div className="flex items-center gap-3">
-        <InboxRing photo={item.sender.photo ?? null} level={item.level} />
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label={item.sender.display_name}
+        >
+          <InboxRing photo={item.sender.photo ?? null} level={item.level} />
+        </button>
         <div className="min-w-0">
           <h2 className="font-display type-2xl">
             {item.sender.display_name}, {item.sender.age}
