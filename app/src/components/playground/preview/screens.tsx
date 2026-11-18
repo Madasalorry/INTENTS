@@ -10,6 +10,7 @@ import {
   LandingView,
   OnboardingView,
   ProfileCardView,
+  SwipeBrowse,
   YouView,
   type OnboardingForm,
   type Tab,
@@ -161,8 +162,30 @@ function MockDiscover({ modules }: { modules: Modules }) {
   const [index, setIndex] = useState(0);
   const [note, setNote] = useState("");
   const person = MOCK_PEOPLE[index];
+  const previous = () => setIndex((i) => Math.max(0, i - 1));
+  const next = () => setIndex((i) => Math.min(MOCK_PEOPLE.length - 1, i + 1));
   return (
-    <div className="space-y-3">
+    // Swipe to browse (PR 1 demo): left for next, right for previous, browsing only. The icon
+    // Previous / Next is the keyboard, screen-reader and no-swipe alternative; dragging from it swipes.
+    <SwipeBrowse
+      index={index}
+      total={MOCK_PEOPLE.length}
+      onPrevious={previous}
+      onNext={next}
+      testId="swipe-browse"
+      // The whole phone screen takes the drag (status bar, header, edges, tab bar), not only the card.
+      area="[data-preview-scope]"
+      className="space-y-3"
+      controls={
+        <BrowseNav
+          variant="icons"
+          index={index}
+          total={MOCK_PEOPLE.length}
+          onPrevious={previous}
+          onNext={next}
+        />
+      }
+    >
       <ProfileCardView
         key={person.id}
         card={cardOf(person, modules)}
@@ -172,13 +195,7 @@ function MockDiscover({ modules }: { modules: Modules }) {
         onOpenChat={() => undefined}
         onPass={() => setIndex((index + 1) % MOCK_PEOPLE.length)}
       />
-      <BrowseNav
-        index={index}
-        total={MOCK_PEOPLE.length}
-        onPrevious={() => setIndex(index - 1)}
-        onNext={() => setIndex(index + 1)}
-      />
-    </div>
+    </SwipeBrowse>
   );
 }
 

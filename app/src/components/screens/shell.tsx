@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { INTENTS, INTENT_LABELS } from "@/lib/intents-profile";
 import { Select } from "@/components/ui";
 import { S } from "./style";
@@ -152,29 +153,88 @@ export function OnboardingView({
   );
 }
 
-/** Previous / Next through the Discover list. */
+export type BrowseNavVariant = "text" | "icons";
+
+const ICON_BUTTON =
+  "inline-flex size-11 items-center justify-center rounded-[var(--radius-full,9999px)] border border-line aria-disabled:opacity-40";
+
+/**
+ * Previous / Next through the Discover list.
+ * - "text" (default): the visible text buttons, unchanged.
+ * - "icons" (owner decision 2026-11-13, for screens with SwipeBrowse): 44 px chevron buttons named
+ *   by the same copy keys, for keyboard, screen-reader and no-swipe pointer users (WCAG 2.5.1 /
+ *   2.5.7). They stay focusable at the ends (aria-disabled, not disabled), and the position is
+ *   announced in a polite status region only after a move, never on first render; focus never moves.
+ */
 export function BrowseNav({
   index,
   total,
   onPrevious,
   onNext,
+  variant = "text",
 }: {
   index: number;
   total: number;
   onPrevious: () => void;
   onNext: () => void;
+  variant?: BrowseNavVariant;
 }) {
   const t = useT();
+  // The index last moved to, set only when the index changes (not on first render).
+  const [seen, setSeen] = useState(index);
+  const [moved, setMoved] = useState<number | null>(null);
+  if (seen !== index) {
+    setSeen(index);
+    setMoved(index);
+  }
+
+  if (variant === "text") {
+    return (
+      <nav className="flex items-center justify-between type-sm" aria-label={t("discoverBrowse")}>
+        <button type="button" disabled={index === 0} className="min-h-11 px-3 disabled:opacity-40" onClick={onPrevious}>
+          <T k="discoverPrevious" />
+        </button>
+        <span className="text-muted">
+          <T k="discoverPosition" vars={{ n: index + 1, total }} />
+        </span>
+        <button type="button" disabled={index >= total - 1} className="min-h-11 px-3 disabled:opacity-40" onClick={onNext}>
+          <T k="discoverNext" />
+        </button>
+      </nav>
+    );
+  }
+
+  const atStart = index === 0;
+  const atEnd = index >= total - 1;
+  const status = (
+    <span role="status" aria-live="polite" className="sr-only">
+      {moved === null ? "" : t("discoverPosition", { n: moved + 1, total })}
+    </span>
+  );
+
   return (
-    <nav className="flex items-center justify-between type-sm" aria-label={t("discoverBrowse")}>
-      <button type="button" disabled={index === 0} className="min-h-11 px-3 disabled:opacity-40" onClick={onPrevious}>
-        <T k="discoverPrevious" />
+    <nav className="flex items-center justify-between" aria-label={t("discoverBrowse")}>
+      <button
+        type="button"
+        aria-label={t("discoverPrevious")}
+        aria-disabled={atStart}
+        className={ICON_BUTTON}
+        onClick={atStart ? undefined : onPrevious}
+      >
+        <ChevronLeft aria-hidden className="size-5" />
       </button>
-      <span className="text-muted">
+      <span className="sr-only">
         <T k="discoverPosition" vars={{ n: index + 1, total }} />
       </span>
-      <button type="button" disabled={index >= total - 1} className="min-h-11 px-3 disabled:opacity-40" onClick={onNext}>
-        <T k="discoverNext" />
+      {status}
+      <button
+        type="button"
+        aria-label={t("discoverNext")}
+        aria-disabled={atEnd}
+        className={ICON_BUTTON}
+        onClick={atEnd ? undefined : onNext}
+      >
+        <ChevronRight aria-hidden className="size-5" />
       </button>
     </nav>
   );

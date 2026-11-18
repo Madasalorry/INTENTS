@@ -77,11 +77,15 @@ test("listDiscover sends the ring and the first photo, and still sorts by the sa
 
 test("the live ring shows names only: no number, no percentage, labels and aria via copy keys", () => {
   const ring = strip(read("components/screens/discover-ring.tsx"));
+  const visual = strip(read("lib/ring-visual.ts"));
   assert.doesNotMatch(ring, /\{parts\[[^\]]+\]\}|\}%|toFixed\(0\)|Math\.round\(parts/);
-  for (const k of ["ringDistance", "ringAge", "ringIntent", "ringActive", "ringAria"]) {
-    assert.match(ring, new RegExp(`"${k}"`));
+  assert.doesNotMatch(visual, /\{parts\[[^\]]+\]\}|\}%|toFixed\(0\)|Math\.round\(parts/);
+  for (const k of ["ringDistance", "ringAge", "ringIntent", "ringActive"]) {
+    assert.match(visual, new RegExp(`"${k}"`));
     assert.match(read("lib/copy.ts"), new RegExp(`${k}: "`));
   }
+  assert.match(ring, /"ringAria"/);
+  assert.match(read("lib/copy.ts"), /ringAria: "/);
   assert.doesNotMatch(read("lib/copy.ts").match(/ringAria: "[^"]*"/)[0], /\d/);
   assert.match(ring, /useReducedMotion/);
   assert.match(ring, /--motion-duration/);
@@ -108,6 +112,40 @@ test("live ring pills are centred on their slots whatever their share (Distance 
     new URL("../src/components/screens/discover-ring.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(src, /centredSpan\(i \* SLOT,/);
+  const visual = readFileSync(new URL("../src/lib/ring-visual.ts", import.meta.url), "utf8");
+  // The centring lives in the shared ring-visual module now (also used by the static version
+  // outside Discover); the ring component calls it rather than computing spans itself.
+  assert.match(visual, /centredSpan\(index \* SLOT,/);
   assert.doesNotMatch(src, /START \+ i \* SLOT/);
+  assert.doesNotMatch(visual, /START \+ i \* SLOT/);
+});
+
+test("the ring's four fixed pastel colours sit at top/right/bottom/left, one per position, never configurable per call", () => {
+  const visual = strip(read("lib/ring-visual.ts"));
+  assert.match(visual, /RING_PASTELS: \{ from: string; to: string \}\[\] = \[/);
+  // Four entries, no parameter threading a colour in from a caller.
+  const defs = visual.slice(
+    visual.indexOf("RING_PASTELS"),
+    visual.indexOf("];", visual.indexOf("RING_PASTELS")),
+  );
+  assert.equal((defs.match(/\{ from: "#/g) ?? []).length, 4);
+});
+
+test("getPerson computes the same ring shares as Discover for the viewed person, never a number sent raw, null when the viewer has no profile", () => {
+  const fns = strip(read("lib/intents.functions.ts"));
+  const body = fns.slice(
+    fns.indexOf("export const getPerson"),
+    fns.indexOf("export const setMode"),
+  );
+  assert.match(body, /ringParts\(\s*compatibilityParts\(/);
+  assert.match(body, /viewer_age_min == null/);
+  assert.match(body, /ring,\s*\n\s*\},/);
+});
+
+test("StaticProfileRing (outside Discover) never imports motion, and the live route uses it only outside Discover", () => {
+  const staticRing = strip(read("components/screens/profile-ring.tsx"));
+  assert.doesNotMatch(staticRing, /motion\/react|framer-motion/);
+  assert.match(staticRing, /data-testid="static-profile-ring"/);
+  const route = read("routes/index.tsx");
+  assert.match(route, /list !== "discover" && person\.ring/);
 });

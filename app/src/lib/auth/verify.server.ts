@@ -200,9 +200,25 @@ export async function resolveCallerId(bearerToken?: string, actAs?: string): Pro
   if (!user || !ownerAllowed(user.email, process.env.DEMO_OWNER_EMAIL, process.env.DEMO_ALLOWED_EMAIL)) {
     return callerId;
   }
+  // 2026-11-17 (owner decision): god-mode drives the demo profiles only. Real testers are
+  // off-limits, checked here — the one place `actAs` is actually honoured — not only hidden
+  // from the /admin/god picker, so a hand-crafted `actAs` can't reach a real account either.
+  if (!(await isSampleProfile(actAs))) return callerId;
   const request = getRequest();
   if (request) impersonatorByRequest.set(request as object, callerId);
   return actAs;
+}
+
+async function isSampleProfile(userId: string): Promise<boolean> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ is_sample: boolean }>`select is_sample from profiles where user_id = ${userId}`;
+    return rows[0]?.is_sample === true;
+  } catch {
+    // Any failure (DB unreachable, bad id) must refuse, not silently grant god-mode.
+    return false;
+  }
 }
 
 /**

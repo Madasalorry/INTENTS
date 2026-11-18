@@ -7,6 +7,7 @@
 export * from "./portal";
 export * from "./portal-context";
 export * from "./sheet";
+export * from "./photo-viewer";
 export * from "./confirm-dialog";
 export * from "./select";
 export * from "./switch";
