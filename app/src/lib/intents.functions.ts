@@ -156,6 +156,10 @@ export const getMe = createServerFn({ method: "GET" })
     `;
     const sid = await sessionId();
     await emitOnce(sql.query.bind(sql), "session_start", `session_start:${sid}`, { user_id: context.userId, session_id: sid });
+    // Demo & tester modes skip the notice screen (pinned 2026-11-18: review before any public
+    // deployment — see CLAUDE.md DEMO-NOTICE-01). Recorded without the "notice_accepted" event,
+    // since no one actually agreed to anything; this is not a real consent.
+    if (demoMode()) await acceptNotice(sql.query.bind(sql), context.userId);
     const accepted = await noticeAccepted(sql.query.bind(sql), context.userId);
     if (!profiles[0]) return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
