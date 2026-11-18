@@ -89,7 +89,7 @@ function Ring({
         viewBox="0 0 260 260"
         className="absolute inset-0 h-full w-full"
         role="img"
-        aria-label="Ring with four segments, sized to show how well each fits: Compatibility, Lifestyle, Interests and Values"
+        aria-label="Ring with four segments, sized to show how well each fits: Distance, Age, Intent and Active"
       >
         {!thin && (
           <>

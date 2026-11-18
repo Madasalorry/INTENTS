@@ -18,7 +18,7 @@ export function arc(r: number, from: number, to: number, sweep: 0 | 1 = 1) {
 
 /**
  * Design Playground only: a pill is described by where its middle sits and how long it is, so the
- * middle can never drift when the length changes. Compatibility is slot 0, centred on 12 o'clock
+ * middle can never drift when the length changes. Distance is slot 0, centred on 12 o'clock
  * (0 degrees); the others sit a quarter turn apart, clockwise (right 90, bottom 180, left 270).
  */
 export function centredSpan(centre: number, length: number): { from: number; to: number } {
@@ -35,16 +35,16 @@ export const SLOT = 90;
 export const GAP = 8;
 
 /**
- * The four segments, in a fixed order and colour: Compatibility (12 o'clock), Lifestyle (right),
- * Interests (bottom), Values (left). Each pill is centred on its slot (0, 90, 180, 270 degrees) and
+ * The four segments, in a fixed order and colour: Distance (12 o'clock), Age (right),
+ * Intent (bottom), Active (left). Each pill is centred on its slot (0, 90, 180, 270 degrees) and
  * its length is `value` per cent of the room in its quarter, so the size is indicative and the value
  * itself is never displayed. Changing a length never moves a pill's middle (`centredSpan`).
  */
 const SEGMENT_BASE = [
-  { id: "compat", label: "Compatibility", value: 92, colour: "#7ec8a0" },
-  { id: "lifestyle", label: "Lifestyle", value: 60, colour: "#7cc3f5" },
-  { id: "interests", label: "Interests", value: 35, colour: "#b09fed" },
-  { id: "values", label: "Values", value: 78, colour: "#e88fa4" },
+  { id: "compat", label: "Distance", value: 92, colour: "#7ec8a0" },
+  { id: "lifestyle", label: "Age", value: 60, colour: "#7cc3f5" },
+  { id: "interests", label: "Intent", value: 35, colour: "#b09fed" },
+  { id: "values", label: "Active", value: 78, colour: "#e88fa4" },
 ] as const;
 export type SegmentId = (typeof SEGMENT_BASE)[number]["id"];
 export type SegmentValues = Record<SegmentId, number>;
