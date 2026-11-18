@@ -219,6 +219,54 @@ function InfoCard({ compact, profile }: { compact: boolean; profile: RedesignPro
   );
 }
 
+/**
+ * Design Playground only: full-screen photo gallery, opened by tapping the ring.
+ * Shows each photo at full width; a header with the person's name and a close button.
+ */
+function PhotoGallery({
+  photos,
+  name,
+  onClose,
+}: {
+  photos: string[];
+  name: string;
+  onClose: () => void;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className="absolute inset-0 z-20 flex flex-col overflow-hidden bg-bg"
+      initial={reduce ? false : { y: "100%" }}
+      animate={{ y: 0 }}
+      exit={reduce ? { opacity: 0 } : { y: "100%" }}
+      transition={spring}
+    >
+      <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-1">
+        <p className="font-sans text-base font-semibold text-ink">{name}'s photos</p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close gallery"
+          className="grid size-11 place-items-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <X aria-hidden className="size-5" />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {photos.map((src, i) => (
+          <img
+            key={i}
+            src={src}
+            alt=""
+            className="w-full object-cover"
+            style={{ aspectRatio: "3/4" }}
+          />
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 /** Express interest / Not for me action buttons. */
 function ActionButtons() {
   return (
@@ -484,11 +532,13 @@ export function VariationA({
   values = DEFAULT_SEGMENT_VALUES,
   profile,
   hidden = [],
+  onGallery,
 }: {
   design?: boolean;
   values?: SegmentValues;
   profile: RedesignProfile;
   hidden?: string[];
+  onGallery?: () => void;
 }) {
   return (
     <SectionStack
@@ -500,7 +550,16 @@ export function VariationA({
         {
           id: "ring",
           label: "Photo ring",
-          node: <Ring thin={false} labels values={values} photo={MOCK_PEOPLE[0].photos[0]} />,
+          node: (
+            <button
+              type="button"
+              onClick={onGallery}
+              className="w-full cursor-pointer"
+              aria-label="View full photos"
+            >
+              <Ring thin={false} labels values={values} photo={MOCK_PEOPLE[0].photos[0]} />
+            </button>
+          ),
         },
         { id: "card", label: "Profile card", node: <InfoCard compact={false} profile={profile} /> },
         { id: "actions", label: "Action buttons", node: <ActionButtons /> },
@@ -517,11 +576,13 @@ export function VariationB({
   values = DEFAULT_SEGMENT_VALUES,
   profile,
   hidden = [],
+  onGallery,
 }: {
   design?: boolean;
   values?: SegmentValues;
   profile: RedesignProfile;
   hidden?: string[];
+  onGallery?: () => void;
 }) {
   return (
     <SectionStack
@@ -534,12 +595,17 @@ export function VariationB({
           id: "ring",
           label: "Photo ring and legend",
           node: (
-            <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={onGallery}
+              className="flex w-full cursor-pointer items-center gap-4 text-left"
+              aria-label="View full photos"
+            >
               <div className="w-2/5 shrink-0">
                 <Ring thin labels={false} values={values} photo={MOCK_PEOPLE[0].photos[0]} />
               </div>
               <RingLegend />
-            </div>
+            </button>
           ),
         },
         { id: "card", label: "Profile card", node: <InfoCard compact profile={profile} /> },
@@ -606,6 +672,7 @@ function RingLengths({
 export function DiscoveryPlayground() {
   const [variation, setVariation] = useState<Variation>("A");
   const [design, setDesign] = useState(false);
+  const [galOpen, setGalOpen] = useState(false);
   const reduce = useReducedMotion();
 
   const discoverProfile = usePlayground((s) => s.redesign.discoverProfile);
@@ -624,7 +691,7 @@ export function DiscoveryPlayground() {
 
   // Design Playground only: the main horizontal padding follows the layout preset.
   return (
-    <div className="flex min-h-full flex-col gap-2.5 px-3 pb-3 pt-1 text-ink">
+    <div className="relative flex min-h-full flex-col gap-2.5 px-3 pb-3 pt-1 text-ink">
       <TopBar variation={variation} onVariation={setVariation}>
         <DesignControls
           layoutKey={lKey}
@@ -643,13 +710,34 @@ export function DiscoveryPlayground() {
           transition={reduce ? { duration: 0 } : spring}
         >
           {variation === "A" ? (
-            <VariationA design={design} values={values} profile={discoverProfile} hidden={hidden} />
+            <VariationA
+              design={design}
+              values={values}
+              profile={discoverProfile}
+              hidden={hidden}
+              onGallery={() => setGalOpen(true)}
+            />
           ) : (
-            <VariationB design={design} values={values} profile={discoverProfile} hidden={hidden} />
+            <VariationB
+              design={design}
+              values={values}
+              profile={discoverProfile}
+              hidden={hidden}
+              onGallery={() => setGalOpen(true)}
+            />
           )}
         </motion.div>
       </AnimatePresence>
       <BottomBar active="Discover" />
+      <AnimatePresence>
+        {galOpen && (
+          <PhotoGallery
+            photos={MOCK_PEOPLE[0].photos}
+            name={discoverProfile.name}
+            onClose={() => setGalOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
