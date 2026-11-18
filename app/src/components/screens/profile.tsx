@@ -218,6 +218,7 @@ export function PublicProfile(props: PublicProfileProps) {
   for (const config of visible) {
     if (config.id === "photo") {
       flush();
+      if (!photos.length) continue;
       const overlays = visible.filter(isOverlay);
       blocks.push(
         <div
