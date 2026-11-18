@@ -619,6 +619,12 @@ const DISCOVER_SECTIONS = [
   { id: "nav", from: [] },
 ] as const;
 
+/** Inbox's parts and the playground sections each stands for ("inbox:A"). */
+const INBOX_SECTIONS = [
+  { id: "list", from: ["list"] },
+  { id: "dismissed", from: ["dismissed"] },
+] as const;
+
 function Discover({
   balance,
   onSpent,
@@ -719,6 +725,9 @@ function Inbox({
     [],
   );
 
+  // Design Playground only: the parts in the order saved in the playground (built-in order when none).
+  const inboxOrder = useLiveSectionOrder("inbox:A", INBOX_SECTIONS);
+
   useEffect(() => {
     listInbox().then((result) => setItems(result.items));
     listDismissed().then((result) => setDismissed(result.items));
@@ -778,50 +787,55 @@ function Inbox({
   const drop = (interestId: string) =>
     setItems((current) => current.filter((row) => row.interest_id !== interestId));
 
+  const inboxParts: Record<string, ReactNode> = {
+    list: items.map((item, index) => (
+      <InboxCard
+        balance={balance}
+        key={item.interest_id}
+        item={item}
+        note={note}
+        reporting={reporting === item.interest_id}
+        onOpenProfile={() => {
+          // The recipient opened the sender's profile (the card lists it; opening is a choice).
+          noteInterestOpened({ data: { interestId: item.interest_id } });
+          setOpenId(item.sender.profile_id);
+        }}
+        onReply={(level) => reply(item.interest_id, level, index + 1)}
+        onDismiss={async () => {
+          const result = await dismissInterest({
+            data: { interestId: item.interest_id, position: index + 1, list: "inbox" },
+          });
+          if (result.ok) {
+            dismissNow(item);
+            drop(item.interest_id);
+          }
+        }}
+        onBlock={async () => {
+          const result = await blockPerson({ data: { otherId: item.sender.profile_id } });
+          if (result.ok) drop(item.interest_id);
+        }}
+        onReport={() => setReporting(item.interest_id)}
+        onReportSubmit={async (reason, noteText) => {
+          const result = await reportPerson({
+            data: {
+              otherId: item.sender.profile_id,
+              reason,
+              note: noteText,
+              interestId: item.interest_id,
+            },
+          });
+          if (result.ok) drop(item.interest_id);
+          return result.ok;
+        }}
+      />
+    )),
+    dismissed: <DismissedList items={dismissed} />,
+  };
   return (
     <div className="space-y-[var(--preset-gap,1rem)]">
-      {items.map((item, index) => (
-        <InboxCard
-          balance={balance}
-          key={item.interest_id}
-          item={item}
-          note={note}
-          reporting={reporting === item.interest_id}
-          onOpenProfile={() => {
-            // The recipient opened the sender's profile (the card lists it; opening is a choice).
-            noteInterestOpened({ data: { interestId: item.interest_id } });
-            setOpenId(item.sender.profile_id);
-          }}
-          onReply={(level) => reply(item.interest_id, level, index + 1)}
-          onDismiss={async () => {
-            const result = await dismissInterest({
-              data: { interestId: item.interest_id, position: index + 1, list: "inbox" },
-            });
-            if (result.ok) {
-              dismissNow(item);
-              drop(item.interest_id);
-            }
-          }}
-          onBlock={async () => {
-            const result = await blockPerson({ data: { otherId: item.sender.profile_id } });
-            if (result.ok) drop(item.interest_id);
-          }}
-          onReport={() => setReporting(item.interest_id)}
-          onReportSubmit={async (reason, noteText) => {
-            const result = await reportPerson({
-              data: {
-                otherId: item.sender.profile_id,
-                reason,
-                note: noteText,
-                interestId: item.interest_id,
-              },
-            });
-            if (result.ok) drop(item.interest_id);
-            return result.ok;
-          }}
-        />
+      {inboxOrder.map((id) => (
+        <Fragment key={id}>{inboxParts[id]}</Fragment>
       ))}
-      <DismissedList items={dismissed} />
     </div>
   );
 }
