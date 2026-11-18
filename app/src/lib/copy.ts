@@ -14,11 +14,13 @@ export const COPY = {
   standard: {
     // Brand and landing (signed out)
     appName: "INTENTS",
-    notFoundTitle: "Something is very wrong. A tube quickly jumped out of the phone box & was visitor @ the Zoo",
+    notFoundTitle:
+      "Something is very wrong. A tube quickly jumped out of the phone box & was visitor @ the Zoo",
     notFoundImageAlt: "A train passing on tracks seen from above",
     notFoundHome: "🫦 I so want this to work for us",
     landingTitle: "A quieter kind of interest.",
-    landingBody: "You get 10 INTENTS each day. Choose once. They only see a badge. No one is owed a reply.",
+    landingBody:
+      "You get 10 INTENTS each day. Choose once. They only see a badge. No one is owed a reply.",
     landingChecking: "Checking your session…",
     landingStart: "Start",
 
@@ -125,7 +127,8 @@ export const COPY = {
     fieldPrompt: "Prompt {n}",
     fieldAnswer: "Answer",
     whoYouSeeTitle: "Who you see",
-    whoYouSeeBody: "Private. A deal-breaker hides people both ways. It does not change what you pay.",
+    whoYouSeeBody:
+      "Private. A deal-breaker hides people both ways. It does not change what you pay.",
     fieldAgeFrom: "Age from",
     fieldAgeTo: "Age to",
     fieldDistance: "Distance, km",
@@ -156,7 +159,8 @@ export const COPY = {
     // (with qualified advice) and replace noticeBody; nothing here is policy. See REVIEW-PUBLIC-01 and
     // FINAL-LEGAL-01 in CLAUDE.md. When the wording changes, change NOTICE_VERSION in intents-notice.ts.
     noticeTitle: "Privacy notice and terms",
-    noticeBody: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis. Nemo enim ipsam voluptatem quia voluptas sit aspernatur.",
+    noticeBody:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis. Nemo enim ipsam voluptatem quia voluptas sit aspernatur.",
     noticePlaceholderNote: "Placeholder text. The final privacy notice and terms will replace it.",
     noticeAgree: "I understand and agree",
     noticeWorking: "Saving…",
@@ -213,54 +217,76 @@ export const COPY = {
     dashCsv: "Download events (CSV, with user ids)",
     dashCsvAlias: "Download events (CSV, tester aliases)",
     dashCsvMetricsAlias: "Download metrics (CSV, tester aliases)",
-    dashExportNote: "Files with user ids are for you only: keep them off shared drives and delete them after the beta. The alias files are the ones to share.",
+    dashExportNote:
+      "Files with user ids are for you only: keep them off shared drives and delete them after the beta. The alias files are the ones to share.",
     dashCsvMetrics: "Download metrics (CSV)",
     dashReadingTitle: "Reading rules",
-    dashReadingBody: "Counts come first. A percentage appears only from 10 observations, and every figure says how many testers are behind it. Interests that have not been answered yet are pending, not ignored. A figure that goes with another is not caused by it. Discover is sorted by compatibility, so position and compatibility move together. Nothing here is a target.",
+    dashReadingBody:
+      "Counts come first. A percentage appears only from 10 observations, and every figure says how many testers are behind it. Interests that have not been answered yet are pending, not ignored. A figure that goes with another is not caused by it. Discover is sorted by compatibility, so position and compatibility move together. Nothing here is a target.",
     dashObservations: "{n} observations",
-    dashReadingLegend: "A plain number is observed: a count from the events. An italic number with a dashed box is calculated: a rate, share or median, shown with what it is made of (for example 38%, 5 of 13).",
+    dashReadingLegend:
+      "A plain number is observed: a count from the events. An italic number with a dashed box is calculated: a rate, share or median, shown with what it is made of (for example 38%, 5 of 13).",
     dashTesterLine: "{alias} ({name})",
     dashFiltersActive: "Filters ({n})",
     dashSec0Title: "Data quality",
     dashSec0Q: "Can these figures be trusted?",
-    dashSec0How: "Counts events in the window, what the filters left out, and the integrity checks on the current tables (balances, spend, refunds, matches and their events).",
-    dashSec0Cant: "The integrity checks read the tables as they are now. A demo reset removes rows that earlier events describe.",
+    dashSec0How:
+      "Counts events in the window, what the filters left out, and the integrity checks on the current tables (balances, spend, refunds, matches and their events).",
+    dashSec0Cant:
+      "The integrity checks read the tables as they are now. A demo reset removes rows that earlier events describe.",
     dashSec1Title: "Activity and first run",
     dashSec1Q: "Who is using it, and where do new testers stall?",
-    dashSec1How: "Testers and sessions come from events; a session ends after 30 minutes idle. The first-run steps use each tester's first event of each kind in the window.",
-    dashSec1Cant: "Leaving is not the same as being finished for the day. A tester who joined before the window starts partway through the steps.",
+    dashSec1How:
+      "Testers and sessions come from events; a session ends after 30 minutes idle. The first-run steps use each tester's first event of each kind in the window.",
+    dashSec1Cant:
+      "Leaving is not the same as being finished for the day. A tester who joined before the window starts partway through the steps.",
     dashSec2Title: "Discovery",
     dashSec2Q: "Are testers finding relevant profiles?",
-    dashSec2How: "Pool size is the first non-empty Discover list per tester. How a view ended comes from profile exit events inside the app.",
-    dashSec2Cant: "A small pool is a property of the test, not the product. Closing the tab ends a view without an event. Relevance is not observable; action is only a stand-in.",
+    dashSec2How:
+      "Pool size is the first non-empty Discover list per tester. How a view ended comes from profile exit events inside the app.",
+    dashSec2Cant:
+      "A small pool is a property of the test, not the product. Closing the tab ends a view without an event. Relevance is not observable; action is only a stand-in.",
     dashSec3Title: "Engagement by profile",
     dashSec3Q: "Which profiles attract attention?",
-    dashSec3How: "Each profile is counted by its version, so an edited or reseeded profile is a separate row. Context is the banded snapshot taken when it was shown.",
-    dashSec3Cant: "The demo profiles are hand-written, so their attributes are correlated by design: one attribute's effect cannot be separated from another's. Behaviour shows what was chosen, not why.",
+    dashSec3How:
+      "Each profile is counted by its version, so an edited or reseeded profile is a separate row. Context is the banded snapshot taken when it was shown.",
+    dashSec3Cant:
+      "The demo profiles are hand-written, so their attributes are correlated by design: one attribute's effect cannot be separated from another's. Behaviour shows what was chosen, not why.",
     dashSec4Title: "Search and filters",
     dashSec4Q: "Do testers change who they see?",
     dashSec4How: "From the search-changed events, which record the old and new values.",
-    dashSec4Cant: "A change can follow a list that was too small or just curiosity. The pool comparison is the list before and after, not a proven effect.",
+    dashSec4Cant:
+      "A change can follow a list that was too small or just curiosity. The pool comparison is the list before and after, not a proven effect.",
     dashSec5Title: "INTENTS allocation",
     dashSec5Q: "How do testers choose between the weights?",
-    dashSec5How: "Interests and refusals come from the send events. Allowance remaining is the daily spend before each send.",
-    dashSec5Cant: "Allowance is scarce by design, so a choice is tangled up with how many INTENTS are left. Each tester makes only a few choices a day. Testers know it is a test.",
+    dashSec5How:
+      "Interests and refusals come from the send events. Allowance remaining is the daily spend before each send.",
+    dashSec5Cant:
+      "Allowance is scarce by design, so a choice is tangled up with how many INTENTS are left. Each tester makes only a few choices a day. Testers know it is a test.",
     dashSec6Title: "Compatibility and interest",
     dashSec6Q: "Does the ordering go with interest?",
-    dashSec6How: "Bands are those recorded on the events when the profile was shown. The position check compares the first three places with the rest.",
-    dashSec6Cant: "Higher compatibility is shown first, so it gets attention whether or not it matters. Candidates deep in the list are rarely seen. This does not show cause.",
+    dashSec6How:
+      "Bands are those recorded on the events when the profile was shown. The position check compares the first three places with the rest.",
+    dashSec6Cant:
+      "Higher compatibility is shown first, so it gets attention whether or not it matters. Candidates deep in the list are rarely seen. This does not show cause.",
     dashSec7Title: "Interests and matches",
     dashSec7Q: "What happens after interest is sent?",
-    dashSec7How: "Outcomes come from events, one per interest (the earliest of replied, dismissed, closed or expired). Pending means no outcome yet. Tester to tester and tester to demo profile are kept apart.",
-    dashSec7Cant: "Demo profiles never answer, so only tester-to-tester interests can resolve. Interests are answered over up to seven days: a short window shows many pending.",
+    dashSec7How:
+      "Outcomes come from events, one per interest (the earliest of replied, dismissed, closed or expired). Pending means no outcome yet. Tester to tester and tester to demo profile are kept apart.",
+    dashSec7Cant:
+      "Demo profiles never answer, so only tester-to-tester interests can resolve. Interests are answered over up to seven days: a short window shows many pending.",
     dashSec8Title: "Recipients",
     dashSec8Q: "Do the three signals get different responses?",
-    dashSec8How: "Tester-to-tester first-contact interests by the level the sender chose. The seeded interest every new tester receives is reported on its own, from a fictional sender.",
-    dashSec8Cant: "The sender chooses the level, so it carries their interest in that person and the inbox ordering. Strong interests will be few. Comprehension cannot be read from behaviour.",
+    dashSec8How:
+      "Tester-to-tester first-contact interests by the level the sender chose. The seeded interest every new tester receives is reported on its own, from a fictional sender.",
+    dashSec8Cant:
+      "The sender chooses the level, so it carries their interest in that person and the inbox ordering. Strong interests will be few. Comprehension cannot be read from behaviour.",
     dashSec9Title: "Friction and errors",
     dashSec9Q: "Where do testers hesitate or run into trouble?",
-    dashSec9How: "Counts of refusals, errors, empty screens and sign-outs; dwell is the time a profile was visible before it was left.",
-    dashSec9Cant: "Unexpected choices are leads to ask testers about, not findings. Testers who know they are watched behave differently.",
+    dashSec9How:
+      "Counts of refusals, errors, empty screens and sign-outs; dwell is the time a profile was visible before it was left.",
+    dashSec9Cant:
+      "Unexpected choices are leads to ask testers about, not findings. Testers who know they are watched behave differently.",
     dashMEvents: "Events in window",
     dashMTestDataLeftOut: "Synthetic events in window",
     dashMBeforeNewFields: "Events from before the new fields",
@@ -322,26 +348,35 @@ export const COPY = {
     dashMDwellP25: "Time on a profile, lower quartile (seconds)",
     dashMDwellP50: "Time on a profile, median (seconds)",
     dashMDwellP75: "Time on a profile, upper quartile (seconds)",
-    dashWarnShortWindow: "The window is under 7 days: interests still open are pending, not unanswered.",
+    dashWarnShortWindow:
+      "The window is under 7 days: interests still open are pending, not unanswered.",
     dashWarnFewTesters: "Fewer than 5 testers: treat every figure as anecdotal.",
-    dashWarnNoContext: "Some events were skipped because a filter needs context they do not have (older events).",
-    dashWarnNoPurge: "The daily retention clean-up has not run in the last 2 days. It runs with the daily expiry job and needs CRON_SECRET.",
+    dashWarnNoContext:
+      "Some events were skipped because a filter needs context they do not have (older events).",
+    dashWarnNoPurge:
+      "The daily retention clean-up has not run in the last 2 days. It runs with the daily expiry job and needs CRON_SECRET.",
     dashWarnNoAgreement: "Some testers have not agreed to the current privacy notice.",
     dashWarnTruncated: "Only the most recent events were loaded. Choose fewer days.",
     dashEqEvents: "Events in the window that match the active filters",
-    dashEqTestDataLeftOut: "Synthetic events in the window (demo, sample, sim-*), regardless of the test-data toggle",
-    dashEqBeforeNewFields: "Events from before migration 0020 (no session, account type or context)",
-    dashEqTesters: "Distinct real accounts that signed up during the whole beta (ignores the date window and the filters)",
-    dashEqNoContext: "Events skipped because a context filter was active but the event had no context",
+    dashEqTestDataLeftOut:
+      "Synthetic events in the window (demo, sample, sim-*), regardless of the test-data toggle",
+    dashEqBeforeNewFields:
+      "Events from before migration 0020 (no session, account type or context)",
+    dashEqTesters:
+      "Distinct real accounts that signed up during the whole beta (ignores the date window and the filters)",
+    dashEqNoContext:
+      "Events skipped because a context filter was active but the event had no context",
     dashEqWindowDays: "Calendar days covered by the from and to dates",
     dashEqNewSignups: "Counted from now, ignoring the date window and tester filter",
     dashEqTestersActive: "Real tester accounts with at least one event in the window",
     dashEqSignIns: "sign_in events in the window",
     dashEqSignInsFailed: "sign_in_failed events in the window",
     dashEqSessions: "Distinct session ids from real-tester events in the window",
-    dashEqSessionLength: "Median minutes between first and last event per session (sessions with ≥2 events, closed ≥30 min ago)",
+    dashEqSessionLength:
+      "Median minutes between first and last event per session (sessions with ≥2 events, closed ≥30 min ago)",
     dashEqSessionsPerTester: "Median number of sessions per tester",
-    dashEqReturnRate: "Real testers active on 2 or more distinct UTC days, as a share of all active testers",
+    dashEqReturnRate:
+      "Real testers active on 2 or more distinct UTC days, as a share of all active testers",
     dashEqLists: "profiles_displayed events in the window",
     dashEqPoolMedian: "Median of each tester's first non-empty Discover list size",
     dashEqPoolMin: "Smallest first Discover list size across testers",
@@ -349,17 +384,22 @@ export const COPY = {
     dashEqPoolUnder5: "Testers whose first Discover list had fewer than 5 profiles",
     dashEqViewsPerSession: "Median profile_viewed events per session",
     dashEqProfilesSeen: "Profiles viewed at least once in the window",
-    dashEqConcentration: "Interests going to the most-viewed fifth of profiles, as a share of all interests",
+    dashEqConcentration:
+      "Interests going to the most-viewed fifth of profiles, as a share of all interests",
     dashEqChanges: "search_criteria_changed events in the window",
-    dashEqWidened: "Field changes that increased pool size (wider age range or higher distance limit)",
+    dashEqWidened:
+      "Field changes that increased pool size (wider age range or higher distance limit)",
     dashEqNarrowed: "Field changes that reduced pool size",
     dashEqInterests: "interest_sent events (first contact + replies) in the window",
-    dashEqFirstContact: "Interests sent to someone not yet reached by this sender (not a reciprocate)",
+    dashEqFirstContact:
+      "Interests sent to someone not yet reached by this sender (not a reciprocate)",
     dashEqReplies: "Interests sent as a reciprocate, answering an incoming interest",
     dashEqTokensSpent: "INTENTS deducted by tokens_spent events in the window",
-    dashEqTokensPerDay: "Mean INTENTS spent per tester per active day (days with at least one spend)",
+    dashEqTokensPerDay:
+      "Mean INTENTS spent per tester per active day (days with at least one spend)",
     dashEqCapHits: "daily_spend_limit_reached events (10-INTENT daily cap reached)",
-    dashEqUnspentDays: "Tester-days where the daily allowance ended below 10, as a share of all tester-days",
+    dashEqUnspentDays:
+      "Tester-days where the daily allowance ended below 10, as a share of all tester-days",
     dashEqRefused: "interest_rejected events in the window",
     dashEqEarlyHigh: "High-compat profiles as a share of profiles seen in Discover positions 1–3",
     dashEqLateHigh: "High-compat profiles as a share of profiles seen in Discover positions 4+",
@@ -500,6 +540,28 @@ export const COPY = {
     dashOnboardingError_gender: "Gender",
     dashOnboardingError_unknown: "Other",
 
+    // Owner "act as" testing admin (god-mode; CLAUDE.md). Owner-only, DEMO_MODE only.
+    godTitle: "Act as (testing)",
+    godIntro:
+      "Owner only, demo builds only. Pick someone to use the app as them. Everything still goes through the normal rules — INTENTS, costs, limits and matches all apply.",
+    godLoading: "Loading people…",
+    godForbidden: "This page is for the demo owner on a demo build only.",
+    godSearch: "Search by name or id",
+    godActAs: "Act as",
+    godViewing: "Acting as {name}",
+    godStop: "Stop acting as",
+    godInspect: "Inspect",
+    godColName: "Name",
+    godColIntent: "Intent",
+    godColCity: "City",
+    godColBalance: "Balance",
+    godProfileBalance: "Balance",
+    godProfileDailySpend: "Spent today",
+    godProfilePending: "Pending inbox",
+    godProfileMatches: "Active matches",
+    godClose: "Close",
+    godNone: "No one to show.",
+
     // Discover
     discoverNeedsPhoto: "Add a photo on You before you browse. One is enough.",
     discoverEmpty: "No one new right now.",
@@ -509,16 +571,29 @@ export const COPY = {
     ringAge: "Age",
     ringIntent: "Intent",
     ringActive: "Active",
-    ringAria: "How {name} fits on distance, age, intent and activity, shown as a ring without numbers",
+    ringAria:
+      "How {name} fits on distance, age, intent and activity, shown as a ring without numbers",
     discoverBrowse: "Browse profiles",
     discoverPrevious: "Previous",
     discoverNext: "Next",
     discoverPosition: "{n} of {total}",
 
+    // Full-screen photo viewer (components/ui/photo-viewer.tsx)
+    photoViewerOpen: "View {name}'s photo {n} of {total}",
+    photoViewerClose: "Close",
+    photoViewerPosition: "{n} of {total}",
+    photoViewerPrevious: "Previous photo",
+    photoViewerNext: "Next photo",
+
+    // Playground owner gate (routes/playground.tsx)
+    playgroundChecking: "Checking access…",
+    playgroundOwnerOnly: "The design playground is for the owner only.",
+    playgroundSignIn: "Sign in as the owner",
+
     // Inbox
     inboxEmpty: "Your inbox is quiet.",
     inboxDismissedTitle: "Dismissed",
-    inboxDismissedNote: "People you chose \"Not for me\". They are not told.",
+    inboxDismissedNote: 'People you chose "Not for me". They are not told.',
     openProfile: "Open profile",
     expressInterestBack: "Express interest back",
     block: "Block",
@@ -573,5 +648,7 @@ export type CopyKey = keyof typeof COPY.standard;
 export function t(key: CopyKey, vars?: Record<string, string | number>): string {
   const text: string = COPY.standard[key];
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in vars ? String(vars[name]) : match,
+  );
 }

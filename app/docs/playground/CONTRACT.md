@@ -49,4 +49,43 @@ Badges are words, never medals: no stars, flames, crowns, trophies, meters, fill
 
 - `/playground` is now **owner only**: the page calls `playgroundAccess`, which runs `requireOwner` on the server. Anyone else sees a plain "owner only" message. (The playground code still ships in the app bundle; the lock hides the page and the actions, not the code.)
 - Header buttons: **Publish to demo** (stores the current design in `published_design`, validated with the Import rules, 3 MB cap), **Revert to built-in** (adds a null row; history is kept) and **Open demo** (opens `/` in a new tab).
-- Publishing changes the live demo, and only when the owner presses **Publish to demo**: the live app reads the newest `published_design` row on page load (`usePublishedDesign`) and applies the tokens, the Low / Medium / High colours and the profile card module order, to every screen through one context. Nothing published, or any error, leaves the built-in design. Section order, presets and icons are stored but not applied yet. The playground itself stays mock data.
+- Publishing changes the live demo, and only when the owner presses **Publish to demo**: the live app reads the newest `published_design` row on page load (`usePublishedDesign`) and applies the tokens, the Low / Medium / High colours and the profile card module order, to every screen through one context. Nothing published, or any error, leaves the built-in design. Layout presets (compact and spacious spacing) are applied too. Icons are applied too: `readPublished` returns the icon set, per-slot choices, size and stroke (null when a part is missing or out of range), and the live route draws them with that set. A bad choice falls back to the set's default; nothing published keeps the built-in `LIVE_ICONS`. Section order is stored but not applied yet. The playground itself stays mock data.
+
+## Update 2026-11-13: section order on live Discover
+
+- A published design's `layout.screens` is read (well-formed keys and ids only). Live **Discover** follows `discovery:A`: the ring, the profile (card and level picker, which move together) and Previous / Next. A part sits where its first playground section sits; Previous / Next always stays last. Nothing saved, or junk, keeps the built-in order.
+- Inbox, Chat and You follow in their own PRs; until then their section order is stored but not applied.
+
+## Update 2026-11-13: section order on the live Chat card
+
+- Live **Chat** follows `chat:B`: the match header, the safety actions (with the report form) and the messages move with the saved order. The **message box always stays last**, so a published design cannot make Chat hard to use. Nothing saved, or junk, keeps the built-in order. Block and Unmatch still ask first.
+- Inbox has a single playground section, so it has no order to apply. You follows in its own PR.
+
+## Update 2026-11-13: section order on live You
+
+- Live **You** follows `you:B` in two places. At the top, the photo ring and the tabs (the playground's Edit-or-preview and form sections) swap by their saved order. Inside the Edit view, the form and the "Recent intent allocations" graph follow the saved order, and **Save always stays last** (with its note). Preview is unchanged. Nothing saved, or junk, keeps the built-in order.
+- The Intent strength section is one field inside the form, so it moves with the form, not on its own.
+
+## Update 2026-11-16: ring segment colours and positions are locked
+
+Ring segment colours and positions (Distance green 12 o'clock, Age blue 3 o'clock, Intent purple 6
+o'clock, Active red 9 o'clock) are locked (owner reference images, "Perfect Discovery" / "Perfect
+You (Preview)"). The four real score parts (docs/14) keep their own labels — the reference images'
+category names (Compatibility / Lifestyle / Interests / Values) were not adopted, since they are
+not what the segments actually measure; only the four fixed pastel colours and positions came from
+the reference. Shared geometry and colours live in `src/lib/ring-visual.ts`, used by the live,
+animated Discover ring (`motion`, Discover only, docs/16) and by `StaticProfileRing`
+(`screens/profile-ring.tsx`), a non-animated version of the same look for the Inbox opened-profile
+view. Not touched: You (Preview/Edit), Landing and Onboarding keep their own decorative, dataless
+rings (no other person's score exists on those screens); Chat's header has no ring (would need new
+server-side scoring work for matched pairs, left for a separate decision).
+## Update 2026-11-13: swipe to browse (playground demo only, PR 1 of 2)
+
+- `SwipeBrowse` (`components/screens/swipe-browse.tsx`) exists and is demoed **only** on the playground's original Discover screen (`MockDiscover`), with `BrowseNav variant="icons"` as the keyboard, screen-reader and no-swipe alternative. Swipe only browses (left next, right previous); it never sends, passes, dismisses or spends.
+- Live Discover still uses the visible text Previous / Next buttons until PR 2, which needs the owner's approval of this demo.
+
+## Update 2026-11-17: photo drags on the swipe-to-browse demo
+
+A drag starting on the profile photo only scrolls that photo strip (Task B, owner decision); it never
+hands off to browsing people, at either end of the strip or with a single photo. Only a drag starting
+outside the photo browses to the next or previous person.

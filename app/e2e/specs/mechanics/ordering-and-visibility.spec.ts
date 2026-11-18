@@ -14,6 +14,12 @@ import { describeOrder, expectedDiscover, orderMatches, score } from "../../lib/
 import { BADGE, BOOST } from "../../lib/rules.ts";
 import { Tester, type Level } from "../../lib/tester.ts";
 
+// The three cost labels on the level buttons and the balance line, as the app words them now (copy.ts), so a
+// wording change cannot silently turn these checks into no-ops.
+const COST_LABELS = [t("costStandard"), t("costHigh"), t("costStrong")];
+const balanceLine = new RegExp(`\\d+\\s+${t("tokensToday", { n: 0 }).replace(/^\s*0\s*/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "g");
+const withoutOwnCosts = (text: string) => COST_LABELS.reduce((out, label) => out.split(label).join(""), text).replace(balanceLine, "");
+
 const SCREEN_FORBIDDEN = /compatib|score|%|\bcost(s|ed)?\b|\bbalance\b|spent/i;
 
 test("Discover order is compatibility only: spending more never changes who is shown or where", async ({ browser }) => {
@@ -90,7 +96,8 @@ test("Inbox order is compatibility plus the locked boost, then newest; badges ma
     for (const s of senders) {
       const card = r.inboxCard(s.who.name);
       await expect(card.locator("p").filter({ hasText: new RegExp(`^${BADGE[s.level]}$`) })).toBeVisible();
-      const text = (await card.innerText()).replace(/(Interested|Highly interested|Strong interest)\s*\d+ tokens?/g, "");
+      // the card's own three reply buttons carry their costs: those are the recipient's, not the sender's
+      const text = withoutOwnCosts(await card.innerText());
       expect(text, "no cost, balance or score on the sender's card").not.toMatch(SCREEN_FORBIDDEN);
     }
     // the Inbox response itself carries no cost, level or score
@@ -110,7 +117,7 @@ test("Inbox order is compatibility plus the locked boost, then newest; badges ma
     for (const tab of ["discover", "you", "chat"] as const) {
       await r.tab(tab, { fresh: true });
       const body = await r.page.locator("body").innerText();
-      expect(body.replace(/\d+ tokens? (left )?today|\d+ tokens?\b/g, ""), `${tab}: no score`).not.toMatch(/compatib|score|%/i);
+      expect(withoutOwnCosts(body), `${tab}: no score`).not.toMatch(/compatib|score|%/i);
     }
   } finally {
     await Promise.all([r, ...senders.map((s) => s.who)].map((x) => x.close()));

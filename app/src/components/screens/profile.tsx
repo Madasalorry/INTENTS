@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Sheet, SheetClose } from "@/components/ui";
+import { PhotoViewer, Sheet, SheetClose } from "@/components/ui";
 import { intentLabel } from "@/lib/intents-profile";
 import { S, lookClass } from "./style";
 import { T } from "./copy-context";
@@ -8,7 +8,17 @@ import { IconSlot } from "./icon-slot";
 import { useDesignModules } from "./design-context";
 import { type ModuleConfig } from "./modules";
 
-export function Gallery({ photos, name }: { photos: string[]; name: string }) {
+export function Gallery({
+  photos,
+  name,
+  onPhotoTap,
+}: {
+  photos: string[];
+  name: string;
+  /** Opens the full-screen viewer at this photo. Omit to keep the gallery non-interactive
+   * (the You screen's Edit tab, where tapping a photo must not do this). */
+  onPhotoTap?: (index: number) => void;
+}) {
   const t = useT();
   if (!photos.length) {
     return (
@@ -18,15 +28,30 @@ export function Gallery({ photos, name }: { photos: string[]; name: string }) {
     );
   }
   return (
-    <div className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink">
-      {photos.map((src, index) => (
-        <img
-          key={index}
-          src={src}
-          alt=""
-          className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center object-cover"
-        />
-      ))}
+    <div
+      data-swipe-scroll
+      className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink"
+    >
+      {photos.map((src, index) =>
+        onPhotoTap ? (
+          <button
+            key={index}
+            type="button"
+            onClick={() => onPhotoTap(index)}
+            aria-label={t("photoViewerOpen", { name, n: index + 1, total: photos.length })}
+            className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center"
+          >
+            <img src={src} alt="" className="size-full object-cover" />
+          </button>
+        ) : (
+          <img
+            key={index}
+            src={src}
+            alt=""
+            className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center object-cover"
+          />
+        ),
+      )}
     </div>
   );
 }
@@ -49,6 +74,8 @@ export type PublicProfileProps = {
   modules?: ModuleConfig[];
   /** The interest level word (Interested, ...). Shown only by the interestBadge module. */
   badge?: string;
+  /** Opens the full-screen photo viewer at this index. Omit to keep photos non-interactive. */
+  onPhotoTap?: (index: number) => void;
 };
 
 function moduleStyle(config: ModuleConfig): CSSProperties | undefined {
@@ -87,6 +114,7 @@ export function PublicProfile(props: PublicProfileProps) {
     prompts,
     interests = [],
     line,
+    onPhotoTap,
   } = props;
   const designModules = useDesignModules();
   const modules = props.modules ?? designModules;
@@ -201,7 +229,7 @@ export function PublicProfile(props: PublicProfileProps) {
           className="relative bg-ink text-bg"
           style={moduleStyle(config)}
         >
-          <Gallery photos={photos} name={name} />
+          <Gallery photos={photos} name={name} onPhotoTap={onPhotoTap} />
           {overlays.length > 0 && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 p-[var(--space-lg,1.5rem)]">
               {overlays.map((overlay) => (
@@ -341,6 +369,46 @@ export function ProfileCardView({
   const designModules = useDesignModules();
   const modules = card.modules ?? designModules;
   const hasBadgeModule = modules.some((config) => config.id === "interestBadge");
+  // The full-screen photo viewer (components/ui/photo-viewer.tsx). `null` is closed.
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // The same three pieces as the live render below (in the same order: action, note, pass), so
+  // the viewer's buttons do exactly what the card's do — just closing the viewer first too.
+  const closeThen = (fn: () => void) => () => {
+    setViewerIndex(null);
+    fn();
+  };
+  const actionArea = (
+    <>
+      {matchId ? (
+        <button type="button" className={S.primary} onClick={closeThen(onOpenChat)}>
+          <T k="openChat" />
+        </button>
+      ) : interestSent ? (
+        <p className="type-sm text-muted">
+          <T k="interestSent" />
+        </p>
+      ) : (
+        <ExpressInterest
+          title={t("expressInterest")}
+          balance={balance}
+          onChoose={(level) => {
+            setViewerIndex(null);
+            onChoose(level);
+          }}
+        />
+      )}
+      {note && <p className="type-sm text-muted">{note}</p>}
+      {!matchId && (
+        <button
+          type="button"
+          className="min-h-11 w-full type-sm text-muted"
+          onClick={closeThen(onPass)}
+        >
+          <T k="notForMe" />
+        </button>
+      )}
+    </>
+  );
   return (
     <article className={S.card}>
       {onBack && (
@@ -349,27 +417,34 @@ export function ProfileCardView({
           <T k="back" />
         </button>
       )}
-      <PublicProfile {...card} modules={modules} badge={hasBadgeModule ? badge : undefined} />
+      <PublicProfile
+        {...card}
+        modules={modules}
+        badge={hasBadgeModule ? badge : undefined}
+        onPhotoTap={setViewerIndex}
+      />
       <div className="space-y-3 p-[var(--module-padding,1.25rem)] pt-0">
         {badge && !hasBadgeModule && <p className={`${lookClass("pill", "pill")}`}>{badge}</p>}
-        {matchId ? (
-          <button type="button" className={S.primary} onClick={onOpenChat}>
-            <T k="openChat" />
-          </button>
-        ) : interestSent ? (
-          <p className="type-sm text-muted">
-            <T k="interestSent" />
-          </p>
-        ) : (
-          <ExpressInterest title={t("expressInterest")} balance={balance} onChoose={onChoose} />
-        )}
-        {note && <p className="type-sm text-muted">{note}</p>}
-        {!matchId && (
-          <button type="button" className="min-h-11 w-full type-sm text-muted" onClick={onPass}>
-            <T k="notForMe" />
-          </button>
-        )}
+        {actionArea}
       </div>
+      <PhotoViewer
+        open={viewerIndex != null}
+        onOpenChange={(open) => {
+          if (!open) setViewerIndex(null);
+        }}
+        photos={card.photos}
+        index={viewerIndex ?? 0}
+        onIndexChange={setViewerIndex}
+        name={card.name}
+        closeLabel={t("photoViewerClose")}
+        positionLabel={t("photoViewerPosition", {
+          n: (viewerIndex ?? 0) + 1,
+          total: card.photos.length,
+        })}
+        previousLabel={t("photoViewerPrevious")}
+        nextLabel={t("photoViewerNext")}
+        actions={actionArea}
+      />
     </article>
   );
 }

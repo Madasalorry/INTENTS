@@ -1,6 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { gateIdentityEnabled } from "./gate-identity.server";
-import { emailAllowed, ownerAllowed } from "./allowlist";
+import { demoModeOn, emailAllowed, ownerAllowed } from "./allowlist";
 import { auth, authConfigured } from "./server";
 
 /**
@@ -126,7 +126,7 @@ export async function requireUserId(bearerToken?: string): Promise<string> {
   const user = await getSessionUser(bearerToken);
   if (!user) throw new UnauthorizedError();
   // Demo allowlist: checked here, on the server, for every caller.
-  if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE)) {
+  if (!emailAllowed(user.email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE, process.env.OPEN_TESTING_MODE)) {
     throw new ForbiddenError();
   }
   if (!(await authAccountExists(user.id))) throw new UnauthorizedError();
@@ -157,6 +157,68 @@ export async function currentSessionId(bearerToken?: string): Promise<string | n
   const lookup = Promise.resolve(auth.api.getSession({ headers })).then((session) => session?.session?.id ?? null);
   if (!bearerToken) sessionIdByRequest.set(key, lookup);
   return lookup;
+}
+
+/**
+ * Owner "act as" (god-mode, testing only; CLAUDE.md). Owner-only AND `DEMO_MODE=true`, so the
+ * admin surface and impersonation can never be reached on a public build (fail closed). Builds on
+ * `requireOwner`; returns the owner's real id.
+ */
+export async function requireGodMode(bearerToken?: string): Promise<string> {
+  if (!demoModeOn(process.env.DEMO_MODE)) throw new ForbiddenError();
+  return requireOwner(bearerToken);
+}
+
+/**
+ * Owner "act as": when the verified caller is the owner and `DEMO_MODE` is on, the request runs as
+ * the chosen `actAs` account, so every normal screen and action behaves as that person — through the
+ * same server functions, so tokens, costs, 409s, expiry and one-match-per-pair still apply (no
+ * bypass). The real owner id is kept request-scoped (`currentImpersonatedBy`) so events can be
+ * tagged. For anyone else, or outside demo mode, `actAs` is ignored and the real caller is used.
+ */
+const impersonatorByRequest = new WeakMap<object, string>();
+
+/** The owner id when this request is an owner "act as", else null. Request-scoped. */
+export function currentImpersonatedBy(): string | null {
+  const request = getRequest();
+  if (!request) return null;
+  return impersonatorByRequest.get(request as object) ?? null;
+}
+
+/**
+ * Resolve the id a server function should run as, honouring owner "act as" only when allowed. The
+ * real caller is always verified first (allowlist, account row); `actAs` is honoured only when
+ * `DEMO_MODE` is on and the verified caller is the owner. The target account is not re-checked for
+ * existence on purpose: the owner may act as any profile, including the scripted `sample-*` /
+ * `demo-*` ones that have no `user` row.
+ */
+export async function resolveCallerId(bearerToken?: string, actAs?: string): Promise<string> {
+  const callerId = await requireUserId(bearerToken);
+  if (!actAs || actAs === callerId) return callerId;
+  if (!demoModeOn(process.env.DEMO_MODE)) return callerId;
+  const user = await getSessionUser(bearerToken);
+  if (!user || !ownerAllowed(user.email, process.env.DEMO_OWNER_EMAIL, process.env.DEMO_ALLOWED_EMAIL)) {
+    return callerId;
+  }
+  // 2026-11-17 (owner decision): god-mode drives the demo profiles only. Real testers are
+  // off-limits, checked here — the one place `actAs` is actually honoured — not only hidden
+  // from the /admin/god picker, so a hand-crafted `actAs` can't reach a real account either.
+  if (!(await isSampleProfile(actAs))) return callerId;
+  const request = getRequest();
+  if (request) impersonatorByRequest.set(request as object, callerId);
+  return actAs;
+}
+
+async function isSampleProfile(userId: string): Promise<boolean> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ is_sample: boolean }>`select is_sample from profiles where user_id = ${userId}`;
+    return rows[0]?.is_sample === true;
+  } catch {
+    // Any failure (DB unreachable, bad id) must refuse, not silently grant god-mode.
+    return false;
+  }
 }
 
 /**

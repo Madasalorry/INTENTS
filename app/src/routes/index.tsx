@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
 import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -41,6 +41,8 @@ import {
   AppShell,
   BrowseNav,
   DesignContext,
+  SectionOrderContext,
+  useLiveSectionOrder,
   IconProvider,
   ChatCard,
   DismissedList,
@@ -52,6 +54,7 @@ import {
   YouView,
   DiscoverRing,
   S,
+  StaticProfileRing,
   type IconSlotId,
   type OnboardingForm,
   type Tab,
@@ -61,28 +64,50 @@ import {
 
 export const Route = createFileRoute("/")({ component: Home });
 
-/** The live icons: the owner's chosen set, per-place choices, size and stroke (live-design.ts). */
-const iconSet = getIconSet(LIVE_ICONS.setId);
-const overrides: Record<string, string | undefined> = LIVE_ICONS.overrides;
-const renderIcon = (slot: IconSlotId) =>
-  iconSet.render(slot, overrides[slot], {
-    size: LIVE_ICONS.size,
-    strokeWidth: LIVE_ICONS.strokeWidth,
-  });
+/**
+ * Icon renderer for one set of choices. A choice the set does not have falls back to the set's
+ * default for that slot, and any error draws nothing, so a bad design cannot crash a screen.
+ */
+const makeIconRenderer =
+  (icons: {
+    setId: string;
+    overrides: Record<string, string | undefined>;
+    size: number;
+    strokeWidth: number;
+  }) =>
+  (slot: IconSlotId) => {
+    try {
+      return getIconSet(icons.setId).render(slot, icons.overrides[slot], {
+        size: icons.size,
+        strokeWidth: icons.strokeWidth,
+      });
+    } catch {
+      return null;
+    }
+  };
+
+/** The built-in live icons: the owner's chosen set, per-place choices, size and stroke (live-design.ts). */
+const renderLiveIcon = makeIconRenderer(LIVE_ICONS);
 
 function Home() {
   const { user, isPending } = useCurrentUserState();
   // Design Playground only: the design the owner published (built-in when none).
-  const designModules = usePublishedDesign();
+  const { modules: designModules, icons: publishedIcons, screens } = usePublishedDesign();
+  const renderIcon = useMemo(
+    () => (publishedIcons ? makeIconRenderer(publishedIcons) : renderLiveIcon),
+    [publishedIcons],
+  );
   return (
     <DesignContext.Provider value={designModules}>
-      {user ? (
-        <IconProvider render={renderIcon}>
-          <App />
-        </IconProvider>
-      ) : (
-        <Landing checking={isPending} />
-      )}
+      <SectionOrderContext.Provider value={screens}>
+        {user ? (
+          <IconProvider render={renderIcon}>
+            <App />
+          </IconProvider>
+        ) : (
+          <Landing checking={isPending} />
+        )}
+      </SectionOrderContext.Provider>
     </DesignContext.Provider>
   );
 }
@@ -354,44 +379,55 @@ function OtherProfile({
   }
 
   return (
-    <ProfileCardView
-      card={{
-        name: person.display_name,
-        age: person.age,
-        city: person.city,
-        photos: person.photos,
-        bio: person.bio ?? "",
-        intent: person.intent,
-        heightCm: person.height_cm,
-        kids: person.kids ?? "",
-        smoking: person.smoking ?? "",
-        drinking: person.drinking ?? "",
-        prompts,
-        interests: person.interests,
-        line: t("distanceKm", { n: person.distance_km }),
-      }}
-      badge={view.badge ?? undefined}
-      matchId={view.match_id}
-      interestSent={Boolean(view.interest_sent)}
-      balance={balance}
-      note={note}
-      onBack={
-        onBack
-          ? () => {
-              setExit("back");
-              onBack();
-            }
-          : undefined
-      }
-      onChoose={choose}
-      onOpenChat={onMatched}
-      onPass={async () => {
-        if (interestId) await dismissInterest({ data: { interestId, position, list } });
-        else await passPerson({ data: { userId, position, list } });
-        setExit(interestId ? "dismiss" : "pass");
-        onLeft();
-      }}
-    />
+    <>
+      {/* Only outside Discover: Discover already shows its own ring above this view, so this
+          avoids a redundant second ring there (2026-11-16, static ring for the Inbox detail). */}
+      {list !== "discover" && person.ring && (
+        <StaticProfileRing
+          name={person.display_name}
+          photo={person.photos[0] ?? null}
+          parts={person.ring}
+        />
+      )}
+      <ProfileCardView
+        card={{
+          name: person.display_name,
+          age: person.age,
+          city: person.city,
+          photos: person.photos,
+          bio: person.bio ?? "",
+          intent: person.intent,
+          heightCm: person.height_cm,
+          kids: person.kids ?? "",
+          smoking: person.smoking ?? "",
+          drinking: person.drinking ?? "",
+          prompts,
+          interests: person.interests,
+          line: t("distanceKm", { n: person.distance_km }),
+        }}
+        badge={view.badge ?? undefined}
+        matchId={view.match_id}
+        interestSent={Boolean(view.interest_sent)}
+        balance={balance}
+        note={note}
+        onBack={
+          onBack
+            ? () => {
+                setExit("back");
+                onBack();
+              }
+            : undefined
+        }
+        onChoose={choose}
+        onOpenChat={onMatched}
+        onPass={async () => {
+          if (interestId) await dismissInterest({ data: { interestId, position, list } });
+          else await passPerson({ data: { userId, position, list } });
+          setExit(interestId ? "dismiss" : "pass");
+          onLeft();
+        }}
+      />
+    </>
   );
 }
 
@@ -576,6 +612,13 @@ function You() {
   );
 }
 
+/** Discover's parts and the playground sections each stands for ("discovery:A"); Previous / Next has none. */
+const DISCOVER_SECTIONS = [
+  { id: "ring", from: ["ring"] },
+  { id: "profile", from: ["card", "level"] },
+  { id: "nav", from: [] },
+] as const;
+
 function Discover({
   balance,
   onSpent,
@@ -595,6 +638,9 @@ function Discover({
     });
   }, []);
 
+  // Design Playground only: the parts in the order saved in the playground (built-in order when none).
+  const order = useLiveSectionOrder("discovery:A", DISCOVER_SECTIONS);
+
   // Browse without spending: Previous/Next only move through the loaded list.
   const [position, setPosition] = useState(0);
   const index = Math.min(position, Math.max(items.length - 1, 0));
@@ -606,14 +652,16 @@ function Discover({
 
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
 
-  return (
-    <div className="space-y-3">
+  const parts: Record<string, ReactNode> = {
+    ring: (
       <DiscoverRing
         key={`ring-${person.user_id}`}
         name={person.display_name}
         photo={person.photo}
         parts={person.ring}
       />
+    ),
+    profile: (
       <OtherProfile
         key={person.user_id}
         userId={person.user_id}
@@ -627,7 +675,9 @@ function Discover({
         onLeft={removeCurrent}
         onMatched={onMatched}
       />
-      {items.length > 1 && (
+    ),
+    nav:
+      items.length > 1 ? (
         <BrowseNav
           index={index}
           total={items.length}
@@ -640,7 +690,14 @@ function Discover({
             setPosition(index + 1);
           }}
         />
-      )}
+      ) : null,
+  };
+
+  return (
+    <div className="space-y-[var(--preset-gap,0.75rem)]">
+      {order.map((id) => (
+        <Fragment key={id}>{parts[id]}</Fragment>
+      ))}
     </div>
   );
 }
@@ -673,7 +730,7 @@ function Inbox({
 
   if (!items.length)
     return (
-      <div className="space-y-6">
+      <div className="space-y-[var(--preset-gap,1.5rem)]">
         <p className={`${S.note} text-muted`}>{t("inboxEmpty")}</p>
         <DismissedList items={dismissed} />
       </div>
@@ -722,7 +779,7 @@ function Inbox({
     setItems((current) => current.filter((row) => row.interest_id !== interestId));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-[var(--preset-gap,1rem)]">
       {items.map((item, index) => (
         <InboxCard
           balance={balance}

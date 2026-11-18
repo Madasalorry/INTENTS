@@ -25,7 +25,8 @@ test("sign-up, notice, onboarding, sign-out and sign-in are recorded once and at
     const named = (n: string) => first.filter((e) => e.name === n && (e.user_id === a.userId || e.subject_id === a.userId));
     expect(named("sign_in")).toHaveLength(1);
     expect(named("sign_in")[0]!.props.method).toBe("sign_up");
-    expect(named("notice_accepted")).toHaveLength(1);
+    // Owner decision 2026-11-13: the privacy notice is skipped in DEMO_MODE, so no consent is recorded.
+    expect(named("notice_accepted")).toHaveLength(0);
     expect(named("session_start")).toHaveLength(1);
     expect(named("session_start")[0]!.session_id).toBe(a.sessionId);
     if (named("sign_in")[0]!.session_id == null) {

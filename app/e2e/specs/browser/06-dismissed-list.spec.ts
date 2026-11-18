@@ -83,7 +83,7 @@ test("dismissed list: a dismissal moves the person to the foot of the recipient'
     expect(await section.locator("a, input, select, textarea, [role=button]").count(), "nothing to tap in the section").toBe(0);
     const sectionText = await section.innerText();
     for (const word of Object.values(BADGE)) expect(sectionText, `no badge word "${word}"`).not.toContain(word);
-    expect(sectionText.toLowerCase(), "no cost, balance or token wording").not.toMatch(/spent|balance|cost|token/);
+    expect(sectionText.toLowerCase(), "no cost, balance or INTENTS wording").not.toMatch(/spent|balance|cost|token|\bintents?\b/);
     const itemText = await item.innerText();
     expect(itemText.replace(sender.name, "").replace(`, ${senderFacts.age}`, ""), "no digits other than the name and age (no cost or balance)").not.toMatch(/\d/);
     // ---- (c) persisted: a reload and a fresh Inbox still show it, served by the server

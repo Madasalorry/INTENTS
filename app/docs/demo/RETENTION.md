@@ -85,3 +85,9 @@ Both commands use the real operation: a dry run does it and rolls it back, so th
 ## Audience (owner, 2026-11-04)
 
 The demo is shared with a closed group of friends. The owner adds each one to `DEMO_ALLOWED_EMAIL`; there is no cap on testers. The dashboard's tester count (the "anecdotal under 5 testers" label and percentage thresholds) is the number of accounts that signed up over the whole beta.
+
+## Privacy notice skipped in DEMO_MODE (owner decision 2026-11-13)
+
+In `DEMO_MODE` the privacy notice is **not shown** and **no consent is recorded** for anyone — every user there is already allowlisted (`DEMO_ALLOWED_EMAIL`). This is a deliberate owner decision for the closed beta and it **overrides the recorded-agreement** part of RETENTION-01 for that beta. Implementation: `getMe` and `saveProfile` treat `demoMode()` as accepted (`src/lib/intents.functions.ts`); `acceptPrivacyNotice`, the `consents` table and the `notice_accepted` event are simply unused while `DEMO_MODE` is set.
+
+**Before any public deployment** (FINAL-LEGAL-01, REVIEW-PUBLIC-01): either do not run with `DEMO_MODE` set, or re-enable the notice so it is shown and consent is recorded. Confirm the notice appears and writes a `consents` row + `notice_accepted` event in the public build.

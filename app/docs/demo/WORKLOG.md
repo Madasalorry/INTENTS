@@ -528,3 +528,127 @@ Owner asked for a check of E and F. Found and fixed:
 - **Applied now:** colour and other tokens, `--tier-low/medium/high`, the card module order. **Stored but not applied yet:** screen section order, presets, icons.
 - **Not changed:** product rules, INTENTS economics, copy, scoring.
 - **Undo:** "Revert to built-in" in the playground (takes effect on the next page load), or revert the PR.
+
+## 2026-11-13 — Live app applies layout presets (PR 1 of 5, live-presets)
+
+- **What:** the live app applies the layout preset in the published design. `compact` and `spacious` set `--preset-gap` and `--preset-pad` on the page root (values from `lib/playground/presets.ts`); `classic` sets nothing, so the default look is unchanged.
+- **How:** `readPublished` returns `preset` (null when missing or unknown). The live Discover and Inbox stacks, the You edit and preview stacks and the main page padding (and the bottom nav, so it lines up) read `--preset-gap` / `--preset-pad`, with today's values as fallback.
+- **Note:** `lib/playground/presets.ts` was not on `main`; it is copied verbatim from the `live-you-graph` branch so the live app can import it.
+- **Not changed:** product rules, copy, scoring, the playground components.
+- **Undo:** revert the PR, or publish with `preset` set to `classic`.
+
+## 2026-11-13 — Live app applies the published icons (PR 2 of 5, live-icons)
+
+- **What:** the live app draws the icons in the published design (set, per-slot choices, size, stroke). Nothing published, or an invalid icons block: the built-in `LIVE_ICONS`, unchanged.
+- **How:** `readPublished` returns `icons` (null unless the set id is known, size is 0.5 to 2 and stroke is 0.5 to 4; override keys and values must be short slugs). `usePublishedDesign` returns `{ modules, icons }`. The route builds its renderer from the published icons, or from `LIVE_ICONS`; an unknown icon name falls back to the set default, and any error draws nothing.
+- **Not changed:** the playground components, `copy.ts`, product rules, scoring, the default look.
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Section order on live Discover (PR 3 of 6)
+
+- **What:** the live Discover screen renders its parts in the order saved in the playground (key `discovery:A`) and published with "Publish to demo". Parts: the ring, the profile (card and Intent level picker move together) and Previous / Next (always last).
+- **How:** `lib/live-section-order.ts` (pure `liveOrder`), `readPublished` returns `screens`, `SectionOrderContext` and `useLiveSectionOrder` in `design-context.ts`, provided by the route. No drag on live screens, so no `motion` approval is needed.
+- **Safety:** unknown ids and repeats are ignored; no part is ever dropped or duplicated. Nothing saved means the built-in order, so the default look is unchanged.
+- **Not done:** Inbox, Chat and You section order (next PRs).
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Section order on the live Chat card (PR 4)
+
+- **What:** the open-match Chat card renders its parts in the order saved in the playground (`chat:B`) and published with "Publish to demo". Parts: the match header, the safety actions (and report form) and the messages. The message box has no playground section and always stays last.
+- **Inbox:** nothing to do, the playground Inbox has one section only.
+- **Safety:** unknown ids and repeats are ignored, nothing is dropped or duplicated, and nothing saved means today's order. The Block and Unmatch confirms and the report form are unchanged.
+- **Not done:** You section order (next PR).
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Section order on live You (PR 5)
+
+- **What:** live You renders by the order saved in the playground (`you:B`) and published with "Publish to demo". Top: photo ring and tabs. Edit view: the form and the allocations graph, with Save (and its note) always last.
+- **Safety:** unknown ids and repeats are ignored, nothing is dropped or duplicated, nothing saved means today's order. The graph stays optional (shown only when your data is loaded) and private to you. Save still saves the same fields.
+- **Not done:** the Notice and Express interest redesigns.
+- **Undo:** "Revert to built-in" in the playground, or revert the PR.
+
+## 2026-11-13 — Playground ring: pills centred on their slots, with length sliders (Design Playground only)
+
+- **What:** each Discover ring pill is now centred on its slot (Compatibility at exactly 12 o'clock, Lifestyle right, Interests bottom, Values left), whatever its length. The labels share the pill's centre. A new "Ring segment lengths" group in the Discover settings has one slider per segment and a reset.
+- **How:** `centredSpan` and `ringSegments` in `ring-geometry.ts`; `Ring` takes the lengths. No number appears on the ring. The other playground screens that reuse the ring colours are unaffected apart from the centring.
+- **Not changed:** the live Discover ring (still anchored at the start of each quarter, with its own four parts), the app, scoring and copy.
+- **Tests:** `playground-ring-centred.test.mjs`; `discovery-ring.test.mjs` points at the new location.
+- **Undo:** revert the PR.
+
+## 2026-11-13 — Live Discover ring: pills centred on their slots
+
+- **What:** each live ring pill (Distance top, Age right, Intent bottom, Active left) is now centred on its slot, so Distance sits exactly at 12 o'clock and extends equally left and right. Before, each pill started at the left edge of its quarter and grew clockwise, so its middle moved with its share.
+- **Not changed:** the parts, shares, scoring, order, labels (already centred on each quarter), colours, glow, animation and the no-number rule.
+- **Code:** `lib/ring-span.ts` (`centredSpan`), used by `screens/discover-ring.tsx`. Test in `discover-ring-live.test.mjs`.
+- **Undo:** revert the PR.
+
+## 2026-11-13 — Privacy notice skipped in DEMO_MODE (owner decision)
+
+- **What:** in `DEMO_MODE`, the privacy notice is skipped for every allowlisted user and no consent is recorded. `getMe` returns `noticeAccepted = demoMode() || <consent row>`; `saveProfile` only refuses for a missing notice when not in `DEMO_MODE`. `acceptPrivacyNotice` / the `consents` table / `notice_accepted` go unused while `DEMO_MODE` is set.
+- **Why / caveat:** owner decision 2026-11-13. It overrides RETENTION-01's recorded-agreement for the closed beta (no tester records consent). A public build must not rely on this — re-enable the notice + consent before any public launch (RETENTION-01, FINAL-LEGAL-01, REVIEW-PUBLIC-01, all updated).
+- **Tests:** `01-auth` now asserts `notice_accepted` length 0; the e2e harness `acceptNotice()` tolerates the notice being absent. Unit suite and e2e re-run.
+
+## 2026-11-14 — Open testing mode (`OPEN_TESTING_MODE`), for a separate deployment
+
+- **What:** `OPEN_TESTING_MODE=true` lets anyone sign up or sign in with no `DEMO_ALLOWED_EMAIL` check and no email confirmation (confirmation was already skipped whenever no mail provider is configured). Off by default; unset or anything other than exactly `true` behaves exactly as before, so the real demo's allowlist is untouched.
+- **Where:** `emailAllowed` (`lib/auth/allowlist.ts`), checked in both places the allowlist already was — `requireUserId` and the sign-up/sign-in route — so there is no second path that misses it. Owner-only pages (`requireOwner`) are unaffected.
+- **Not a database change, not a new deployment by itself:** this PR is code only. Setting it up for real needs a separate Neon database (migrated and seeded with sample profiles, never branched from production) and a separate Vercel project, both outside what this session can provision on its own. Steps: `docs/demo/OPEN_TESTING.md`.
+- **Why separate:** the real demo's testers did not agree to "anyone with the link." This flag must never be set on the deployment whose database holds their data.
+- **Tests:** `allowlist.test.ts` (on by default-off, exact-`true` matching, still requires an email).
+- **Undo:** revert the PR, or just never set the env var.
+
+## 2026-11-14 — Owner "act as" testing admin (god-mode, DEMO_MODE only)
+
+- **What:** a single owner-only testing admin that can browse everyone and use the app **as** any chosen profile, to drive flows during the closed beta. It is **not** a rule bypass: acting-as runs every action through the normal server functions, so the allowance, daily cap, costs, 409s, expiry, one-match-per-pair and all DB constraints still hold (same posture as the autopilot profiles). Owner only (`DEMO_OWNER_EMAIL`) **and** `DEMO_MODE=true` only — fail closed otherwise.
+- **How:** `requireGodMode` (owner + DEMO_MODE) and `resolveCallerId(bearerToken, actAs)` in `src/lib/auth/verify.server.ts`; `authMiddleware` (`src/lib/auth/middleware.ts`) forwards a client `actAs` id (`getActAs`/`setActAs` in `auth/client.ts`, sessionStorage) and honours it only for the owner in demo mode, setting `context.userId = actAs` and request-scoped `impersonatedBy`. One hook → every existing server function inherits act-as with no per-function change. Read-only `adminListUsers` / `adminGetProfile` and the picker screen `src/routes/admin/god.tsx` (mirrors the `/admin/analytics` owner guard). Copy via `copy.ts` (`god*`).
+- **Audit tag:** events caused while acting-as carry `impersonated_by: <ownerId>` — folded into `emit`/`emitOnce` (best-effort events) and threaded through `allocateInterest` / `reciprocateInterest` (the transactional interest/match events) — so simulated activity can be set apart from real tester figures.
+- **Tests:** `scripts/god-mode.test.mjs` — the owner+DEMO_MODE gate matrix, impersonation tags events, acting-as still hits the daily cap (no bypass) and still obeys one-match-per-pair; a normal send carries no tag.
+- **Caveat:** `DEMO_MODE`-gated, so REVIEW-PUBLIC-01 already blocks it on a public build; both CLAUDE.md (new fixed rule) and REVIEW-PUBLIC-01 updated to confirm it stays off there. Raw/unbounded manipulation and reading real prod profiles are out of scope — Neon branch only, never live prod.
+- **Undo:** revert the PR.
+
+## 2026-11-16 — Ring look: pastel gradients, bigger scale; static version for Inbox detail
+
+- **What:** the live Discover ring keeps its real four parts (Distance, Age, Intent, Active) and positions, now with the owner's reference look: four fixed pastel radial-gradient colours (green/blue/purple/red, top/right/bottom/left), a bigger ring filling more of the card, tighter photo-to-ring padding, and labels coloured to match their segment.
+- **Not adopted:** the reference images' category names (Compatibility, Lifestyle, Interests, Values) — raised with the owner as a rule conflict (those aren't the real score parts, and "Compatibility" is the banned word) and explicitly declined; only the colours/positions/scale came from the reference, the real labels stay.
+- **Shared module:** `lib/ring-visual.ts` (geometry + the four fixed pastel colours, no per-call configuration). `discover-ring.tsx` (motion, Discover only) and the new `screens/profile-ring.tsx` (`StaticProfileRing`, no motion) both use it.
+- **New:** `StaticProfileRing` on the Inbox opened-profile view only (`getPerson` now also computes and returns the viewer's ring shares for the viewed person, same formula as Discover, never a number; null when the viewer has no profile). Discover's own detail view is unchanged (it already shows the ring separately, so this avoids a redundant second ring there).
+- **Deferred, flagged, not built:** You (Preview/Edit), Landing and Onboarding keep their existing decorative, dataless rings — there is no other person's score to show on those screens. Chat's header has no ring; adding one needs new server-side scoring for matched pairs, a separate decision.
+- **Tests:** `discover-ring-live.test.mjs` extended (shared-module centring, fixed four pastel colours, `getPerson`'s ring computation, the static ring never imports motion, used only outside Discover).
+- **Undo:** revert the PR.
+
+## 2026-11-16 — Full-screen photo viewer (Discover, Other Profile, Inbox, You Preview)
+
+- **What:** tapping a profile photo opens a full-screen viewer. Swipe left/right or tap the edges to page through all of that person's photos; Escape or the close button dismiss it (Radix Dialog gives the focus trap and Escape for free). The index ("n of total") only announces after a real page change, never on open. Reduced motion is honoured (no slide, the page jumps).
+- **New kit part, its own step first (per `.claude/skills/radix/SKILL.md`):** `components/ui/photo-viewer.tsx` (`PhotoViewer`), added to the playground Kit screen. It is pure chrome — the close label, the position text and the bottom action area all come in as props, so it holds no wording and no product logic. Plain Pointer Events and a CSS transform; no `motion` import (docs/16 confines that to the Discover ring), and no dependency on the not-yet-merged swipe-to-browse work (`src/lib/photo-swipe.ts` is self-contained, so the two can land independently).
+- **Wired into:**
+  - `ProfileCardView` (Discover's and Inbox's opened-profile view, i.e. "Other Profile") — the SAME action area (Express interest, the note, Not for me, in the same order as before) feeds both the card and the viewer; tapping a pill inside the viewer does exactly what it does on the card, then closes the viewer. `Gallery` gained an optional `onPhotoTap`, off by default.
+  - You's Preview tab — same viewer, no action area (you cannot express interest in yourself).
+- **Deliberately not touched, to keep the change minimal and the ring semantics untouched:**
+  - The Discover ring's and the Inbox static ring's own photo are not (yet) tap targets — the full photo gallery right below each already opens the viewer for all of that person's photos. Wiring the ring itself would mean lifting state across two separate components for the same benefit.
+  - Chat's header photo has no viewer yet: `listMatches` only sends the matched person's first photo today, not the full list; showing "all available photos" there needs a small server addition (same shape as `getPerson`'s ring addition, PR 140), left for a follow-up.
+  - The You screen's Edit tab photo list is unchanged (no `onPhotoTap` passed there): tapping a photo while editing must keep doing whatever it does today, not open a view-only overlay.
+- **Colours:** the action pills inside the viewer use the app's own locked styling (the accent-coloured `Express interest` button that opens the level sheet, and the plain muted `Not for me` text button) — not the green/red pills from the reference mockups, which don't match the no-bid design rules (docs/15).
+- **Tests:** `photo-viewer.test.mjs` (pure paging logic; the component imports no `motion`, no hardcoded wording; the wiring and order in `ProfileCardView` and `you.tsx`).
+- **Undo:** revert the PR.
+
+## 2026-11-17 — God-mode: demo profiles only, real testers off-limits
+
+- **What:** a code review of the merged god-mode PR (#139) found that `adminListUsers` / `adminGetProfile` and the `actAs` id honoured in `resolveCallerId` had no `is_sample` filter — the owner could list, inspect (bio, gender, show me, casual style, balance, pending, matches) and act as **any** real tester, not only the scripted demo profiles, even though the picker UI's intent was testing with demo profiles. Owner decision: tighten it to demo profiles only.
+- **Fix:** `resolveCallerId` (the one place `actAs` is actually honoured) now checks `isSampleProfile(actAs)` against `profiles.is_sample` before substituting it; a non-sample id silently falls back to the owner's own real id, same as every other guard in that function. `adminListUsers` filters `where p.is_sample`; `adminGetProfile` filters `where user_id = $1 and is_sample`. Both enforced in the SQL itself, not only by hiding rows from the `/admin/god` picker, so a hand-crafted `actAs` can't reach a real account either.
+- **Unchanged:** the owner+`DEMO_MODE` gate, the no-bypass guarantee (allowance, cap, costs, 409s, one-match-per-pair), and the `impersonated_by` event tagging — all already correct on review.
+- **Tests:** `god-mode.test.mjs` extended — `isSampleProfile`-style checks against a real DB, the two admin functions' SQL filters, a real tester excluded from both the list and a direct lookup.
+- **Undo:** revert the PR (the owner would then again be able to act as real testers; not recommended).
+## 2026-11-13 — Swipe to browse: component and playground demo (PR 1 of 2)
+
+- **What:** `SwipeBrowse` (`components/screens/swipe-browse.tsx`) and its pure logic (`lib/swipe-browse.ts`). Swipe left for the next person, right for the previous one. **Browsing only:** a swipe never sends interest, spends, passes, dismisses, blocks or reports; no stamps, hearts, tilt or card stack. Commit past 25% of the width or on a flick (0.5 px/ms and at least 40 px); rubber band and snap back at the list ends; never wraps. The caller's handler runs once, after the slide-out (timeout fallback; at once under reduced motion). Native Pointer Events and CSS only (`swipe-settle`, `swipe-enter-*` in `styles.css`, on `--motion-duration` / `--motion-ease`, off under reduced motion); no `motion`, no new dependency.
+- **Owner decisions (2026-11-13):** swipe works everywhere on the card: up to the edges (edge guard 0), over controls (a tap still clicks; only a horizontal drag past the slop swipes, and its click is dropped), and over the photo strip, which scrolls photos first and browses once it is at its end (decided at the first locked movement; snaps to the nearest photo). Text fields keep their own behaviour. Controls are **icons**: `BrowseNav` `variant="icons"` (44 px chevrons named by `discoverPrevious` / `discoverNext`, aria-disabled at the ends, position announced politely only after a move). `variant="text"` stays the default.
+- **Where:** the playground's original Discover screen only. **Live Discover is unchanged** until PR 2 (after the owner approves the demo). `Gallery` gained a `data-swipe-scroll` attribute; its `touch-action: pan-y` applies only inside a swipe wrapper, so You and live Discover keep native photo scrolling.
+- **Checks:** `scripts/swipe-browse.test.mjs` (25 tests), typecheck, eslint, the playground and live-design tests. Real browser (Playwright, 393x852): next, previous, snap back, both ends resist, vertical drag, photo strip handoff (mouse and touch), drag from and tap on the icon buttons, edge drags, Tab to the icon buttons, reduced motion.
+- **Undo:** revert the PR.
+
+## 2026-11-17 — Swipe to browse: photo drags only scroll the strip (Task B)
+
+- **What:** a drag starting on the profile photo now only ever scrolls that photo strip — it never hands off to browsing the next or previous person, even at the first or last photo, even with a single photo. Only a drag starting outside the photo moves between people. Previously, once the strip reached its end in the drag's direction, the same gesture carried on into browsing; the owner asked for that removed until the screen layouts are settled.
+- **Where:** `dragTarget` (`lib/swipe-browse.ts`) now takes only the strip, no longer the drag direction, and returns `"strip"` whenever a strip was found at the gesture's start. `stripCanScroll` is gone (unused once the hand-off was removed).
+- **Not run this round (owner instruction):** typecheck, lint and the test suite were not run for this change. `scripts/swipe-browse.test.mjs` was still updated to match the new, simpler `dragTarget`, but not executed.
+- **Undo:** revert this commit (or the merge) to restore the old hand-off.

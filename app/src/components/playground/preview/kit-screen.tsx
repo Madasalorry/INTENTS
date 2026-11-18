@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { GENDERS } from "@/lib/intents-profile";
 import { MOCK_BALANCE, MOCK_PEOPLE, MOCK_YOU } from "@/lib/playground/mock-data";
 import { ExpressInterest, GENDER_LABEL, S, useT } from "@/components/screens";
-import { ConfirmDialog, Select, Switch, Tabs } from "@/components/ui";
+import { ConfirmDialog, PhotoViewer, Select, Switch, Tabs } from "@/components/ui";
 
 /**
  * Playground "Kit" screen: the shared components in src/components/ui, inside the phone, with
@@ -16,6 +16,7 @@ export function KitScreen() {
   return (
     <div className="flex flex-col gap-6 px-[var(--page-padding,1.25rem)] pb-6 pt-2 text-ink">
       <SheetDemo />
+      <PhotoViewerDemo />
       <ConfirmDemo />
       <SelectDemo />
       <SwitchDemo />
@@ -49,6 +50,57 @@ function SheetDemo() {
           {note}
         </p>
       )}
+    </Part>
+  );
+}
+
+/**
+ * The full-screen photo viewer (2026-11-16): pure chrome, the bottom action area comes in as a
+ * prop from the screen. Here it is a mock "Express interest" / "Not for me" pair, same as a
+ * profile would pass; on a screen with no action (You's own Preview tab) it is left out.
+ */
+function PhotoViewerDemo() {
+  const t = useT();
+  const person = MOCK_PEOPLE[0];
+  const [index, setIndex] = useState<number | null>(null);
+  const [note, setNote] = useState("");
+  return (
+    <Part name="PhotoViewer">
+      <button type="button" className={`${S.secondary} min-h-11`} onClick={() => setIndex(0)}>
+        Open {person.name}&rsquo;s photos
+      </button>
+      {note && (
+        <p role="status" className={S.muted}>
+          {note}
+        </p>
+      )}
+      <PhotoViewer
+        open={index != null}
+        onOpenChange={(open) => {
+          if (!open) setIndex(null);
+        }}
+        photos={person.photos}
+        index={index ?? 0}
+        onIndexChange={setIndex}
+        name={person.name}
+        closeLabel={t("photoViewerClose")}
+        positionLabel={t("photoViewerPosition", {
+          n: (index ?? 0) + 1,
+          total: person.photos.length,
+        })}
+        previousLabel={t("photoViewerPrevious")}
+        nextLabel={t("photoViewerNext")}
+        actions={
+          <ExpressInterest
+            title={t("expressInterest")}
+            balance={MOCK_BALANCE}
+            onChoose={() => {
+              setIndex(null);
+              setNote(t("interestSentNote"));
+            }}
+          />
+        }
+      />
     </Part>
   );
 }
