@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui";
+import { ringArc } from "@/lib/ring-visual";
 import { S } from "./style";
 import { T } from "./copy-context";
 import { useT } from "./copy-hooks";
@@ -77,8 +78,45 @@ export function ReportForm({
 export type InboxItemView = {
   interest_id: string;
   badge: string;
+  level: "standard" | "high" | "strong";
   sender: { profile_id: string; display_name: string; age: number; city: string; photo?: string | null };
 };
+
+const LEVEL_TINT: Record<"standard" | "high" | "strong", string> = {
+  standard: "#7cc7ff",
+  high: "#8f8cff",
+  strong: "#a96bff",
+};
+
+function InboxRing({ photo, level }: { photo: string | null; level: "standard" | "high" | "strong" }) {
+  return (
+    <div aria-hidden className="relative size-16 shrink-0">
+      <svg viewBox="0 0 260 260" className="absolute inset-0 h-full w-full">
+        <circle
+          cx="130"
+          cy="130"
+          r="112"
+          fill="none"
+          stroke="var(--color-line, #313849)"
+          strokeWidth="14"
+          opacity=".5"
+        />
+        <path
+          d={ringArc(112, -150, 150)}
+          fill="none"
+          stroke={LEVEL_TINT[level]}
+          strokeWidth="14"
+          strokeLinecap="round"
+        />
+      </svg>
+      {photo ? (
+        <img src={photo} alt="" className="absolute inset-[14%] size-[72%] rounded-full object-cover" />
+      ) : (
+        <span className="absolute inset-[14%] size-[72%] rounded-full bg-surface" />
+      )}
+    </div>
+  );
+}
 
 export type DismissedItemView = {
   interest_id: string;
@@ -142,16 +180,7 @@ export function InboxCard({
     <article className={S.cardPad}>
       {/* Redesign (owner 2026-11-10): photo in a plain decorative ring (no data), name, city, badge. */}
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-accent bg-bg p-0.5"
-        >
-          {item.sender.photo ? (
-            <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
-          ) : (
-            <span className="size-full rounded-full bg-surface" />
-          )}
-        </span>
+        <InboxRing photo={item.sender.photo ?? null} level={item.level} />
         <div className="min-w-0">
           <h2 className="font-display type-2xl">
             {item.sender.display_name}, {item.sender.age}
