@@ -91,6 +91,14 @@ function Ring({
         role="img"
         aria-label="Ring with four segments, sized to show how well each fits: Distance, Age, Intent and Active"
       >
+        <defs>
+          {segments.map((s) => (
+            <radialGradient key={`g-${s.id}`} id={`${id}-g-${s.id}`}>
+              <stop offset="0%" stopColor={s.gradient.from} />
+              <stop offset="100%" stopColor={s.gradient.to} />
+            </radialGradient>
+          ))}
+        </defs>
         {!thin && (
           <>
             <path
@@ -125,7 +133,7 @@ function Ring({
             key={s.id}
             d={arc(R, s.from, s.to, 1)}
             fill="none"
-            stroke={s.colour}
+            stroke={`url(#${id}-g-${s.id})`}
             strokeWidth={stroke}
             strokeLinecap="round"
             style={{ filter: thin ? undefined : `drop-shadow(0 0 7px ${s.colour}99)` }}

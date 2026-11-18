@@ -48,9 +48,18 @@ const BALANCES = ["10", "6", "1"];
 
 /** Circular photo inside the four-segment decorative ring. No labels or numbers (docs/15 A8). */
 function PersonRing({ photo, size, glow }: { photo: string; size: string; glow: boolean }) {
+  const id = useId().replace(/:/g, "");
   return (
     <div className="relative aspect-square shrink-0" style={{ width: size }}>
       <svg viewBox="0 0 260 260" aria-hidden className="absolute inset-0 h-full w-full">
+        <defs>
+          {SEGMENTS.map((s) => (
+            <radialGradient key={`g-${s.id}`} id={`${id}-g-${s.id}`}>
+              <stop offset="0%" stopColor={s.gradient.from} />
+              <stop offset="100%" stopColor={s.gradient.to} />
+            </radialGradient>
+          ))}
+        </defs>
         <circle
           cx="130"
           cy="130"
@@ -65,7 +74,7 @@ function PersonRing({ photo, size, glow }: { photo: string; size: string; glow: 
             key={s.id}
             d={arc(108, s.from, s.to, 1)}
             fill="none"
-            stroke={s.colour}
+            stroke={`url(#${id}-g-${s.id})`}
             strokeWidth="14"
             strokeLinecap="round"
             style={glow ? { filter: `drop-shadow(0 0 8px ${s.colour}99)` } : undefined}
