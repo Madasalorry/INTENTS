@@ -208,11 +208,16 @@ const pageShapes = [
   await rpc("login-with-password", { email: EMAIL, password: PASS });
   console.log("✓ Logged in");
 
+  // Get default team-id from profile
+  const profile = await rpc("get-profile");
+  const teamId = profile["default-team-id"];
+
   // Get or create project
-  const projects = await rpc("get-projects");
+  const projectsData = await rpc("get-projects", { "team-id": teamId });
+  const projects = Array.isArray(projectsData) ? projectsData : (projectsData.data || Object.values(projectsData));
   let project = projects.find(p => p.name === "INTENTS");
   if (!project) {
-    project = await rpc("create-project", { name: "INTENTS" });
+    project = await rpc("create-project", { "team-id": teamId, name: "INTENTS" });
     console.log("✓ Created project INTENTS");
   } else {
     console.log("✓ Found existing project INTENTS");
