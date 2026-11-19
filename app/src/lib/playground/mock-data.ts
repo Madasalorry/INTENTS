@@ -87,6 +87,7 @@ export const MOCK_PEOPLE: MockPerson[] = [
 export const MOCK_INBOX: (InboxItemView & { person: MockPerson })[] = MOCK_PEOPLE.map((person) => ({
   interest_id: `int-${person.id}`,
   badge: person.badge,
+  level: "standard" as const,
   sender: {
     profile_id: person.id,
     display_name: person.name,
