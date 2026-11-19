@@ -102,7 +102,7 @@ function InboxRing({ photo, level }: { photo: string | null; level: "standard" |
           opacity=".5"
         />
         <path
-          d={ringArc(112, -150, 150)}
+          d={ringArc(112, -150, 150, 0)}
           fill="none"
           stroke={LEVEL_TINT[level]}
           strokeWidth="14"
