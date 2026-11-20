@@ -34,7 +34,7 @@ export function UxPanel() {
   const acknowledge = usePlayground((s) => s.acknowledge);
 
   const all = useMemo(
-    () => checkState({ version: 1, view, theme, layout, type, icons, ux, tierColors, preset }),
+    () => checkState({ version: 1, view, theme, layout, type, icons, ux, tierColors, preset, redesign: usePlayground.getState().redesign }),
     [view, theme, layout, type, icons, ux, tierColors, preset],
   );
   const kept = all.filter((item) => ux.acknowledged.includes(item.id));
@@ -76,6 +76,7 @@ export function UxPanel() {
       // Design Playground only
       tierColors: current.tierColors,
       preset: current.preset,
+      redesign: current.redesign,
     };
     usePlayground.setState(item.fix.apply(state));
     // The fixed row disappears, so move focus somewhere that still exists.

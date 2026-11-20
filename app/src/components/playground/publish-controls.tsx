@@ -21,12 +21,20 @@ export function PublishControls() {
           ? await publishDesign({ data: { design: snapshot() } })
           : await revertDesign();
       if (!result.ok) setNote(result.message);
-      else
+      else {
         setNote(
           action === "publish"
             ? `Published (version ${result.version}). Testers see it on their next page load.`
             : `Back to the built-in design (version ${result.version}).`,
         );
+        // Cross-tab bridge: demo tabs pick this up immediately via storage event.
+        try {
+          if (action === "publish") localStorage.setItem("intents-playground-v1", JSON.stringify(snapshot()));
+          else localStorage.removeItem("intents-playground-v1");
+        } catch {
+          // Storage can be blocked (private window): the other tab then reads the server copy.
+        }
+      }
     } catch {
       setNote("Could not reach the server, or you are not signed in as the owner.");
     } finally {

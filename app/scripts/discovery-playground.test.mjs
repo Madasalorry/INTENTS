@@ -53,6 +53,7 @@ test("only the playground imports it; the live app and screens do not", () => {
     "components/playground/OnboardingPlayground.tsx",
     "components/playground/SignInPlayground.tsx",
     "components/playground/YouPlayground.tsx",
+    "components/playground/panels/redesign-panel.tsx",
     "components/playground/preview/screens.tsx",
   ]);
 });

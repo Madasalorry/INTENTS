@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 852" width="393" height="852">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap');
+    </style>
+    <clipPath id="phone-clip">
+      <rect width="393" height="852" rx="0"/>
+    </clipPath>
+    <clipPath id="photo-clip">
+      <circle cx="196.5" cy="290" r="88"/>
+    </clipPath>
+    <!-- Ring segment gradients -->
+    <linearGradient id="grad-distance" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bdf2cf"/>
+      <stop offset="100%" stop-color="#4fae77"/>
+    </linearGradient>
+    <linearGradient id="grad-age" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bfe0fb"/>
+      <stop offset="100%" stop-color="#4a93d9"/>
+    </linearGradient>
+    <linearGradient id="grad-intent" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e4cdfb"/>
+      <stop offset="100%" stop-color="#9a63d6"/>
+    </linearGradient>
+    <linearGradient id="grad-active" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#fbcfd6"/>
+      <stop offset="100%" stop-color="#d9647b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="393" height="852" fill="#12141c"/>
+
+  <!-- ── Topbar ── -->
+  <!-- INTENTS wordmark -->
+  <text x="20" y="52" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="#eceef6" letter-spacing="2">INTENTS</text>
+  <!-- Name -->
+  <text x="20" y="76" font-family="Space Grotesk, sans-serif" font-size="28" font-weight="700" fill="#eceef6">Alex</text>
+  <!-- Balance -->
+  <text x="373" y="52" font-family="Inter, sans-serif" font-size="12" fill="#a6adc2" text-anchor="end">10 INTENTS today</text>
+  <!-- Avatar circle -->
+  <circle cx="362" cy="70" r="16" fill="#1c202c"/>
+  <text x="362" y="75" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#a6adc2" text-anchor="middle">D</text>
+
+  <!-- ── Discover Ring ── -->
+  <!-- Ring track -->
+  <circle cx="196.5" cy="290" r="118" fill="none" stroke="#313849" stroke-width="14" opacity="0.5"/>
+
+  <!-- Distance segment: 12 o'clock (top), ~90° arc -->
+  <path d="M 196.5 172
+           A 118 118 0 0 1 314.5 290"
+        fill="none" stroke="url(#grad-distance)" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Age segment: 3 o'clock (right), ~90° arc -->
+  <path d="M 314.5 290
+           A 118 118 0 0 1 196.5 408"
+        fill="none" stroke="url(#grad-age)" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Intent segment: 6 o'clock (bottom), ~90° arc -->
+  <path d="M 196.5 408
+           A 118 118 0 0 1 78.5 290"
+        fill="none" stroke="url(#grad-intent)" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Active segment: 9 o'clock (left), ~90° arc -->
+  <path d="M 78.5 290
+           A 118 118 0 0 1 196.5 172"
+        fill="none" stroke="url(#grad-active)" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Photo circle background -->
+  <circle cx="196.5" cy="290" r="90" fill="#1c202c"/>
+  <!-- Photo placeholder initial -->
+  <text x="196.5" y="306" font-family="Space Grotesk, sans-serif" font-size="52" font-weight="700" fill="rgba(236,238,246,0.75)" text-anchor="middle">I</text>
+
+  <!-- Segment labels -->
+  <!-- Distance (top) -->
+  <text x="196.5" y="158" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#4fae77" text-anchor="middle" letter-spacing="0.3">Distance</text>
+  <!-- Age (right) -->
+  <text x="344" y="294" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#4a93d9" text-anchor="start" letter-spacing="0.3">Age</text>
+  <!-- Intent (bottom) -->
+  <text x="196.5" y="432" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#9a63d6" text-anchor="middle" letter-spacing="0.3">Intent</text>
+  <!-- Active (left) -->
+  <text x="49" y="294" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#d9647b" text-anchor="end" letter-spacing="0.3">Active</text>
+
+  <!-- ── Info Card ── -->
+  <rect x="16" y="450" width="361" height="250" rx="12" fill="#1c202c" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+
+  <!-- Badge pill -->
+  <rect x="32" y="468" width="130" height="22" rx="11" fill="rgba(153,169,245,0.1)" stroke="rgba(153,169,245,0.2)" stroke-width="1"/>
+  <!-- Badge icon dot -->
+  <circle cx="45" cy="479" r="3" fill="#99a9f5" opacity="0.6"/>
+  <text x="54" y="483" font-family="Inter, sans-serif" font-size="11" fill="rgba(236,238,246,0.6)">Serious Relationship</text>
+
+  <!-- Name -->
+  <text x="32" y="516" font-family="Space Grotesk, sans-serif" font-size="26" font-weight="700" fill="#eceef6">Jordan, 31</text>
+
+  <!-- Bio -->
+  <text x="32" y="542" font-family="Inter, sans-serif" font-size="13" fill="#a6adc2">Serious about meeting, not about</text>
+  <text x="32" y="558" font-family="Inter, sans-serif" font-size="13" fill="#a6adc2">collecting matches.</text>
+
+  <!-- Location -->
+  <!-- Pin icon -->
+  <circle cx="171" cy="579" r="4" fill="none" stroke="#a6adc2" stroke-width="1.2" opacity="0.6"/>
+  <line x1="171" y1="583" x2="171" y2="586" stroke="#a6adc2" stroke-width="1.2" opacity="0.6"/>
+  <text x="180" y="583" font-family="Inter, sans-serif" font-size="12" fill="#a6adc2" opacity="0.7">London · 8 km</text>
+
+  <!-- Express interest button -->
+  <rect x="32" y="596" width="329" height="44" rx="22" fill="rgba(153,169,245,0.2)" stroke="rgba(153,169,245,0.35)" stroke-width="1"/>
+  <text x="196.5" y="623" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#c5cff9" text-anchor="middle">Express interest</text>
+
+  <!-- Not for me -->
+  <text x="196.5" y="662" font-family="Inter, sans-serif" font-size="13" fill="rgba(236,238,246,0.35)" text-anchor="middle">Not for me</text>
+
+  <!-- ── Bottom Nav ── -->
+  <rect x="0" y="790" width="393" height="62" fill="#12141c"/>
+  <line x1="0" y1="790" x2="393" y2="790" stroke="#313849" stroke-width="1"/>
+
+  <!-- Nav items -->
+  <!-- Discover (active) -->
+  <rect x="12" y="796" width="82" height="38" rx="19" fill="#1c202c"/>
+  <!-- Search icon -->
+  <circle cx="34" cy="815" r="5" fill="none" stroke="#eceef6" stroke-width="1.5"/>
+  <line x1="37.5" y1="818.5" x2="40" y2="821" stroke="#eceef6" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="48" y="819" font-family="Inter, sans-serif" font-size="12" fill="#eceef6" font-weight="500">Discover</text>
+
+  <!-- Inbox -->
+  <rect x="34" y="803" width="5" height="5" rx="1" fill="none" stroke="#a6adc2" stroke-width="1.2" transform="translate(70,0)"/>
+  <text x="115" y="819" font-family="Inter, sans-serif" font-size="12" fill="#a6adc2">Inbox</text>
+
+  <!-- Chat -->
+  <text x="210" y="819" font-family="Inter, sans-serif" font-size="12" fill="#a6adc2" text-anchor="middle">Chat</text>
+
+  <!-- You -->
+  <text x="318" y="819" font-family="Inter, sans-serif" font-size="12" fill="#a6adc2" text-anchor="middle">You</text>
+
+  <!-- ── Layer / component annotation comments (hidden, for Penpot reference) ── -->
+  <!-- Layer: Topbar -->
+  <!-- Layer: DiscoverRing (component, motion-locked) -->
+  <!--   Layer: Segment/Distance  colour: ring/distance  #4fae77 -->
+  <!--   Layer: Segment/Age       colour: ring/age       #4a93d9 -->
+  <!--   Layer: Segment/Intent    colour: ring/intent    #9a63d6 -->
+  <!--   Layer: Segment/Active    colour: ring/active    #d9647b -->
+  <!--   Layer: Photo crop circle -->
+  <!-- Layer: InfoCard -->
+  <!--   Layer: Badge pill -->
+  <!--   Layer: Name / Bio / Location -->
+  <!--   Layer: ExpressInterest button -->
+  <!--   Layer: NotForMe -->
+  <!-- Layer: NavBar -->
+
+</svg>

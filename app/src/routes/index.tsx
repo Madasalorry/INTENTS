@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -32,6 +32,7 @@ import {
   savePreferences,
   setMode,
 } from "@/lib/intents.functions";
+import { PhotoViewer } from "@/components/ui";
 import { CASUAL_INTENT } from "@/lib/intents-mode";
 import { t } from "@/lib/copy";
 import { LIVE_ICONS } from "@/lib/live-design";
@@ -306,6 +307,7 @@ function OtherProfile({
   onSpent,
   onLeft,
   onMatched,
+  onPhotos,
 }: {
   userId: string;
   interestId?: string;
@@ -317,12 +319,21 @@ function OtherProfile({
   onSpent: () => Promise<void>;
   onLeft: () => void;
   onMatched: () => void;
+  /** Discover only: hands the person's full photo list up to the ring's viewer. */
+  onPhotos?: (photos: string[]) => void;
 }) {
   const [view, setView] = useState<Awaited<ReturnType<typeof getPerson>> | null>(null);
   const [note, setNote] = useState("");
+  const [ringViewer, setRingViewer] = useState<number | null>(null);
+  // The latest callback, read when the person arrives (an inline function must not refetch).
+  const onPhotosRef = useRef(onPhotos);
+  onPhotosRef.current = onPhotos;
 
   useEffect(() => {
-    getPerson({ data: { userId, position, list } }).then(setView);
+    getPerson({ data: { userId, position, list } }).then((result) => {
+      setView(result);
+      if (result.ok) onPhotosRef.current?.(result.person.photos);
+    });
   }, [userId, position, list]);
 
   // Measurement: how long the profile was on screen and what ended the view. Closing or
@@ -381,20 +392,28 @@ function OtherProfile({
   return (
     <>
       {/* Only outside Discover: Discover already shows its own ring above this view, so this
-          avoids a redundant second ring there (2026-11-16, static ring for the Inbox detail). */}
+          avoids a redundant second ring there (2026-11-16, static ring for the Inbox detail).
+          The ring is a tap target that opens the full-screen photo viewer. */}
       {list !== "discover" && person.ring && (
-        <StaticProfileRing
-          name={person.display_name}
-          photo={person.photos[0] ?? null}
-          parts={person.ring}
-        />
+        <button
+          type="button"
+          className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={() => setRingViewer(0)}
+          aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: person.photos.length })}
+        >
+          <StaticProfileRing
+            name={person.display_name}
+            photo={person.photos[0] ?? null}
+            parts={person.ring}
+          />
+        </button>
       )}
       <ProfileCardView
         card={{
           name: person.display_name,
           age: person.age,
           city: person.city,
-          photos: person.photos,
+          photos: list === "discover" ? [] : person.photos,
           bio: person.bio ?? "",
           intent: person.intent,
           heightCm: person.height_cm,
@@ -427,6 +446,20 @@ function OtherProfile({
           onLeft();
         }}
       />
+      {list !== "discover" && person.photos.length > 0 && (
+        <PhotoViewer
+          open={ringViewer != null}
+          onOpenChange={(open) => { if (!open) setRingViewer(null); }}
+          photos={person.photos}
+          index={ringViewer ?? 0}
+          onIndexChange={setRingViewer}
+          name={person.display_name}
+          closeLabel={t("photoViewerClose")}
+          positionLabel={t("photoViewerPosition", { n: (ringViewer ?? 0) + 1, total: person.photos.length })}
+          previousLabel={t("photoViewerPrevious")}
+          nextLabel={t("photoViewerNext")}
+        />
+      )}
     </>
   );
 }
@@ -619,6 +652,12 @@ const DISCOVER_SECTIONS = [
   { id: "nav", from: [] },
 ] as const;
 
+/** Inbox's parts and the playground sections each stands for ("inbox:A"). */
+const INBOX_SECTIONS = [
+  { id: "list", from: ["list"] },
+  { id: "dismissed", from: ["dismissed"] },
+] as const;
+
 function Discover({
   balance,
   onSpent,
@@ -640,6 +679,9 @@ function Discover({
 
   // Design Playground only: the parts in the order saved in the playground (built-in order when none).
   const order = useLiveSectionOrder("discovery:A", DISCOVER_SECTIONS);
+  const [discoverGallery, setDiscoverGallery] = useState<number | null>(null);
+  // The ring opens every photo of the person on show, not just the one in the ring.
+  const [galleryOf, setGalleryOf] = useState<{ id: string; photos: string[] } | null>(null);
 
   // Browse without spending: Previous/Next only move through the loaded list.
   const [position, setPosition] = useState(0);
@@ -652,14 +694,29 @@ function Discover({
 
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
 
+  const discoverPhotos =
+    galleryOf?.id === person.user_id && galleryOf.photos.length
+      ? galleryOf.photos
+      : person.photo
+        ? [person.photo]
+        : [];
+
   const parts: Record<string, ReactNode> = {
     ring: (
-      <DiscoverRing
+      <button
         key={`ring-${person.user_id}`}
-        name={person.display_name}
-        photo={person.photo}
-        parts={person.ring}
-      />
+        type="button"
+        className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onClick={() => setDiscoverGallery(0)}
+        aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: discoverPhotos.length || 1 })}
+        disabled={!person.photo}
+      >
+        <DiscoverRing
+          name={person.display_name}
+          photo={person.photo}
+          parts={person.ring}
+        />
+      </button>
     ),
     profile: (
       <OtherProfile
@@ -674,6 +731,7 @@ function Discover({
         }}
         onLeft={removeCurrent}
         onMatched={onMatched}
+        onPhotos={(photos) => setGalleryOf({ id: person.user_id, photos })}
       />
     ),
     nav:
@@ -694,11 +752,27 @@ function Discover({
   };
 
   return (
-    <div className="space-y-[var(--preset-gap,0.75rem)]">
-      {order.map((id) => (
-        <Fragment key={id}>{parts[id]}</Fragment>
-      ))}
-    </div>
+    <>
+      <div className="space-y-[var(--preset-gap,0.75rem)]">
+        {order.map((id) => (
+          <Fragment key={id}>{parts[id]}</Fragment>
+        ))}
+      </div>
+      {discoverPhotos.length > 0 && (
+        <PhotoViewer
+          open={discoverGallery != null}
+          onOpenChange={(open) => { if (!open) setDiscoverGallery(null); }}
+          photos={discoverPhotos}
+          index={discoverGallery ?? 0}
+          onIndexChange={setDiscoverGallery}
+          name={person.display_name}
+          closeLabel={t("photoViewerClose")}
+          positionLabel={t("photoViewerPosition", { n: (discoverGallery ?? 0) + 1, total: discoverPhotos.length })}
+          previousLabel={t("photoViewerPrevious")}
+          nextLabel={t("photoViewerNext")}
+        />
+      )}
+    </>
   );
 }
 
@@ -718,6 +792,9 @@ function Inbox({
   const [dismissed, setDismissed] = useState<Awaited<ReturnType<typeof listDismissed>>["items"]>(
     [],
   );
+
+  // Design Playground only: the parts in the order saved in the playground (built-in order when none).
+  const inboxOrder = useLiveSectionOrder("inbox:A", INBOX_SECTIONS);
 
   useEffect(() => {
     listInbox().then((result) => setItems(result.items));
@@ -778,50 +855,55 @@ function Inbox({
   const drop = (interestId: string) =>
     setItems((current) => current.filter((row) => row.interest_id !== interestId));
 
+  const inboxParts: Record<string, ReactNode> = {
+    list: items.map((item, index) => (
+      <InboxCard
+        balance={balance}
+        key={item.interest_id}
+        item={item}
+        note={note}
+        reporting={reporting === item.interest_id}
+        onOpenProfile={() => {
+          // The recipient opened the sender's profile (the card lists it; opening is a choice).
+          noteInterestOpened({ data: { interestId: item.interest_id } });
+          setOpenId(item.sender.profile_id);
+        }}
+        onReply={(level) => reply(item.interest_id, level, index + 1)}
+        onDismiss={async () => {
+          const result = await dismissInterest({
+            data: { interestId: item.interest_id, position: index + 1, list: "inbox" },
+          });
+          if (result.ok) {
+            dismissNow(item);
+            drop(item.interest_id);
+          }
+        }}
+        onBlock={async () => {
+          const result = await blockPerson({ data: { otherId: item.sender.profile_id } });
+          if (result.ok) drop(item.interest_id);
+        }}
+        onReport={() => setReporting(item.interest_id)}
+        onReportSubmit={async (reason, noteText) => {
+          const result = await reportPerson({
+            data: {
+              otherId: item.sender.profile_id,
+              reason,
+              note: noteText,
+              interestId: item.interest_id,
+            },
+          });
+          if (result.ok) drop(item.interest_id);
+          return result.ok;
+        }}
+      />
+    )),
+    dismissed: <DismissedList items={dismissed} />,
+  };
   return (
     <div className="space-y-[var(--preset-gap,1rem)]">
-      {items.map((item, index) => (
-        <InboxCard
-          balance={balance}
-          key={item.interest_id}
-          item={item}
-          note={note}
-          reporting={reporting === item.interest_id}
-          onOpenProfile={() => {
-            // The recipient opened the sender's profile (the card lists it; opening is a choice).
-            noteInterestOpened({ data: { interestId: item.interest_id } });
-            setOpenId(item.sender.profile_id);
-          }}
-          onReply={(level) => reply(item.interest_id, level, index + 1)}
-          onDismiss={async () => {
-            const result = await dismissInterest({
-              data: { interestId: item.interest_id, position: index + 1, list: "inbox" },
-            });
-            if (result.ok) {
-              dismissNow(item);
-              drop(item.interest_id);
-            }
-          }}
-          onBlock={async () => {
-            const result = await blockPerson({ data: { otherId: item.sender.profile_id } });
-            if (result.ok) drop(item.interest_id);
-          }}
-          onReport={() => setReporting(item.interest_id)}
-          onReportSubmit={async (reason, noteText) => {
-            const result = await reportPerson({
-              data: {
-                otherId: item.sender.profile_id,
-                reason,
-                note: noteText,
-                interestId: item.interest_id,
-              },
-            });
-            if (result.ok) drop(item.interest_id);
-            return result.ok;
-          }}
-        />
+      {inboxOrder.map((id) => (
+        <Fragment key={id}>{inboxParts[id]}</Fragment>
       ))}
-      <DismissedList items={dismissed} />
     </div>
   );
 }

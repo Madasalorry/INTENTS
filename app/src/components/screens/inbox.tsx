@@ -142,16 +142,23 @@ export function InboxCard({
     <article className={S.cardPad}>
       {/* Redesign (owner 2026-11-10): photo in a plain decorative ring (no data), name, city, badge. */}
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-accent bg-bg p-0.5"
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label={item.sender.display_name}
         >
-          {item.sender.photo ? (
-            <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
-          ) : (
-            <span className="size-full rounded-full bg-surface" />
-          )}
-        </span>
+          <span
+            aria-hidden
+            className="grid size-16 place-items-center rounded-full border-2 border-accent bg-bg p-0.5"
+          >
+            {item.sender.photo ? (
+              <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
+            ) : (
+              <span className="size-full rounded-full bg-surface" />
+            )}
+          </span>
+        </button>
         <div className="min-w-0">
           <h2 className="font-display type-2xl">
             {item.sender.display_name}, {item.sender.age}
