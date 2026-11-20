@@ -100,8 +100,10 @@ test("the Testers tile's explanation matches how it is counted (sign-ups over th
   const { join, dirname } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const copy = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/lib/copy.ts"), "utf8");
-  const line = copy.split("\n").find((l) => l.includes("dashEqTesters:"));
-  assert.ok(line, "dashEqTesters exists");
-  assert.match(line, /signed up during the whole beta/);
-  assert.doesNotMatch(line, /at least one event in the window/);
+  const start = copy.indexOf("dashEqTesters:");
+  assert.ok(start >= 0, "dashEqTesters exists");
+  // A window, not the single line: Prettier may wrap the value onto its own line.
+  const entry = copy.slice(start, start + 200);
+  assert.match(entry, /signed up during the whole beta/);
+  assert.doesNotMatch(entry, /at least one event in the window/);
 });
