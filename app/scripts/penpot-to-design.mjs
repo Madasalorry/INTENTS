@@ -7,20 +7,22 @@
  *   node scripts/penpot-to-design.mjs [input.json] [output.json]
  *
  * Defaults:
- *   input  → app/penpot-tokens.json
+ *   input  → docs/design/penpot/penpot-tokens.json (next to the app, not the working directory)
  *   output → stdout (pipe into your publish call)
  *
- * Full pipeline (run from repo root):
- *   node scripts/penpot-to-design.mjs app/penpot-tokens.json > /tmp/design.json
+ * Full pipeline (run from app/):
+ *   node scripts/penpot-to-design.mjs docs/design/penpot/penpot-tokens.json > /tmp/design.json
  *   # Then POST /tmp/design.json to your publishDesign endpoint, or paste
  *   # it into the playground's Import panel.
  */
 
 import { readFileSync, writeFileSync } from "fs";
-import { resolve } from "path";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
 
 const [,, inputArg, outputArg] = process.argv;
-const inputPath  = resolve(inputArg  || "app/penpot-tokens.json");
+const DEFAULT_INPUT = resolve(dirname(fileURLToPath(import.meta.url)), "../docs/design/penpot/penpot-tokens.json");
+const inputPath  = inputArg ? resolve(inputArg) : DEFAULT_INPUT;
 const outputPath = outputArg ? resolve(outputArg) : null;
 
 // ── Read W3C token file ────────────────────────────────────────────────────

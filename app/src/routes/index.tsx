@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -325,11 +325,14 @@ function OtherProfile({
   const [view, setView] = useState<Awaited<ReturnType<typeof getPerson>> | null>(null);
   const [note, setNote] = useState("");
   const [ringViewer, setRingViewer] = useState<number | null>(null);
+  // The latest callback, read when the person arrives (an inline function must not refetch).
+  const onPhotosRef = useRef(onPhotos);
+  onPhotosRef.current = onPhotos;
 
   useEffect(() => {
     getPerson({ data: { userId, position, list } }).then((result) => {
       setView(result);
-      if (result.ok && onPhotos) onPhotos(result.person.photos);
+      if (result.ok) onPhotosRef.current?.(result.person.photos);
     });
   }, [userId, position, list]);
 

@@ -31,7 +31,9 @@ export function PublishControls() {
         try {
           if (action === "publish") localStorage.setItem("intents-playground-v1", JSON.stringify(snapshot()));
           else localStorage.removeItem("intents-playground-v1");
-        } catch {}
+        } catch {
+          // Storage can be blocked (private window): the other tab then reads the server copy.
+        }
       }
     } catch {
       setNote("Could not reach the server, or you are not signed in as the owner.");

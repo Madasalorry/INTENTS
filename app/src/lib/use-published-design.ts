@@ -62,7 +62,9 @@ export function usePublishedDesign(): {
     try {
       const local = localStorage.getItem("intents-playground-v1");
       if (local) { applyJson(local); bridgeApplied = true; }
-    } catch {}
+    } catch {
+      // Storage can be blocked (private window): fall back to the server copy below.
+    }
 
     if (!bridgeApplied) {
       getPublishedDesign()

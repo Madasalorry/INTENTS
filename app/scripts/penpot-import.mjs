@@ -2,7 +2,7 @@
  * penpot-import.mjs
  * Logs into local Penpot, creates an INTENTS project + Discovery screen file.
  *
- * Usage (from repo root):
+ * Usage (from app/):
  *   PENPOT_EMAIL=you@example.com PENPOT_PASSWORD=yourpassword node scripts/penpot-import.mjs
  *
  * Optional overrides:
@@ -48,7 +48,7 @@ function uuid() {
   });
 }
 
-// ── Colour tokens (from app/penpot-tokens.json) ────────────────────────────
+// ── Colour tokens (from docs/design/penpot/penpot-tokens.json; keep in step with src/styles.css) ────────────────────────────
 
 const TOKENS = {
   "color/bg":           "#12141c",
@@ -56,7 +56,9 @@ const TOKENS = {
   "color/ink":          "#eceef6",
   "color/muted":        "#a6adc2",
   "color/accent":       "#99a9f5",
+  "color/accent-ink":   "#0f1220",
   "color/line":         "#313849",
+  "color/dismissed":    "#e0606a",
   "ring/distance":      "#4fae77",
   "ring/age":           "#4a93d9",
   "ring/intent":        "#9a63d6",
@@ -65,8 +67,6 @@ const TOKENS = {
   "tier/medium":        "#8f8cff",
   "tier/high":          "#a96bff",
 };
-
-function hex(name) { return parseInt(TOKENS[name].slice(1), 16); }
 
 // ── Build page shapes ───────────────────────────────────────────────────────
 
@@ -230,14 +230,6 @@ const pageShapes = [
     "is-shared": false,
   });
   console.log("✓ Created file:", file.name, "(id:", file.id + ")");
-
-  // Build shape changes
-  const changes = pageShapes.map(shape => ({
-    type: "add-obj",
-    id: shape.id,
-    "page-id": file["revn"] ?? file.data?.pages?.[0] ?? file.id,
-    obj: shape,
-  }));
 
   // Get the page id from the created file data
   const fileData = await rpc("get-file", { id: file.id, features: [] });
