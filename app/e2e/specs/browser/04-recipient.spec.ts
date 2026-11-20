@@ -255,6 +255,9 @@ test("no response: the interest stays pending, a repeat is refused, then expiry 
 
     // the sender is told once, in words, and the recipient's Inbox no longer has it
     await sender.page.reload({ waitUntil: "networkidle" });
+    // The notice shows on the Inbox tab only (PR 148): not on the tab the app opens on.
+    await expect(sender.page.getByText(refundNote(recip.name, 5))).toBeHidden();
+    await sender.tab("inbox");
     await expect(sender.page.getByText(refundNote(recip.name, 5))).toBeVisible();
     expect(await recip.inboxNames()).not.toContain(sender.name);
     // after expiry the sender may express interest again, and pays again
