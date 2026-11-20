@@ -297,14 +297,15 @@ export function AppShell({
           {userSlot}
         </div>
       </header>
-      {notes.map((item) => (
-        <p key={item.id} className={`mb-4 ${S.note}`}>
-          {item.text}{" "}
-          <button type="button" className="text-muted" onClick={() => onDismissNote(item.id)}>
-            <T k="ok" />
-          </button>
-        </p>
-      ))}
+      {tab === "inbox" &&
+        notes.map((item) => (
+          <p key={item.id} className={`mb-4 ${S.note}`}>
+            {item.text}{" "}
+            <button type="button" className="text-muted" onClick={() => onDismissNote(item.id)}>
+              <T k="ok" />
+            </button>
+          </p>
+        ))}
       <div className={framed ? "flex-1 pb-6" : undefined}>{children}</div>
       <nav
         className={
