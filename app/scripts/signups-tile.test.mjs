@@ -100,8 +100,11 @@ test("the Testers tile's explanation matches how it is counted (sign-ups over th
   const { join, dirname } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const copy = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/lib/copy.ts"), "utf8");
-  const line = copy.split("\n").find((l) => l.includes("dashEqTesters:"));
-  assert.ok(line, "dashEqTesters exists");
+  // The wording may be wrapped onto the next line, so take the key's line and the one after it.
+  const lines = copy.split("\n");
+  const at = lines.findIndex((l) => l.includes("dashEqTesters:"));
+  assert.ok(at >= 0, "dashEqTesters exists");
+  const line = `${lines[at]} ${lines[at + 1] ?? ""}`;
   assert.match(line, /signed up during the whole beta/);
   assert.doesNotMatch(line, /at least one event in the window/);
 });
