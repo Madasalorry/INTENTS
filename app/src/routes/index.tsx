@@ -53,6 +53,7 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
+  S,
   StaticProfileRing,
   type IconSlotId,
   type OnboardingForm,
@@ -163,7 +164,7 @@ function App() {
   if (forbidden) {
     return (
       <main className="mx-auto max-w-md px-6 py-16">
-        <p className="text-muted">{t("notAllowed")}</p>
+        <p className={`${S.note} text-muted`}>{t("notAllowed")}</p>
         <div className="mt-6">
           <UserButton />
         </div>
@@ -172,7 +173,11 @@ function App() {
   }
 
   if (ready === null) {
-    return <main className="mx-auto max-w-md px-6 py-16 text-muted">{t("loadingAllowance")}</main>;
+    return (
+      <main className="mx-auto max-w-md px-6 py-16">
+        <p className={`${S.note} text-muted`}>{t("loadingAllowance")}</p>
+      </main>
+    );
   }
   // The privacy notice comes first, for new people and for anyone who has not yet agreed to this version.
   if (!accepted) return <NoticeGate onDone={refreshMe} />;
@@ -338,8 +343,8 @@ function OtherProfile({
     };
   }, [shown, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!view) return <p className="text-muted">{t("loadingProfile")}</p>;
-  if (!view.ok) return <p className="text-muted">{t("profileUnavailable")}</p>;
+  if (!view) return <p className={`${S.note} text-muted`}>{t("loadingProfile")}</p>;
+  if (!view.ok) return <p className={`${S.note} text-muted`}>{t("profileUnavailable")}</p>;
   const person = view.person;
   const prompts = person.prompts as { question: string; answer: string }[];
 
@@ -641,9 +646,9 @@ function Discover({
   const index = Math.min(position, Math.max(items.length - 1, 0));
   const person = items[index];
   if (incomplete === "photo") {
-    return <p className="text-muted">{t("discoverNeedsPhoto")}</p>;
+    return <p className={`${S.note} text-muted`}>{t("discoverNeedsPhoto")}</p>;
   }
-  if (!person) return <p className="text-muted">{t("discoverEmpty")}</p>;
+  if (!person) return <p className={`${S.note} text-muted`}>{t("discoverEmpty")}</p>;
 
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
 
@@ -726,7 +731,7 @@ function Inbox({
   if (!items.length)
     return (
       <div className="space-y-[var(--preset-gap,1.5rem)]">
-        <p className="text-muted">{t("inboxEmpty")}</p>
+        <p className={`${S.note} text-muted`}>{t("inboxEmpty")}</p>
         <DismissedList items={dismissed} />
       </div>
     );
@@ -843,7 +848,7 @@ function Chat() {
     listMessages({ data: active }).then((result) => setMessages(result.messages));
   }, [active]);
 
-  if (!matches.length) return <p className="text-muted">{note || t("chatEmpty")}</p>;
+  if (!matches.length) return <p className={`${S.note} text-muted`}>{note || t("chatEmpty")}</p>;
 
   const current = matches.find((item) => item.id === active);
 

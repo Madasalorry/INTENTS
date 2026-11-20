@@ -69,8 +69,18 @@ function Analytics() {
   }
 
   if (error === "Unauthorized" && typeof window !== "undefined") window.location.assign("/login");
-  if (error) return <main className="mx-auto max-w-2xl px-4 py-16 text-muted">{t("dashForbidden")}</main>;
-  if (!data) return <main className="mx-auto max-w-2xl px-4 py-16 text-muted">{t("dashLoading")}</main>;
+  if (error)
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <p className="rounded-[var(--radius-md,1rem)] bg-surface px-4 py-3 type-sm text-muted">{t("dashForbidden")}</p>
+      </main>
+    );
+  if (!data)
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <p className="rounded-[var(--radius-md,1rem)] bg-surface px-4 py-3 type-sm text-muted">{t("dashLoading")}</p>
+      </main>
+    );
 
   const f = data.filters;
   const active = activeCount(f);
@@ -82,11 +92,11 @@ function Analytics() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">
-      <p className="font-display text-xs tracking-[0.18em] text-muted">{t("appName")}</p>
-      <h1 className="font-display mt-2 text-3xl">{t("dashTitle")}</h1>
-      <p className="mt-2 text-sm text-muted">{t("dashIntro")}</p>
+      <p className="font-display type-xs tracking-[0.18em] text-muted">{t("appName")}</p>
+      <h1 className="font-display mt-2 type-3xl">{t("dashTitle")}</h1>
+      <p className="mt-2 type-sm text-muted">{t("dashIntro")}</p>
 
-      <div className="mt-4 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+      <div className="mt-4 rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface px-4 py-3 type-sm">
         <p>
           <span className="text-muted">{t("dashWindow")}: </span>
           {f.from} → {f.to}
@@ -98,32 +108,32 @@ function Analytics() {
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-11 rounded-full border border-line px-4 font-semibold">
+          <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-11 rounded-[var(--radius-full,9999px)] border border-line px-4 font-semibold">
             {t("dashFiltersActive", { n: active })}
           </button>
-          <a href={`/admin/analytics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+          <a href={`/admin/analytics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-full,9999px)] border border-line px-4 type-sm font-semibold">
             {t("dashCsv")}
           </a>
-          <a href={`/admin/metrics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+          <a href={`/admin/metrics.csv${csvQuery}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-full,9999px)] border border-line px-4 type-sm font-semibold">
             {t("dashCsvMetrics")}
           </a>
-          <a href={`/admin/analytics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+          <a href={`/admin/analytics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-full,9999px)] border border-line px-4 type-sm font-semibold">
             {t("dashCsvAlias")}
           </a>
-          <a href={`/admin/metrics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">
+          <a href={`/admin/metrics.csv${aliasQuery}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-full,9999px)] border border-line px-4 type-sm font-semibold">
             {t("dashCsvMetricsAlias")}
           </a>
         </div>
-        <p className="mt-2 text-xs text-muted">{t("dashExportNote")}</p>
+        <p className="mt-2 type-xs text-muted">{t("dashExportNote")}</p>
       </div>
 
-      <details className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm">
+      <details className="mt-3 rounded-[var(--radius-lg,1.5rem)] border border-line px-4 py-3 type-sm">
         <summary className="min-h-11 cursor-pointer font-semibold leading-[2.75rem]">{t("dashReadingTitle")}</summary>
         <p className="text-muted">{t("dashReadingBody")}</p>
         <p className="mt-2 text-muted">{t("dashReadingLegend")}</p>
       </details>
 
-      {data.truncated && <p className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm">{t("dashWarnTruncated")}</p>}
+      {data.truncated && <p className="mt-3 rounded-[var(--radius-lg,1.5rem)] border border-line px-4 py-3 type-sm">{t("dashWarnTruncated")}</p>}
 
       <div className="mt-6 space-y-4">
         {data.sections.map((section) => (
@@ -152,10 +162,10 @@ function activeCount(f: DashboardFilters) {
 
 function SectionCard({ section, open }: { section: Section; open: boolean }) {
   return (
-    <details open={open} className="rounded-2xl border border-line bg-surface">
+    <details open={open} className="rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface">
       <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-xl">{t(`dashSec${section.id}Title` as CopyKey)}</summary>
       <div className="space-y-4 px-4 pb-4">
-        <p className="text-sm">{label(section.question)}</p>
+        <p className="type-sm">{label(section.question)}</p>
         {section.metrics.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {section.metrics.map((m) => (
@@ -166,10 +176,10 @@ function SectionCard({ section, open }: { section: Section; open: boolean }) {
         {section.tables.map((table) => (
           <DataTable key={table.id} table={table} />
         ))}
-        <p className="text-xs text-muted">
+        <p className="type-xs text-muted">
           <b>{t("dashHow")}.</b> {label(section.how)}
         </p>
-        <p className="text-xs text-muted">
+        <p className="type-xs text-muted">
           <b>{t("dashCannot")}.</b> {label(section.cannotShow)}
         </p>
       </div>
@@ -181,9 +191,9 @@ function Tile({ m }: { m: Metric }) {
   const calc = m.kind === "calculated";
   const note = [statusText(m), madeOf(m)].filter(Boolean).join(" · ");
   return (
-    <div className={`rounded-xl border px-3 py-2 ${calc ? "border-dashed border-line" : "border-line"}`}>
-      <p className="text-xs text-muted">{label(m.label, m.vars)}</p>
-      <p className={`font-display mt-1 text-2xl tabular-nums ${calc ? "italic" : ""}`}>{formatValue(m)}</p>
+    <div className={`rounded-[var(--radius-md,1rem)] border px-3 py-2 ${calc ? "border-dashed border-line" : "border-line"}`}>
+      <p className="type-xs text-muted">{label(m.label, m.vars)}</p>
+      <p className={`font-display mt-1 type-2xl tabular-nums ${calc ? "italic" : ""}`}>{formatValue(m)}</p>
       <p className="mt-1 text-[11px] leading-snug text-muted">
         {calc ? t("dashKindCalculated") : t("dashKindObserved")}
         {note ? ` · ${note}` : ""}
@@ -199,11 +209,11 @@ function DataTable({ table }: { table: Table }) {
   if (table.rows.length === 0) return null;
   return (
     <figure>
-      <figcaption className="text-sm font-semibold">{label(table.title)}</figcaption>
-      <div className="mt-2 overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-max text-sm">
+      <figcaption className="type-sm font-semibold">{label(table.title)}</figcaption>
+      <div className="mt-2 overflow-x-auto rounded-[var(--radius-md,1rem)] border border-line">
+        <table className="w-full min-w-max type-sm">
           <thead>
-            <tr className="text-left text-xs text-muted">
+            <tr className="text-left type-xs text-muted">
               <th className="px-3 py-2 font-normal" />
               {table.columns.map((c) => (
                 <th key={c} className="px-3 py-2 font-normal">{label(c)}</th>
@@ -233,7 +243,7 @@ function DataTable({ table }: { table: Table }) {
   );
 }
 
-const selectClass = "min-h-11 w-full rounded-xl border border-line bg-surface px-3";
+const selectClass = "min-h-11 w-full rounded-[var(--radius-md,1rem)] border border-line bg-surface px-3";
 const BAND_OPTIONS = {
   age: ["18-24", "25-29", "30-34", "35-44", "45+"],
   dist: ["<5", "5-15", "15-30", "30-60", "60+"],
@@ -268,14 +278,14 @@ function FilterSheet({
     </select>
   );
   const field = (text: string, control: React.ReactNode) => (
-    <label className="block text-sm">
+    <label className="block type-sm">
       <span className="text-muted">{text}</span>
       <div className="mt-1">{control}</div>
     </label>
   );
 
   return (
-    <dialog ref={sheet} className="m-0 mt-auto max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-line bg-bg p-0 text-ink backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-3xl">
+    <dialog ref={sheet} className="m-0 mt-auto max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-[var(--radius-lg,1.5rem)] border border-line bg-bg p-0 text-ink backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-[var(--radius-lg,1.5rem)]">
       <form
         className="space-y-4 p-5"
         onSubmit={(e) => {
@@ -284,23 +294,23 @@ function FilterSheet({
         }}
       >
         <div className="flex gap-2">
-          <button type="button" className="min-h-11 rounded-full border border-line px-3 text-sm" onClick={() => set({ ...defaultFilters(), testers: f.testers })}>{t("dashShortcut14")}</button>
-          {lastSeed && <button type="button" className="min-h-11 rounded-full border border-line px-3 text-sm" onClick={() => shortcut(lastSeed.at)}>{t("dashShortcutSeed")}</button>}
-          {lastReset && <button type="button" className="min-h-11 rounded-full border border-line px-3 text-sm" onClick={() => shortcut(lastReset)}>{t("dashShortcutReset")}</button>}
+          <button type="button" className="min-h-11 rounded-[var(--radius-full,9999px)] border border-line px-3 type-sm" onClick={() => set({ ...defaultFilters(), testers: f.testers })}>{t("dashShortcut14")}</button>
+          {lastSeed && <button type="button" className="min-h-11 rounded-[var(--radius-full,9999px)] border border-line px-3 type-sm" onClick={() => shortcut(lastSeed.at)}>{t("dashShortcutSeed")}</button>}
+          {lastReset && <button type="button" className="min-h-11 rounded-[var(--radius-full,9999px)] border border-line px-3 type-sm" onClick={() => shortcut(lastReset)}>{t("dashShortcutReset")}</button>}
         </div>
         <div className="grid grid-cols-2 gap-3">
           {field(t("dashFilterFrom"), <input type="date" className={selectClass} value={f.from} onChange={(e) => e.target.value && set({ from: e.target.value })} />)}
           {field(t("dashFilterTo"), <input type="date" className={selectClass} value={f.to} onChange={(e) => e.target.value && set({ to: e.target.value })} />)}
         </div>
         <fieldset>
-          <legend className="text-sm text-muted">{t("dashFilterTesters")}</legend>
-          <div className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-line">
-            <label className="flex min-h-11 items-center gap-3 px-3 text-sm">
+          <legend className="type-sm text-muted">{t("dashFilterTesters")}</legend>
+          <div className="mt-1 max-h-40 overflow-y-auto rounded-[var(--radius-md,1rem)] border border-line">
+            <label className="flex min-h-11 items-center gap-3 px-3 type-sm">
               <input type="checkbox" checked={!f.testers} onChange={() => set({ testers: null })} />
               {t("dashFilterAllTesters")}
             </label>
             {data.testers.map((tester) => (
-              <label key={tester.id} className="flex min-h-11 items-center gap-3 px-3 text-sm">
+              <label key={tester.id} className="flex min-h-11 items-center gap-3 px-3 type-sm">
                 <input
                   type="checkbox"
                   checked={Boolean(f.testers?.includes(tester.id))}
@@ -316,7 +326,7 @@ function FilterSheet({
             ))}
           </div>
         </fieldset>
-        <label className="flex min-h-11 items-center gap-3 text-sm">
+        <label className="flex min-h-11 items-center gap-3 type-sm">
           <input type="checkbox" checked={!f.includeTestData} onChange={(e) => set({ includeTestData: !e.target.checked })} />
           {t("dashFilterTestData")}
         </label>
@@ -375,9 +385,9 @@ function FilterSheet({
           )}
         </div>
         <div className="sticky bottom-0 -mx-5 flex gap-2 border-t border-line bg-bg px-5 py-3">
-          <button type="submit" className="min-h-12 flex-1 rounded-full bg-accent font-semibold text-accent-ink">{t("dashFilterApply")}</button>
-          <button type="button" className="min-h-12 rounded-full border border-line px-4" onClick={() => onApply(parseFilters({}))}>{t("dashFilterReset")}</button>
-          <button type="button" className="min-h-12 rounded-full border border-line px-4" onClick={() => sheet.current?.close()}>{t("dashFilterClose")}</button>
+          <button type="submit" className="min-h-12 flex-1 rounded-[var(--radius-full,9999px)] bg-accent font-semibold text-accent-ink">{t("dashFilterApply")}</button>
+          <button type="button" className="min-h-12 rounded-[var(--radius-full,9999px)] border border-line px-4" onClick={() => onApply(parseFilters({}))}>{t("dashFilterReset")}</button>
+          <button type="button" className="min-h-12 rounded-[var(--radius-full,9999px)] border border-line px-4" onClick={() => sheet.current?.close()}>{t("dashFilterClose")}</button>
         </div>
       </form>
     </dialog>

@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 /*
- * The live design: the owner's "midnight" design of 2026-10-31
- * (docs/playground/designs/midnight-2026-10-31.json; the original is original-warm-paper.json).
- * These values are the defaults in src/lib/playground/tokens.ts, and scripts/live-design.test.mjs
- * keeps the two in step. Colours and fonts live in @theme so Tailwind's utilities use them.
+ * The live design: reverted back to the "midnight" design of 2026-11-10
+ * (docs/playground/designs/midnight-2026-11-10.json; the warm-paper revert of 2026-11-13 is
+ * saved as warm-paper-2026-11-13.json). These values are the defaults in
+ * src/lib/playground/tokens.ts, and scripts/live-design.test.mjs keeps the two in step. Colours
+ * and fonts live in @theme so Tailwind's utilities use them.
  */
 @theme {
   --color-bg: #12141c;

@@ -384,7 +384,7 @@ export function ProfileCardView({
           <T k="openChat" />
         </button>
       ) : interestSent ? (
-        <p className="type-sm">
+        <p className="type-sm text-muted">
           <T k="interestSent" />
         </p>
       ) : (
@@ -397,7 +397,7 @@ export function ProfileCardView({
           }}
         />
       )}
-      {note && <p className="type-sm">{note}</p>}
+      {note && <p className="type-sm text-muted">{note}</p>}
       {!matchId && (
         <button
           type="button"
