@@ -85,8 +85,8 @@ test("the live ring shows names only: no number, no percentage, labels and aria 
     assert.match(read("lib/copy.ts"), new RegExp(`${k}: "`));
   }
   assert.match(ring, /"ringAria"/);
-  assert.match(read("lib/copy.ts"), /ringAria: "/);
-  assert.doesNotMatch(read("lib/copy.ts").match(/ringAria: "[^"]*"/)[0], /\d/);
+  assert.match(read("lib/copy.ts"), /ringAria:\s*"/);
+  assert.doesNotMatch(read("lib/copy.ts").match(/ringAria:\s*"[^"]*"/)[0], /\d/);
   assert.match(ring, /useReducedMotion/);
   assert.match(ring, /--motion-duration/);
   assert.match(ring, /from "motion\/react"/);
