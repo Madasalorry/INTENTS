@@ -66,7 +66,9 @@ test("wiring: one context feeds every profile card; the route applies it; nothin
   const hook = read("src/lib/use-published-design.ts");
   assert.match(hook, /getPublishedDesign\(\)/);
   assert.match(hook, /removeProperty/);
-  assert.match(hook, /if \(!active \|\| !published\) return/);
+  // The shared applier ignores a late result after cleanup; the server copy is used when no local one is set.
+  assert.match(hook, /function applyJson\(json: string\) \{\s*if \(!active\) return;/);
+  assert.match(hook, /if \(published\) applyJson\(published\.designJson\)/);
 });
 
 test("the layout preset is read as classic, compact or spacious; anything else is null", () => {
@@ -88,7 +90,7 @@ test("the hook sets --preset-gap and --preset-pad for compact or spacious, clear
   assert.match(hook, /for \(const name of set\) root\.style\.removeProperty\(name\)/);
   assert.match(
     hook,
-    /for \(const \[name, value\] of Object\.entries\(vars\)\) \{\s*root\.style\.setProperty\(name, value\);\s*set\.push\(name\);/,
+    /for \(const \[name, value\] of Object\.entries\(vars\)\) \{\s*root\.style\.setProperty\(name, value\);\s*if \(!set\.includes\(name\)\) set\.push\(name\);/,
   );
 });
 
@@ -165,7 +167,7 @@ test("junk icon overrides are dropped: bad keys, long keys, non-string or unsafe
 test("the hook passes the known icon sets and returns icons beside the modules; the route uses them or LIVE_ICONS", () => {
   const hook = read("src/lib/use-published-design.ts");
   assert.match(hook, /const ICON_SET_IDS = ICON_SETS\.map\(\(set\) => set\.id\)/);
-  assert.match(hook, /readPublished\(published\.designJson, MODULE_IDS, ICON_SET_IDS\)/);
+  assert.match(hook, /readPublished\(json, MODULE_IDS, ICON_SET_IDS\)/);
   assert.match(hook, /if \(look\.icons\) setIcons\(look\.icons\)/);
   assert.match(hook, /return \{ modules, icons, screens \};/);
   const routeFile = read("src/routes/index.tsx");

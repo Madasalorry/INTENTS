@@ -307,6 +307,7 @@ function OtherProfile({
   onSpent,
   onLeft,
   onMatched,
+  onPhotos,
 }: {
   userId: string;
   interestId?: string;
@@ -318,13 +319,18 @@ function OtherProfile({
   onSpent: () => Promise<void>;
   onLeft: () => void;
   onMatched: () => void;
+  /** Discover only: hands the person's full photo list up to the ring's viewer. */
+  onPhotos?: (photos: string[]) => void;
 }) {
   const [view, setView] = useState<Awaited<ReturnType<typeof getPerson>> | null>(null);
   const [note, setNote] = useState("");
   const [ringViewer, setRingViewer] = useState<number | null>(null);
 
   useEffect(() => {
-    getPerson({ data: { userId, position, list } }).then(setView);
+    getPerson({ data: { userId, position, list } }).then((result) => {
+      setView(result);
+      if (result.ok && onPhotos) onPhotos(result.person.photos);
+    });
   }, [userId, position, list]);
 
   // Measurement: how long the profile was on screen and what ended the view. Closing or
@@ -671,6 +677,8 @@ function Discover({
   // Design Playground only: the parts in the order saved in the playground (built-in order when none).
   const order = useLiveSectionOrder("discovery:A", DISCOVER_SECTIONS);
   const [discoverGallery, setDiscoverGallery] = useState<number | null>(null);
+  // The ring opens every photo of the person on show, not just the one in the ring.
+  const [galleryOf, setGalleryOf] = useState<{ id: string; photos: string[] } | null>(null);
 
   // Browse without spending: Previous/Next only move through the loaded list.
   const [position, setPosition] = useState(0);
@@ -683,6 +691,13 @@ function Discover({
 
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
 
+  const discoverPhotos =
+    galleryOf?.id === person.user_id && galleryOf.photos.length
+      ? galleryOf.photos
+      : person.photo
+        ? [person.photo]
+        : [];
+
   const parts: Record<string, ReactNode> = {
     ring: (
       <button
@@ -690,7 +705,7 @@ function Discover({
         type="button"
         className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={() => setDiscoverGallery(0)}
-        aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: 1 })}
+        aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: discoverPhotos.length || 1 })}
         disabled={!person.photo}
       >
         <DiscoverRing
@@ -713,6 +728,7 @@ function Discover({
         }}
         onLeft={removeCurrent}
         onMatched={onMatched}
+        onPhotos={(photos) => setGalleryOf({ id: person.user_id, photos })}
       />
     ),
     nav:
@@ -732,7 +748,6 @@ function Discover({
       ) : null,
   };
 
-  const discoverPhotos = person.photo ? [person.photo] : [];
   return (
     <>
       <div className="space-y-[var(--preset-gap,0.75rem)]">
@@ -745,11 +760,11 @@ function Discover({
           open={discoverGallery != null}
           onOpenChange={(open) => { if (!open) setDiscoverGallery(null); }}
           photos={discoverPhotos}
-          index={0}
-          onIndexChange={() => {}}
+          index={discoverGallery ?? 0}
+          onIndexChange={setDiscoverGallery}
           name={person.display_name}
           closeLabel={t("photoViewerClose")}
-          positionLabel={t("photoViewerPosition", { n: 1, total: 1 })}
+          positionLabel={t("photoViewerPosition", { n: (discoverGallery ?? 0) + 1, total: discoverPhotos.length })}
           previousLabel={t("photoViewerPrevious")}
           nextLabel={t("photoViewerNext")}
         />

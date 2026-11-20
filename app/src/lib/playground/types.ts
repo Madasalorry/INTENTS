@@ -163,7 +163,7 @@ export const playgroundSchema = z.object({
   /** Design Playground only: the active layout preset. Old saves load as "classic". */
   preset: z.enum(PRESET_IDS).default("classic"),
   /** Design Playground only: mock data and state for the redesign screens. Old saves load with defaults. */
-  redesign: redesignSchema,
+  redesign: redesignSchema.default(() => redesignSchema.parse({})),
 });
 
 export type PlaygroundState = z.infer<typeof playgroundSchema>;
