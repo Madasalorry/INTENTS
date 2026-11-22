@@ -121,7 +121,9 @@ export function YouView(props: YouViewProps) {
             label: "preview",
             content: (
               <div className="space-y-[var(--preset-gap,1rem)] motion-fade-in">
-                <PublicProfile {...card} onPhotoTap={setViewerIndex} />
+                <article className="overflow-hidden rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface">
+                  <PublicProfile {...card} onPhotoTap={setViewerIndex} />
+                </article>
                 <PhotoViewer
                   open={viewerIndex != null}
                   onOpenChange={(open) => {
