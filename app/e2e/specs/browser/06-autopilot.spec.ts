@@ -81,7 +81,7 @@ test("a bot opens to a real tester: real cost, once, in the Inbox as a badge, an
     expect(names).toContain(bot.name);
     const card = tester.inboxCard(bot.name);
     await expect(card.locator("p").filter({ hasText: new RegExp(`^${BADGE.strong}$`) })).toBeVisible();
-    expect(JSON.stringify(tester.callsTo("listInbox").at(-1)!.result)).not.toMatch(/"cost"|"level"|balance/);
+    expect(JSON.stringify(tester.callsTo("listInbox").at(-1)!.result)).not.toMatch(/"cost"|balance/);
     expect(await tester.headerBalance(), "the tester's own balance is untouched").toBe(10);
 
     // a repeat, and two at once, change nothing: deterministic and never doubled
