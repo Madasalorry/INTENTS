@@ -41,7 +41,7 @@ test("interest received, opened, answered with interest back: a match, a convers
     expect(cardText.toLowerCase(), "card shows no cost or balance wording about the sender").not.toMatch(/spent|balance|cost/);
     const listCall = recip.callsTo("listInbox").at(-1)!;
     const item = listCall.result.items.find((i: any) => i.interest_id === interestId);
-    expect(Object.keys(item).sort(), "the Inbox response carries a badge and no cost or level").toEqual(["badge", "interest_id", "sender"]);
+    expect(Object.keys(item).sort(), "the Inbox response carries the badge and the level (ring tint only) and no cost").toEqual(["badge", "interest_id", "level", "sender"]);
     expect(item.badge).toBe(BADGE.high);
     expect(JSON.stringify(listCall.result)).not.toMatch(/"cost"|"level"|balance/);
 

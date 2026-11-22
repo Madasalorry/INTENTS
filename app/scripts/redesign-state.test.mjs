@@ -16,10 +16,12 @@ test("a save or export from before the redesign state existed still loads, with 
   assert.match(types, /redesign: redesignSchema\.parse\(\{\}\)/);
 });
 
-test("the live Inbox card stays a plain ring: no level, no arc, only a tap target", () => {
+test("the live Inbox ring is tinted by level with one solid colour: no arc, no meter, no cost", () => {
+  // Owner decision 2026-11-22. An earlier branch drew a partial arc, which could read as a meter.
   const inbox = read("src/components/screens/inbox.tsx");
-  assert.doesNotMatch(inbox, /LEVEL_TINT|ringArc|item\.level/);
-  assert.doesNotMatch(read("src/lib/intents.functions.ts"), /^\s*level: row\.level,\s*$\n\s*badge/m);
+  assert.doesNotMatch(inbox, /ringArc|<svg|strokeDasharray/);
+  assert.match(inbox, /borderColor: LEVEL_RING\[item\.level\]/);
+  assert.doesNotMatch(read("src/lib/intents.functions.ts"), /^\s*cost: row\.cost/m);
 });
 
 test("the Discover ring's viewer opens every photo of the person, not only the first", () => {

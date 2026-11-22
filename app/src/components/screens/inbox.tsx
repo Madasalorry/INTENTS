@@ -77,7 +77,16 @@ export function ReportForm({
 export type InboxItemView = {
   interest_id: string;
   badge: string;
+  /** Only tints the sender's photo ring (owner decision 2026-11-22). The cost is never sent. */
+  level: "standard" | "high" | "strong";
   sender: { profile_id: string; display_name: string; age: number; city: string; photo?: string | null };
+};
+
+/** The ring colour for each level: one solid tone, never a meter or an arc (docs/15 A6). */
+const LEVEL_RING: Record<InboxItemView["level"], string> = {
+  standard: "var(--tier-low, #7cc7ff)",
+  high: "var(--tier-medium, #8f8cff)",
+  strong: "var(--tier-high, #a96bff)",
 };
 
 export type DismissedItemView = {
@@ -150,7 +159,9 @@ export function InboxCard({
         >
           <span
             aria-hidden
-            className="grid size-16 place-items-center rounded-full border-2 border-accent bg-bg p-0.5"
+            data-level={item.level}
+            className="grid size-16 place-items-center rounded-full border-2 bg-bg p-0.5"
+            style={{ borderColor: LEVEL_RING[item.level] }}
           >
             {item.sender.photo ? (
               <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
