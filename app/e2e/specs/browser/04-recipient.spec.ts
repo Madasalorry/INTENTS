@@ -41,9 +41,9 @@ test("interest received, opened, answered with interest back: a match, a convers
     expect(cardText.toLowerCase(), "card shows no cost or balance wording about the sender").not.toMatch(/spent|balance|cost/);
     const listCall = recip.callsTo("listInbox").at(-1)!;
     const item = listCall.result.items.find((i: any) => i.interest_id === interestId);
-    expect(Object.keys(item).sort(), "the Inbox response carries a badge and no cost or level").toEqual(["badge", "interest_id", "sender"]);
+    expect(Object.keys(item).sort(), "the Inbox response carries the badge and the level (ring tint only) and no cost").toEqual(["badge", "interest_id", "level", "sender"]);
     expect(item.badge).toBe(BADGE.high);
-    expect(JSON.stringify(listCall.result)).not.toMatch(/"cost"|"level"|balance/);
+    expect(JSON.stringify(listCall.result)).not.toMatch(/"cost"|balance/);
 
     // inbox_displayed: once per session and list; a reload must not add another
     const inboxEvents = await Events.since(inboxStart, [recip.userId]);
@@ -255,6 +255,9 @@ test("no response: the interest stays pending, a repeat is refused, then expiry 
 
     // the sender is told once, in words, and the recipient's Inbox no longer has it
     await sender.page.reload({ waitUntil: "networkidle" });
+    // The notice shows on the Inbox tab only (PR 148): not on the tab the app opens on.
+    await expect(sender.page.getByText(refundNote(recip.name, 5))).toBeHidden();
+    await sender.tab("inbox");
     await expect(sender.page.getByText(refundNote(recip.name, 5))).toBeVisible();
     expect(await recip.inboxNames()).not.toContain(sender.name);
     // after expiry the sender may express interest again, and pays again

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { currentDeviceClass, setExit, startDwell, takeExit, trackEvent } from "@/lib/track-browser";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -54,6 +54,7 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
+  S,
   StaticProfileRing,
   type IconSlotId,
   type OnboardingForm,
@@ -164,7 +165,7 @@ function App() {
   if (forbidden) {
     return (
       <main className="mx-auto max-w-md px-6 py-16">
-        <p className="text-muted">{t("notAllowed")}</p>
+        <p className={`${S.note} text-muted`}>{t("notAllowed")}</p>
         <div className="mt-6">
           <UserButton />
         </div>
@@ -173,7 +174,11 @@ function App() {
   }
 
   if (ready === null) {
-    return <main className="mx-auto max-w-md px-6 py-16 text-muted">{t("loadingAllowance")}</main>;
+    return (
+      <main className="mx-auto max-w-md px-6 py-16">
+        <p className={`${S.note} text-muted`}>{t("loadingAllowance")}</p>
+      </main>
+    );
   }
   // The privacy notice comes first, for new people and for anyone who has not yet agreed to this version.
   if (!accepted) return <NoticeGate onDone={refreshMe} />;
@@ -302,6 +307,7 @@ function OtherProfile({
   onSpent,
   onLeft,
   onMatched,
+  onPhotos,
 }: {
   userId: string;
   interestId?: string;
@@ -313,13 +319,21 @@ function OtherProfile({
   onSpent: () => Promise<void>;
   onLeft: () => void;
   onMatched: () => void;
+  /** Discover only: hands the person's full photo list up to the ring's viewer. */
+  onPhotos?: (photos: string[]) => void;
 }) {
   const [view, setView] = useState<Awaited<ReturnType<typeof getPerson>> | null>(null);
   const [note, setNote] = useState("");
   const [ringViewer, setRingViewer] = useState<number | null>(null);
+  // The latest callback, read when the person arrives (an inline function must not refetch).
+  const onPhotosRef = useRef(onPhotos);
+  onPhotosRef.current = onPhotos;
 
   useEffect(() => {
-    getPerson({ data: { userId, position, list } }).then(setView);
+    getPerson({ data: { userId, position, list } }).then((result) => {
+      setView(result);
+      if (result.ok) onPhotosRef.current?.(result.person.photos);
+    });
   }, [userId, position, list]);
 
   // Measurement: how long the profile was on screen and what ended the view. Closing or
@@ -340,8 +354,8 @@ function OtherProfile({
     };
   }, [shown, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!view) return <p className="text-muted">{t("loadingProfile")}</p>;
-  if (!view.ok) return <p className="text-muted">{t("profileUnavailable")}</p>;
+  if (!view) return <p className={`${S.note} text-muted`}>{t("loadingProfile")}</p>;
+  if (!view.ok) return <p className={`${S.note} text-muted`}>{t("profileUnavailable")}</p>;
   const person = view.person;
   const prompts = person.prompts as { question: string; answer: string }[];
 
@@ -666,17 +680,26 @@ function Discover({
   // Design Playground only: the parts in the order saved in the playground (built-in order when none).
   const order = useLiveSectionOrder("discovery:A", DISCOVER_SECTIONS);
   const [discoverGallery, setDiscoverGallery] = useState<number | null>(null);
+  // The ring opens every photo of the person on show, not just the one in the ring.
+  const [galleryOf, setGalleryOf] = useState<{ id: string; photos: string[] } | null>(null);
 
   // Browse without spending: Previous/Next only move through the loaded list.
   const [position, setPosition] = useState(0);
   const index = Math.min(position, Math.max(items.length - 1, 0));
   const person = items[index];
   if (incomplete === "photo") {
-    return <p className="text-muted">{t("discoverNeedsPhoto")}</p>;
+    return <p className={`${S.note} text-muted`}>{t("discoverNeedsPhoto")}</p>;
   }
-  if (!person) return <p className="text-muted">{t("discoverEmpty")}</p>;
+  if (!person) return <p className={`${S.note} text-muted`}>{t("discoverEmpty")}</p>;
 
   const removeCurrent = () => setItems((current) => current.filter((_, i) => i !== index));
+
+  const discoverPhotos =
+    galleryOf?.id === person.user_id && galleryOf.photos.length
+      ? galleryOf.photos
+      : person.photo
+        ? [person.photo]
+        : [];
 
   const parts: Record<string, ReactNode> = {
     ring: (
@@ -685,7 +708,7 @@ function Discover({
         type="button"
         className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={() => setDiscoverGallery(0)}
-        aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: 1 })}
+        aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: discoverPhotos.length || 1 })}
         disabled={!person.photo}
       >
         <DiscoverRing
@@ -708,6 +731,7 @@ function Discover({
         }}
         onLeft={removeCurrent}
         onMatched={onMatched}
+        onPhotos={(photos) => setGalleryOf({ id: person.user_id, photos })}
       />
     ),
     nav:
@@ -727,7 +751,6 @@ function Discover({
       ) : null,
   };
 
-  const discoverPhotos = person.photo ? [person.photo] : [];
   return (
     <>
       <div className="space-y-[var(--preset-gap,0.75rem)]">
@@ -740,11 +763,11 @@ function Discover({
           open={discoverGallery != null}
           onOpenChange={(open) => { if (!open) setDiscoverGallery(null); }}
           photos={discoverPhotos}
-          index={0}
-          onIndexChange={() => {}}
+          index={discoverGallery ?? 0}
+          onIndexChange={setDiscoverGallery}
           name={person.display_name}
           closeLabel={t("photoViewerClose")}
-          positionLabel={t("photoViewerPosition", { n: 1, total: 1 })}
+          positionLabel={t("photoViewerPosition", { n: (discoverGallery ?? 0) + 1, total: discoverPhotos.length })}
           previousLabel={t("photoViewerPrevious")}
           nextLabel={t("photoViewerNext")}
         />
@@ -785,7 +808,7 @@ function Inbox({
   if (!items.length)
     return (
       <div className="space-y-[var(--preset-gap,1.5rem)]">
-        <p className="text-muted">{t("inboxEmpty")}</p>
+        <p className={`${S.note} text-muted`}>{t("inboxEmpty")}</p>
         <DismissedList items={dismissed} />
       </div>
     );
@@ -907,7 +930,7 @@ function Chat() {
     listMessages({ data: active }).then((result) => setMessages(result.messages));
   }, [active]);
 
-  if (!matches.length) return <p className="text-muted">{note || t("chatEmpty")}</p>;
+  if (!matches.length) return <p className={`${S.note} text-muted`}>{note || t("chatEmpty")}</p>;
 
   const current = matches.find((item) => item.id === active);
 

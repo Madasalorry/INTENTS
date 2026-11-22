@@ -28,7 +28,10 @@ export function Gallery({
     );
   }
   return (
-    <div className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink">
+    <div
+      data-swipe-scroll
+      className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink"
+    >
       {photos.map((src, index) =>
         onPhotoTap ? (
           <button
@@ -382,7 +385,7 @@ export function ProfileCardView({
           <T k="openChat" />
         </button>
       ) : interestSent ? (
-        <p className="type-sm">
+        <p className="type-sm text-muted">
           <T k="interestSent" />
         </p>
       ) : (
@@ -395,7 +398,7 @@ export function ProfileCardView({
           }}
         />
       )}
-      {note && <p className="type-sm">{note}</p>}
+      {note && <p className="type-sm text-muted">{note}</p>}
       {!matchId && (
         <button
           type="button"

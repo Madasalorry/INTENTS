@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 /*
- * The live design: the owner's "midnight" design of 2026-10-31
- * (docs/playground/designs/midnight-2026-10-31.json; the original is original-warm-paper.json).
- * These values are the defaults in src/lib/playground/tokens.ts, and scripts/live-design.test.mjs
- * keeps the two in step. Colours and fonts live in @theme so Tailwind's utilities use them.
+ * The live design: reverted back to the "midnight" design of 2026-11-10
+ * (docs/playground/designs/midnight-2026-11-10.json; the warm-paper revert of 2026-11-13 is
+ * saved as warm-paper-2026-11-13.json). These values are the defaults in
+ * src/lib/playground/tokens.ts, and scripts/live-design.test.mjs keeps the two in step. Colours
+ * and fonts live in @theme so Tailwind's utilities use them.
  */
 @theme {
   --color-bg: #12141c;
@@ -137,6 +138,38 @@
 @utility motion-fade-in {
   animation: kit-fade-in calc(var(--motion-duration, 0.15) * 1.3333 * 1s) var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1)) both;
   @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+/*
+ * Swipe to browse (components/screens/swipe-browse.tsx; browsing only, docs/15 and docs/16).
+ * swipe-settle eases the card out on a committed swipe, or back to the start on a short one.
+ * swipe-enter-next / swipe-enter-previous slide the new person in from the opposite side with a
+ * fade. Twice the --motion-duration (0.3 s by default), like the kit's sheets; 0 turns it off.
+ * No bounce, no tilt, no labels. Reduced-motion users get none.
+ */
+@keyframes swipe-in-from-right { from { opacity: 0; transform: translateX(33%); } }
+@keyframes swipe-in-from-left { from { opacity: 0; transform: translateX(-33%); } }
+@utility swipe-settle {
+  transition-property: transform;
+  transition-duration: calc(var(--motion-duration, 0.15) * 2 * 1s);
+  transition-timing-function: var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+  @media (prefers-reduced-motion: reduce) { transition-property: none; }
+}
+@utility swipe-enter-next {
+  animation: swipe-in-from-right calc(var(--motion-duration, 0.15) * 2 * 1s) var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1)) both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+@utility swipe-enter-previous {
+  animation: swipe-in-from-left calc(var(--motion-duration, 0.15) * 2 * 1s) var(--motion-ease, cubic-bezier(0.4, 0, 0.2, 1)) both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+/*
+ * Inside a swipe wrapper the photo strip leaves horizontal touch drags to SwipeBrowse, which scrolls
+ * the photos by hand and hands over to browsing at the strip's end. Outside one (You, live Discover
+ * today) the strip keeps the browser's own horizontal scrolling.
+ */
+[data-swipe-browse] [data-swipe-scroll] {
+  touch-action: pan-y pinch-zoom;
 }
 
 /*

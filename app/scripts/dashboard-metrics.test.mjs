@@ -238,10 +238,14 @@ test("the figures from a history made by the real code", async () => {
 });
 
 test("the search pool effect orders events by seq when timestamps tie, and by time when seq is missing", () => {
+  // Fixed, not the module's wall-clock NOW: all events here are dated 2026-11-01, so the filter
+  // window must be anchored near that date too, or it drifts out of the default 14-day window as
+  // real time passes and every assertion below sees an empty, already-filtered-out event list.
+  const fixedNow = new Date("2026-11-01T12:00:00.000Z");
   const at = "2026-11-01T10:00:00.000Z";
   const ev = (name, seq, props, created_at = at) => ({ name, user_id: "t1", seq, session_id: "s1", created_at, props });
   const pool = (events) => {
-    const d = buildDashboard({ events, seeds: [], testers: [{ id: "t1", name: "t1" }], profiles: [], integrity: null, filters: { ...defaultFilters(NOW), includeTestData: true }, now: NOW });
+    const d = buildDashboard({ events, seeds: [], testers: [{ id: "t1", name: "t1" }], profiles: [], integrity: null, filters: { ...defaultFilters(fixedNow), includeTestData: true }, now: fixedNow });
     return tableOf(d, "4", "pool").rows.map((r) => r.cells[0].value);
   };
   const change = { fields: ["ageMax"], changes: { ageMax: [40, 45] } };

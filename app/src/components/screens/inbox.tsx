@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui";
-import { ringArc } from "@/lib/ring-visual";
 import { S } from "./style";
 import { T } from "./copy-context";
 import { useT } from "./copy-hooks";
@@ -63,6 +62,7 @@ export function ReportForm({
         value={note}
         onChange={(event) => setNote(event.target.value)}
         placeholder={t("reportPlaceholder")}
+        aria-label={t("reportPlaceholder")}
         className={S.textarea}
       />
       <button
@@ -78,45 +78,17 @@ export function ReportForm({
 export type InboxItemView = {
   interest_id: string;
   badge: string;
+  /** Only tints the sender's photo ring (owner decision 2026-11-22). The cost is never sent. */
   level: "standard" | "high" | "strong";
   sender: { profile_id: string; display_name: string; age: number; city: string; photo?: string | null };
 };
 
-const LEVEL_TINT: Record<"standard" | "high" | "strong", string> = {
-  standard: "#7cc7ff",
-  high: "#8f8cff",
-  strong: "#a96bff",
+/** The ring colour for each level: one solid tone, never a meter or an arc (docs/15 A6). */
+const LEVEL_RING: Record<InboxItemView["level"], string> = {
+  standard: "var(--tier-low, #7cc7ff)",
+  high: "var(--tier-medium, #8f8cff)",
+  strong: "var(--tier-high, #a96bff)",
 };
-
-function InboxRing({ photo, level }: { photo: string | null; level: "standard" | "high" | "strong" }) {
-  return (
-    <div aria-hidden className="relative size-16">
-      <svg viewBox="0 0 260 260" className="absolute inset-0 h-full w-full">
-        <circle
-          cx="130"
-          cy="130"
-          r="112"
-          fill="none"
-          stroke="var(--color-line, #313849)"
-          strokeWidth="14"
-          opacity=".5"
-        />
-        <path
-          d={ringArc(112, -150, 150, 0)}
-          fill="none"
-          stroke={LEVEL_TINT[level]}
-          strokeWidth="14"
-          strokeLinecap="round"
-        />
-      </svg>
-      {photo ? (
-        <img src={photo} alt="" className="absolute inset-[14%] size-[72%] rounded-full object-cover" />
-      ) : (
-        <span className="absolute inset-[14%] size-[72%] rounded-full bg-surface" />
-      )}
-    </div>
-  );
-}
 
 export type DismissedItemView = {
   interest_id: string;
@@ -186,7 +158,18 @@ export function InboxCard({
           className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-label={item.sender.display_name}
         >
-          <InboxRing photo={item.sender.photo ?? null} level={item.level} />
+          <span
+            aria-hidden
+            data-level={item.level}
+            className="grid size-16 place-items-center rounded-full border-2 bg-bg p-0.5"
+            style={{ borderColor: LEVEL_RING[item.level] }}
+          >
+            {item.sender.photo ? (
+              <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
+            ) : (
+              <span className="size-full rounded-full bg-surface" />
+            )}
+          </span>
         </button>
         <div className="min-w-0">
           <h2 className="font-display type-2xl">
@@ -205,7 +188,7 @@ export function InboxCard({
       <div className="mt-4">
         <ExpressInterest title={t("expressInterestBack")} balance={balance} onChoose={onReply} />
       </div>
-      {note && <p className="mt-2 type-sm">{note}</p>}
+      {note && <p className="mt-2 type-sm text-muted">{note}</p>}
       <button type="button" className={`mt-2 ${S.secondary}`} onClick={onDismiss}>
         <T k="notForMe" />
       </button>

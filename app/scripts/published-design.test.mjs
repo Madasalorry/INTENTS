@@ -66,7 +66,9 @@ test("wiring: one context feeds every profile card; the route applies it; nothin
   const hook = read("src/lib/use-published-design.ts");
   assert.match(hook, /getPublishedDesign\(\)/);
   assert.match(hook, /removeProperty/);
-  assert.match(hook, /if \(!active \|\| !published\) return/);
+  // The shared applier ignores a late result after cleanup; the server copy is used when no local one is set.
+  assert.match(hook, /function applyJson\(json: string\) \{\s*if \(!active\) return;/);
+  assert.match(hook, /if \(published\) applyJson\(published\.designJson\)/);
 });
 
 test("the layout preset is read as classic, compact or spacious; anything else is null", () => {
@@ -88,7 +90,7 @@ test("the hook sets --preset-gap and --preset-pad for compact or spacious, clear
   assert.match(hook, /for \(const name of set\) root\.style\.removeProperty\(name\)/);
   assert.match(
     hook,
-    /for \(const \[name, value\] of Object\.entries\(vars\)\) \{\s*root\.style\.setProperty\(name, value\);\s*set\.push\(name\);/,
+    /for \(const \[name, value\] of Object\.entries\(vars\)\) \{\s*root\.style\.setProperty\(name, value\);\s*if \(!set\.includes\(name\)\) set\.push\(name\);/,
   );
 });
 
@@ -165,7 +167,7 @@ test("junk icon overrides are dropped: bad keys, long keys, non-string or unsafe
 test("the hook passes the known icon sets and returns icons beside the modules; the route uses them or LIVE_ICONS", () => {
   const hook = read("src/lib/use-published-design.ts");
   assert.match(hook, /const ICON_SET_IDS = ICON_SETS\.map\(\(set\) => set\.id\)/);
-  assert.match(hook, /readPublished\(published\.designJson, MODULE_IDS, ICON_SET_IDS\)/);
+  assert.match(hook, /readPublished\(json, MODULE_IDS, ICON_SET_IDS\)/);
   assert.match(hook, /if \(look\.icons\) setIcons\(look\.icons\)/);
   assert.match(hook, /return \{ modules, icons, screens \};/);
   const routeFile = read("src/routes/index.tsx");
@@ -177,4 +179,24 @@ test("the hook passes the known icon sets and returns icons beside the modules; 
   assert.match(routeFile, /const renderLiveIcon = makeIconRenderer\(LIVE_ICONS\)/);
   assert.match(routeFile, /<IconProvider render=\{renderIcon\}>/);
   assert.match(routeFile, /\} catch \{\s*return null;\s*\}/);
+});
+
+test("the server copy is the only source on load; the playground's local key is a signal, never read as a design", () => {
+  const hook = read("src/lib/use-published-design.ts");
+  // No local read: an old copy cannot hide a publish or revert made on another device or browser.
+  assert.doesNotMatch(hook, /localStorage|getItem\(/);
+  // On load it asks the server.
+  assert.match(hook, /function load\(\) \{\s*const mine = \+\+latest;\s*getPublishedDesign\(\)/);
+  assert.match(hook, /\n {4}load\(\);\n/);
+  // Only the newest answer is applied, so a slow earlier read cannot restore an older design.
+  assert.match(hook, /if \(!active \|\| mine !== latest\) return;/);
+  // The storage signal refetches through the same path.
+  assert.match(hook, /function onStorage[\s\S]*?load\(\);/);
+  // A change to the key makes it refetch; the stored value is not applied.
+  assert.match(hook, /if \(e\.key !== "intents-playground-v1"\) return;/);
+  assert.doesNotMatch(hook, /e\.newValue/);
+  // The playground only writes a timestamp, not the design.
+  const controls = read("src/components/playground/publish-controls.tsx");
+  assert.match(controls, /localStorage\.setItem\("intents-playground-v1", String\(Date\.now\(\)\)\)/);
+  assert.doesNotMatch(controls, /setItem\("intents-playground-v1", JSON/);
 });

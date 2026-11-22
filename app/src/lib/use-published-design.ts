@@ -57,34 +57,34 @@ export function usePublishedDesign(): {
       setScreens(look.screens);
     }
 
-    // Cross-tab bridge: pick up a design the owner just published from the playground tab.
-    let bridgeApplied = false;
-    try {
-      const local = localStorage.getItem("intents-playground-v1");
-      if (local) { applyJson(local); bridgeApplied = true; }
-    } catch {}
-
-    if (!bridgeApplied) {
+    // The server copy is the only source on load, so a publish or revert from another device or
+    // browser is never hidden behind an old local copy.
+    // Each server read takes a number; only the newest answer is applied, so a slow earlier read
+    // can never put an older published design back over a newer one.
+    let latest = 0;
+    function load() {
+      const mine = ++latest;
       getPublishedDesign()
-        .then((published) => { if (published) applyJson(published.designJson); })
+        .then((published) => {
+          if (!active || mine !== latest) return;
+          for (const name of set) root.style.removeProperty(name);
+          set.length = 0;
+          setModules(DEFAULT_MODULES);
+          setIcons(null);
+          setScreens({});
+          if (published) applyJson(published.designJson);
+        })
         .catch(() => {});
     }
+    load();
 
+    // Cross-tab signal only: the playground tab writes this key right after a successful publish
+    // (or removes it after a revert), so an open demo tab updates at once. It is never read on load.
     function onStorage(e: StorageEvent) {
       if (e.key !== "intents-playground-v1") return;
-      if (e.newValue) {
-        applyJson(e.newValue);
-      } else {
-        // Owner reverted to built-in: clear applied vars and reset state.
-        for (const name of set) root.style.removeProperty(name);
-        set.length = 0;
-        setModules(DEFAULT_MODULES);
-        setIcons(null);
-        setScreens({});
-        getPublishedDesign()
-          .then((published) => { if (published) applyJson(published.designJson); })
-          .catch(() => {});
-      }
+      // Whatever the value, ask the server. Only when it answers: clear what was applied, then apply the
+      // published copy (nothing published means the built-in design, as after a revert), so there is no flash.
+      load();
     }
     window.addEventListener("storage", onStorage);
 

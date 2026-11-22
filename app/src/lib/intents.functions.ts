@@ -842,7 +842,7 @@ async function noteDiscoverShown(sql: Sql, userId: string, shown: string[]) {
 }
 
 const interestSchema = z.object({
-  recipientId: z.string().min(1),
+  recipientId: profileId,
   level: z.enum(["standard", "high", "strong"]),
   position: z.number().int().min(1).max(MAX_LIST_POSITION).optional(),
   list: z.enum(["discover", "inbox"]).optional(),
@@ -890,7 +890,10 @@ export const dismissInterest = createServerFn({ method: "POST" })
 
 export const blockPerson = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { otherId: string; context?: string }) => input)
+  .validator((input: { otherId: string; context?: string }) => ({
+    ...input,
+    otherId: profileId.parse(input.otherId),
+  }))
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const query = sql.query.bind(sql);
@@ -943,7 +946,7 @@ export const reportPerson = createServerFn({ method: "POST" })
       note?: string;
       interestId?: string;
       matchId?: string;
-    }) => input,
+    }) => ({ ...input, otherId: profileId.parse(input.otherId) }),
   )
   .handler(async ({ context, data }) => {
     const sql = await getSql();

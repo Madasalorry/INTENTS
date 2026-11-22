@@ -83,7 +83,7 @@ export function StaticProfileRing({
       {photo && (
         <img
           src={photo}
-          alt=""
+          alt={name}
           className="absolute inset-[16%] size-[68%] rounded-full border-[3px] border-bg object-cover"
         />
       )}

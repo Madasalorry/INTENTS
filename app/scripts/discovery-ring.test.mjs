@@ -32,5 +32,7 @@ test("each segment's arc is its value's share of a quarter", () => {
 test("no number is displayed: ring labels, legend and aria label carry names only", () => {
   assert.doesNotMatch(ringAndLegend, /s\.value|value\}%|\{s\.value\}/, "the value is never rendered");
   assert.doesNotMatch(ringAndLegend, /COMPATIBILITY: |\}%|\d+%\s*</, "no percentage in rendered text");
-  assert.match(ringAndLegend, /\(s\.id === "compat" \? "COMPATIBILITY" : s\.label\)/);
+  // Labels are the segment names in capitals (aligned with the live ring: Distance, Age, Intent, Active).
+  assert.match(ringAndLegend, /s\.label\.toUpperCase\(\)/);
+  assert.doesNotMatch(ringAndLegend, /"COMPATIBILITY"/);
 });

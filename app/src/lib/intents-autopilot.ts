@@ -152,7 +152,7 @@ const NOT_REAL = `(user_id like 'demo-%' or user_id like 'sample-%')`;
 
 /**
  * The level to use now: the wanted one, or the dearest one below it the allowance still covers.
- * Reads the account as the next spend will see it (a new UTC day is a fresh 10, any surplus kept).
+ * Reads the account as the next spend will see it (a new UTC day is exactly 10, any surplus dropped).
  * Null when nothing is affordable, in which case the caller does nothing and writes nothing.
  */
 async function affordableLevel(db: Db, botId: string, wanted: InterestLevel, now: Date): Promise<InterestLevel | null> {

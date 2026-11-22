@@ -154,7 +154,9 @@ export function PreviewStage({ className = "" }: { className?: string }) {
     ? interestHidden
       ? "The interest badge module is hidden, so only the plain word shows. Turn it on under Modules."
       : "This is the only place the interest badge appears: a received interest, opened."
-    : "The interest badge only appears on a received interest: Inbox, then open a profile.";
+    : screen === "discover"
+      ? "Swipe left or right to move between people. Swiping only browses; it never sends or passes."
+      : "The interest badge only appears on a received interest: Inbox, then open a profile.";
 
   function renderFrame(current: boolean) {
     const s = current ? state : DEFAULTS;

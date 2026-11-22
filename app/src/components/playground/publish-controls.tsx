@@ -27,11 +27,13 @@ export function PublishControls() {
             ? `Published (version ${result.version}). Testers see it on their next page load.`
             : `Back to the built-in design (version ${result.version}).`,
         );
-        // Cross-tab bridge: demo tabs pick this up immediately via storage event.
+        // Cross-tab signal: an open demo tab sees this change and refetches the published design at once.
         try {
-          if (action === "publish") localStorage.setItem("intents-playground-v1", JSON.stringify(snapshot()));
+          if (action === "publish") localStorage.setItem("intents-playground-v1", String(Date.now()));
           else localStorage.removeItem("intents-playground-v1");
-        } catch {}
+        } catch {
+          // Storage can be blocked (private window): the other tab then reads the server copy.
+        }
       }
     } catch {
       setNote("Could not reach the server, or you are not signed in as the owner.");

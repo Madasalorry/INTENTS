@@ -1,6 +1,7 @@
-// The live design (the owner's "midnight" design of 2026-10-31) is defined in three places: the
-// saved JSON, styles.css, and the code defaults. These tests keep them in step and check the
-// colours still pass the contrast rules.
+// The live design (reverted back to the "midnight" design of 2026-11-10, after a brief
+// warm-paper revert on 2026-11-13) is defined in three places: the saved JSON, styles.css, and
+// the code defaults. These tests keep them in step and check the colours still pass the contrast
+// rules.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";

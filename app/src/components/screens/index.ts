@@ -15,3 +15,4 @@ export * from "./discover-ring";
 export * from "./profile-ring";
 export * from "./allocations";
 export * from "./design-context";
+export * from "./swipe-browse";

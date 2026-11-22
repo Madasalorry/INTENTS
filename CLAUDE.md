@@ -6,7 +6,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 `15_NO_BID_DESIGN_RULES` (any UI/design work) · `07_GATE` (INTENTS) · `14_SCORE_LOGIC` · `13_MATCH_LOGIC` · `12_COPY_RULES` · `09_EVENT_ANALYTICS_SCHEMA` · `11_MVP_FEATURE_CHECKLIST` · `EPIC2_NOTES` · `16_MOTION_RULES` (any animation, `/motion`, `motion-reviewer` or Motion MCP work).
 
 ## Fixed rules
-- 10 INTENTS a day, hard UTC reset, no rollover. Daily spend cap is 10, even after refunds.
+- 10 INTENTS a day, hard UTC reset, no rollover. Daily spend cap is 10, even after refunds. The reset sets the balance to exactly 10: a refund surplus above 10 does not carry into the next day (owner decision 2026-11-20, confirmed 2026-11-22).
 - Costs: Standard 1 · High 3 · Strong 5. Badges: Interested · Highly interested · Strong interest.
 - The recipient sees the badge only, never the cost or the sender's balance.
 - One pending interest per sender→recipient until expiry. A second attempt returns `409` and spends nothing.
@@ -27,6 +27,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 - Block, report and flag never notify the other person.
 - Chat match card (owner decision 2026-11-09; `docs/12`, `13`, `15`): each person sees only their own level, as Low / Medium / High (Low = Interested, Medium = Highly interested, High = Strong interest), and never the other person's. The badge words stay locked everywhere else (sender's picker, Inbox, Dismissed list). The You screen may show a private graph of your own INTENTS per day for the last 7 days (0 to 10), labelled "Recent intent allocations", visible only to you: no levels, totals or comparison, never "Spent", never on the recipient's side. **Built so far: the live Chat card** (2026-11-09: `listMatches` no longer selects or sends the other person's level; the card shows `You · Low/Medium/High` through the `tierLow` / `tierMedium` / `tierHigh` copy keys). **Built: the You graph** (2026-11-09: `listAllocations` returns only your own INTENTS per UTC day from `interests`, no input; `RecentAllocations` on the Edit view shows it through the `allocations*` copy keys; no new table, no migration).
 - Discover ring (owner decision 2026-11-10; `docs/15` A8 revision, `docs/16`): live Discover shows the person's photo inside four segments, one per score part (Distance, Age, Intent, Active), each sized by its share in tenths (`ringParts` in `intents-score.ts`, `screens/discover-ring.tsx`). Never a number, percentage or total; the score, weights and order are unchanged. `motion` is allowed in this component only.
+- Inbox ring tint (owner decision 2026-11-22; `docs/15` A6): the sender's photo ring on the recipient's Inbox card is one solid colour by level (`--tier-low` / `--tier-medium` / `--tier-high`, `LEVEL_RING` in `inbox.tsx`). `listInbox` sends `level` for this and nothing else (never the cost); no arc, fill, length or number. The `tokens_granted` event does not record a dropped refund surplus (owner decision 2026-11-22).
 - Never show compatibility scores (as numbers; see the Discover ring above). No paid packs, revoke-to-upgrade, or stake-gated photos or bios.
 - Owner "act as" testing admin (god-mode, 2026-11-14; `src/routes/admin/god.tsx`, `verify.server.ts`, `auth/middleware.ts`). Owner only (`DEMO_OWNER_EMAIL`) **and** `DEMO_MODE=true` only — fail closed everywhere else (`requireGodMode`). **Demo profiles only (owner decision 2026-11-17): a real tester's account is off-limits, enforced in `resolveCallerId` itself (`isSampleProfile`, checks `profiles.is_sample`), not only hidden from the `/admin/god` picker — a hand-crafted `actAs` toward a real tester silently falls back to the owner's own id. `adminListUsers` / `adminGetProfile` filter to `is_sample` in their own SQL for the same reason.** The owner picks a demo profile and uses the app **as** it via a client `actAs` id the middleware honours only for the owner in demo mode; it is **not** a rule bypass — every action still runs through `allocateInterest` / `reciprocateInterest` / the normal paths, so the allowance, cap, costs, 409s, expiry, one-match-per-pair and all DB constraints still apply, exactly as for the autopilot profiles. Events caused while acting-as carry `impersonated_by: <ownerId>` so simulated activity is set apart from real tester data. `adminListUsers` / `adminGetProfile` are read-only and owner-gated. **Must never ship enabled on a public build** (it is `DEMO_MODE`-gated, so REVIEW-PUBLIC-01 already blocks that). Raw/unbounded manipulation or reading real prod profiles is out of scope — do that on a disposable Neon branch, never on live prod.
 
@@ -53,6 +54,18 @@ Early beta analytics are a small, noisy sample. Collect and report them, but nev
 All on-screen wording is in `src/lib/copy.ts` (`t("key")`); don't write wording inline in components. Stored data values (kids, smoking and drinking options, report reasons) and the "Looking for" labels stay where they are.
 `intents-autopilot.ts` (autonomous demo profiles: decisions only) · `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 Radix (dialogs, sheets, dropdowns, switches, tabs): screens use the shared kit in `src/components/ui/` only; follow `.claude/skills/radix/SKILL.md` (`/radix <one file or screen>`), one target at a time.
+Design playground exemption (owner decision 2026-11-22): `src/components/playground/*` (and its `routes/api/playground/*` API) is exempt from the `copy.ts` wording rule, the shared Radix kit rule and the Discover-ring-only `motion` rule. Live screens are not.
+
+## Before any commit, PR or merge (owner request 2026-11-22)
+Pause and remind the owner of these steps, then recommend the cheapest one that is safe:
+1. Check for overlap first: `git fetch origin main`, and look for an open PR or another session on the same change. If the work is already on `main`, say so and don't repeat it.
+2. Local checks scale with the change:
+   - Copy, docs or CLAUDE.md only: typecheck, then let CI run.
+   - Logic change: typecheck, lint and only the related test files.
+   - The full `npm test` (database) runs once, in CI on the PR, not again locally.
+3. Full e2e (about 12 minutes) runs once, just before merge, and only for logic or UI changes.
+4. One session per branch or topic; don't rerun tests another session has already passed on the same commit.
+State the step you recommend and why, then wait for the owner's go-ahead.
 
 ## Checks
 Run from `app/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Expect 0 failures. Nine retired Grok-template tests are skipped on purpose (see `app/README.md`); don't un-skip them. Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.

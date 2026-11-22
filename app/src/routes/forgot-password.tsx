@@ -5,7 +5,7 @@ import { t } from "@/lib/copy";
 
 export const Route = createFileRoute("/forgot-password")({ component: ForgotPassword });
 
-const inputClass = "min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-3";
+const inputClass = "min-h-11 w-full rounded-[var(--radius-md,1rem)] border border-line bg-bg px-4 py-3";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -30,7 +30,7 @@ function ForgotPassword() {
           {t("loginEmail")}
           <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         </label>
-        {sent && <p role="status" className="text-sm">{t("forgotSent")}</p>}
+        {sent && <p role="status" className="text-sm text-muted">{t("forgotSent")}</p>}
         <button type="submit" disabled={busy} className="min-h-12 w-full rounded-full bg-accent font-semibold text-accent-ink">
           {t("forgotSend")}
         </button>

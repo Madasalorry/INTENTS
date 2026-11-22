@@ -81,7 +81,7 @@ test("a bot opens to a real tester: real cost, once, in the Inbox as a badge, an
     expect(names).toContain(bot.name);
     const card = tester.inboxCard(bot.name);
     await expect(card.locator("p").filter({ hasText: new RegExp(`^${BADGE.strong}$`) })).toBeVisible();
-    expect(JSON.stringify(tester.callsTo("listInbox").at(-1)!.result)).not.toMatch(/"cost"|"level"|balance/);
+    expect(JSON.stringify(tester.callsTo("listInbox").at(-1)!.result)).not.toMatch(/"cost"|balance/);
     expect(await tester.headerBalance(), "the tester's own balance is untouched").toBe(10);
 
     // a repeat, and two at once, change nothing: deterministic and never doubled
@@ -237,6 +237,9 @@ test("a bot that never answers: the interest waits, then expires and the tester 
     expect(all.one("tokens_refunded").props).toMatchObject({ user_id: tester.userId, amount_refunded: 5, reason: "expired", interest_id: interestId });
     expect(all.count("interest_expired")).toBe(1);
     await tester.page.reload({ waitUntil: "networkidle" });
+    // The notice shows on the Inbox tab only (PR 148): not on the tab the app opens on.
+    await expect(tester.page.getByText(refundNote(bot.name, 5))).toBeHidden();
+    await tester.tab("inbox");
     await expect(tester.page.getByText(refundNote(bot.name, 5))).toBeVisible();
   } finally {
     await tester.close();
