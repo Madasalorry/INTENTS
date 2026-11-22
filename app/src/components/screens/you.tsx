@@ -50,7 +50,6 @@ export type YouCasual = {
 
 /** You's parts and the playground sections each stands for ("you:B"). Save has none, so it stays last. */
 const YOU_TOP = [
-  { id: "header", from: ["header"] },
   { id: "tabs", from: ["mode", "form"] },
 ] as const;
 const YOU_EDIT = [
@@ -110,28 +109,7 @@ export function YouView(props: YouViewProps) {
     modules: props.modules,
   };
 
-  // Design Playground only: the photo ring and the tabs in the order saved in the playground ("you:B").
   const topParts: Record<string, ReactNode> = {
-    header: (
-      <>
-        {/* You redesign, Variation B (owner 2026-11-10): your own photo in a plain ring (no data) above the tabs. */}
-        <div className="mb-4 flex justify-center">
-          <button
-            type="button"
-            onClick={() => { if (photos[0]) setViewerIndex(0); }}
-            disabled={!photos[0]}
-            className="grid size-28 place-items-center rounded-full border-4 border-accent bg-bg p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default"
-            aria-label={photos[0] ? t("photoViewerOpen", { name, n: 1, total: photos.length }) : undefined}
-          >
-            {photos[0] ? (
-              <img src={photos[0]} alt="" className="size-full rounded-full object-cover" />
-            ) : (
-              <span className="size-full rounded-full bg-surface" />
-            )}
-          </button>
-        </div>
-      </>
-    ),
     tabs: (
       <Tabs
         value={screen}
