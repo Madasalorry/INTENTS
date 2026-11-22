@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { emailAllowed, isEmailAuthPath, isEmailSendPath, requestEmail } from "@/lib/auth/allowlist";
 import { forwardLegacyCallback } from "@/lib/auth/legacy-callback";
 import { auth } from "@/lib/auth/server";
+import { t } from "@/lib/copy";
 
 // Demo allowlist (DEMO_ALLOWED_EMAIL): refuse email sign-up and sign-in for
 // anyone else before Better Auth creates an account or a session. Any other
@@ -25,7 +26,7 @@ async function guardedPost(request: Request): Promise<Response> {
   const email = requestEmail(pathname, body);
   if (!emailAllowed(email, process.env.DEMO_ALLOWED_EMAIL, process.env.DEMO_MODE, process.env.OPEN_TESTING_MODE)) {
     await noteSignIn("sign_in_failed", { method, reason: "not_allowed" });
-    return Response.json({ code: "NOT_ALLOWED", message: "This preview is private." }, { status: 403 });
+    return Response.json({ code: "NOT_ALLOWED", message: t("loginNotAllowed") }, { status: 403 });
   }
   const response = await auth.handler(request);
   if (response.ok) {

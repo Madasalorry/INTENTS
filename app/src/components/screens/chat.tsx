@@ -147,6 +147,7 @@ export function ChatCard({
           value={draft}
           onChange={(event) => onDraft(event.target.value)}
           placeholder={t("messagePlaceholder")}
+          aria-label={t("messagePlaceholder")}
           className="min-h-11 flex-1 rounded-[var(--radius-full,9999px)] border border-line bg-bg px-4"
         />
         <button

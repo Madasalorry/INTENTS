@@ -187,7 +187,7 @@ test("the server copy is the only source on load; the playground's local key is 
   assert.doesNotMatch(hook, /localStorage|getItem\(/);
   // On load it asks the server.
   assert.match(hook, /function load\(\) \{\s*const mine = \+\+latest;\s*getPublishedDesign\(\)/);
-  assert.match(hook, /\n    load\(\);\n/);
+  assert.match(hook, /\n {4}load\(\);\n/);
   // Only the newest answer is applied, so a slow earlier read cannot restore an older design.
   assert.match(hook, /if \(!active \|\| mine !== latest\) return;/);
   // The storage signal refetches through the same path.
