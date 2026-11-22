@@ -289,9 +289,9 @@ export class Tester {
       .toBe(true);
   }
 
-  /** The balance shown in the page header, e.g. "7 tokens today" -> 7. */
+  /** The balance shown in the page header, e.g. "7 INTENTS today" -> 7. */
   async headerBalance() {
-    const text = await this.page.getByText(/\d+ tokens today/).first().innerText();
+    const text = await this.page.getByText(/\d+ INTENTS today/).first().innerText();
     return Number(text.match(/(\d+)/)![1]);
   }
 
