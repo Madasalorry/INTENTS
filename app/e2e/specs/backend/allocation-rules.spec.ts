@@ -49,7 +49,7 @@ test("the daily spend cap is 10 even after refunds; a refund returns tokens but 
   expect(ev.count("tokens_spent")).toBe(0);
 });
 
-test("the UTC reset is hard: new day means 10 tokens and 0 spent, no rollover; refund surplus above 10 is kept", async () => {
+test("the UTC reset is hard: new day means exactly 10 tokens and 0 spent, no rollover, not even of a refund surplus", async () => {
   const s = await mkUser("roll", { balance: 3, spend: 7, day: "2026-12-01" });
   const seq = await maxSeq();
   // one second before UTC midnight is still the old day: nothing rolls
@@ -66,7 +66,7 @@ test("the UTC reset is hard: new day means 10 tokens and 0 spent, no rollover; r
 
   const surplus = await mkUser("sur", { balance: 14, spend: 10, day: "2026-12-01" });
   await rollDay(db().query, surplus, new Date("2026-12-02T00:00:00Z"));
-  expect(await acct(surplus), "refund surplus above 10 is kept").toMatchObject({ balance: 14, daily_spend: 0 });
+  expect(await acct(surplus), "a refund surplus above 10 does not roll over (owner decision 2026-11-20): the new day starts at exactly 10").toMatchObject({ balance: 10, daily_spend: 0 });
 });
 
 test("a spend on a new UTC day rolls first, then spends from the fresh 10", async () => {

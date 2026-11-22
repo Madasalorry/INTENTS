@@ -13,7 +13,7 @@
 |------|--------|
 | Daily allowance | 10 tokens, hard reset (no rollover of unused tokens) |
 | Daily spend cap | 10 tokens, even if balance is higher from refunds |
-| Balance ceiling | Up to 15 when a Strong refund lands |
+| Balance ceiling | Up to 15 within the day when a Strong refund lands; the next UTC day starts at exactly 10 |
 | Levels | Standard 1 · High 3 · Strong 5 |
 | Badges | Interested · Highly interested · Strong interest |
 | Queue | Compatibility primary → interest level secondary → recency |
