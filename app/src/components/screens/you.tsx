@@ -13,6 +13,18 @@ import { SHOW_ME_LABEL } from "./field-labels";
 import { Gallery, PublicProfile, type PublicProfileProps } from "./profile";
 import type { ModuleConfig } from "./modules";
 
+/** Photo-first module order for the You Preview tab: matches how others see a profile on Discover. */
+const PREVIEW_MODULES: ModuleConfig[] = [
+  { id: "photo", visible: true },
+  { id: "nameAge", visible: true, placement: "flow" },
+  { id: "interests", visible: true, look: "text" },
+  { id: "intent", visible: true, look: "pill" },
+  { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
+  { id: "details", visible: true },
+  { id: "bio", visible: true, scale: 1 },
+  { id: "prompts", visible: true },
+];
+
 export type YouRest = {
   heightCm: number | null;
   kids: string;
@@ -121,9 +133,7 @@ export function YouView(props: YouViewProps) {
             label: "preview",
             content: (
               <div className="space-y-[var(--preset-gap,1rem)] motion-fade-in">
-                <article className="overflow-hidden rounded-[var(--radius-lg,1.5rem)] border border-line bg-surface">
-                  <PublicProfile {...card} onPhotoTap={setViewerIndex} />
-                </article>
+                <PublicProfile {...card} modules={PREVIEW_MODULES} onPhotoTap={setViewerIndex} />
                 <PhotoViewer
                   open={viewerIndex != null}
                   onOpenChange={(open) => {
