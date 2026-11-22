@@ -323,7 +323,7 @@ export function AppShell({
               className={`${S.tab} ${tab === item ? S.tabOn : S.tabOff}`}
             >
               <IconSlot slot={`tab.${item}` as IconSlotId} />
-              {item}
+              <T k={`tab_${item}`} />
             </button>
           ))}
         </div>

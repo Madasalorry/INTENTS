@@ -59,19 +59,14 @@ export function usePublishedDesign(): {
 
     // The server copy is the only source on load, so a publish or revert from another device or
     // browser is never hidden behind an old local copy.
-    getPublishedDesign()
-      .then((published) => { if (published) applyJson(published.designJson); })
-      .catch(() => {});
-
-    // Cross-tab signal only: the playground tab writes this key right after a successful publish
-    // (or removes it after a revert), so an open demo tab updates at once. It is never read on load.
-    function onStorage(e: StorageEvent) {
-      if (e.key !== "intents-playground-v1") return;
-      // Whatever the value, ask the server. Only when it answers: clear what was applied, then apply the
-      // published copy (nothing published means the built-in design, as after a revert), so there is no flash.
+    // Each server read takes a number; only the newest answer is applied, so a slow earlier read
+    // can never put an older published design back over a newer one.
+    let latest = 0;
+    function load() {
+      const mine = ++latest;
       getPublishedDesign()
         .then((published) => {
-          if (!active) return;
+          if (!active || mine !== latest) return;
           for (const name of set) root.style.removeProperty(name);
           set.length = 0;
           setModules(DEFAULT_MODULES);
@@ -80,6 +75,16 @@ export function usePublishedDesign(): {
           if (published) applyJson(published.designJson);
         })
         .catch(() => {});
+    }
+    load();
+
+    // Cross-tab signal only: the playground tab writes this key right after a successful publish
+    // (or removes it after a revert), so an open demo tab updates at once. It is never read on load.
+    function onStorage(e: StorageEvent) {
+      if (e.key !== "intents-playground-v1") return;
+      // Whatever the value, ask the server. Only when it answers: clear what was applied, then apply the
+      // published copy (nothing published means the built-in design, as after a revert), so there is no flash.
+      load();
     }
     window.addEventListener("storage", onStorage);
 

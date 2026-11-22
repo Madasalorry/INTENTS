@@ -186,7 +186,12 @@ test("the server copy is the only source on load; the playground's local key is 
   // No local read: an old copy cannot hide a publish or revert made on another device or browser.
   assert.doesNotMatch(hook, /localStorage|getItem\(/);
   // On load it asks the server.
-  assert.match(hook, /getPublishedDesign\(\)\s*\.then\(\(published\) => \{ if \(published\) applyJson\(published\.designJson\); \}\)/);
+  assert.match(hook, /function load\(\) \{\s*const mine = \+\+latest;\s*getPublishedDesign\(\)/);
+  assert.match(hook, /\n    load\(\);\n/);
+  // Only the newest answer is applied, so a slow earlier read cannot restore an older design.
+  assert.match(hook, /if \(!active \|\| mine !== latest\) return;/);
+  // The storage signal refetches through the same path.
+  assert.match(hook, /function onStorage[\s\S]*?load\(\);/);
   // A change to the key makes it refetch; the stored value is not applied.
   assert.match(hook, /if \(e\.key !== "intents-playground-v1"\) return;/);
   assert.doesNotMatch(hook, /e\.newValue/);
