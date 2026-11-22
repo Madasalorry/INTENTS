@@ -54,6 +54,18 @@ Early beta analytics are a small, noisy sample. Collect and report them, but nev
 All on-screen wording is in `src/lib/copy.ts` (`t("key")`); don't write wording inline in components. Stored data values (kids, smoking and drinking options, report reasons) and the "Looking for" labels stay where they are.
 `intents-autopilot.ts` (autonomous demo profiles: decisions only) · `intents-allocate.ts` (costs, badges, boosts, spend, expiry) · `intents-profile.ts` (intents, neighbours) · `intents-score.ts` · `intents.functions.ts` (server functions).
 Radix (dialogs, sheets, dropdowns, switches, tabs): screens use the shared kit in `src/components/ui/` only; follow `.claude/skills/radix/SKILL.md` (`/radix <one file or screen>`), one target at a time.
+Design playground exemption (owner decision 2026-11-22): `src/components/playground/*` (and its `routes/api/playground/*` API) is exempt from the `copy.ts` wording rule, the shared Radix kit rule and the Discover-ring-only `motion` rule. Live screens are not.
+
+## Before any commit, PR or merge (owner request 2026-11-22)
+Pause and remind the owner of these steps, then recommend the cheapest one that is safe:
+1. Check for overlap first: `git fetch origin main`, and look for an open PR or another session on the same change. If the work is already on `main`, say so and don't repeat it.
+2. Local checks scale with the change:
+   - Copy, docs or CLAUDE.md only: typecheck, then let CI run.
+   - Logic change: typecheck, lint and only the related test files.
+   - The full `npm test` (database) runs once, in CI on the PR, not again locally.
+3. Full e2e (about 12 minutes) runs once, just before merge, and only for logic or UI changes.
+4. One session per branch or topic; don't rerun tests another session has already passed on the same commit.
+State the step you recommend and why, then wait for the owner's go-ahead.
 
 ## Checks
 Run from `app/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Expect 0 failures. Nine retired Grok-template tests are skipped on purpose (see `app/README.md`); don't un-skip them. Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.

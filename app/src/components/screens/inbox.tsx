@@ -62,6 +62,7 @@ export function ReportForm({
         value={note}
         onChange={(event) => setNote(event.target.value)}
         placeholder={t("reportPlaceholder")}
+        aria-label={t("reportPlaceholder")}
         className={S.textarea}
       />
       <button
