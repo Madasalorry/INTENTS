@@ -6,7 +6,7 @@ Locked rules come from `app/docs/` and `src/lib/intents-*.ts`. Don't invent or c
 `15_NO_BID_DESIGN_RULES` (any UI/design work) · `07_GATE` (INTENTS) · `14_SCORE_LOGIC` · `13_MATCH_LOGIC` · `12_COPY_RULES` · `09_EVENT_ANALYTICS_SCHEMA` · `11_MVP_FEATURE_CHECKLIST` · `EPIC2_NOTES` · `16_MOTION_RULES` (any animation, `/motion`, `motion-reviewer` or Motion MCP work).
 
 ## Fixed rules
-- 10 INTENTS a day, hard UTC reset, no rollover. Daily spend cap is 10, even after refunds.
+- 10 INTENTS a day, hard UTC reset, no rollover. Daily spend cap is 10, even after refunds. The reset sets the balance to exactly 10: a refund surplus above 10 does not carry into the next day (owner decision 2026-11-20, confirmed 2026-11-22).
 - Costs: Standard 1 · High 3 · Strong 5. Badges: Interested · Highly interested · Strong interest.
 - The recipient sees the badge only, never the cost or the sender's balance.
 - One pending interest per sender→recipient until expiry. A second attempt returns `409` and spends nothing.

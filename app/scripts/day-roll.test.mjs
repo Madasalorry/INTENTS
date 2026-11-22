@@ -1,6 +1,6 @@
 // The hard UTC daily reset (rollDay) is applied when the balance is read as well as when it is spent,
 // so the balance shown is the balance that can be spent. The rule itself is unchanged: new UTC day,
-// balance 10 (refund surplus above 10 is kept), daily_spend 0.
+// balance exactly 10 (no rollover, even of a refund surplus; owner decision 2026-11-20), daily_spend 0.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -66,12 +66,12 @@ test("the reset falls exactly on midnight UTC", async () => {
   await db.close();
 });
 
-test("refund surplus above 10 is kept, as before (no rollover of unspent tokens, expiry refunds stay)", async () => {
+test("a refund surplus above 10 does not roll over: the new day starts at exactly 10", async () => {
   const { db, query, user, account, grants } = await freshDb();
   await user("u1", 14, 10, YESTERDAY);
   await rollDay(query, "u1", MORNING);
-  assert.equal((await account("u1")).balance, 14);
-  assert.equal((await grants("u1"))[0].props.balance_after, 14);
+  assert.equal((await account("u1")).balance, 10);
+  assert.equal((await grants("u1"))[0].props.balance_after, 10);
   await user("u2", 0, 10, YESTERDAY);
   await rollDay(query, "u2", MORNING);
   assert.equal((await account("u2")).balance, 10, "an empty balance is topped up to 10, not to 10 + yesterday");
