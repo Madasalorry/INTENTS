@@ -102,8 +102,8 @@ test("Inbox order is compatibility plus the locked boost, then newest; badges ma
     }
     // the Inbox response itself carries no cost, level or score
     const call = r.callsTo("listInbox").at(-1)!;
-    expect(JSON.stringify(call.result)).not.toMatch(/"cost"|"level"|balance|compat|score/i);
-    for (const item of call.result.items) expect(Object.keys(item).sort()).toEqual(["badge", "interest_id", "sender"]);
+    expect(JSON.stringify(call.result)).not.toMatch(/"cost"|balance|compat|score/i);
+    for (const item of call.result.items) expect(Object.keys(item).sort(), "badge and level (ring tint only), no cost").toEqual(["badge", "interest_id", "level", "sender"]);
 
     // the sender's profile as the recipient sees it also carries only the badge
     const top = expected[0]!;

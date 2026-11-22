@@ -43,7 +43,7 @@ test("interest received, opened, answered with interest back: a match, a convers
     const item = listCall.result.items.find((i: any) => i.interest_id === interestId);
     expect(Object.keys(item).sort(), "the Inbox response carries the badge and the level (ring tint only) and no cost").toEqual(["badge", "interest_id", "level", "sender"]);
     expect(item.badge).toBe(BADGE.high);
-    expect(JSON.stringify(listCall.result)).not.toMatch(/"cost"|"level"|balance/);
+    expect(JSON.stringify(listCall.result)).not.toMatch(/"cost"|balance/);
 
     // inbox_displayed: once per session and list; a reload must not add another
     const inboxEvents = await Events.since(inboxStart, [recip.userId]);
