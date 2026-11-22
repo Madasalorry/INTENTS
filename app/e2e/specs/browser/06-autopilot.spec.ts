@@ -237,6 +237,7 @@ test("a bot that never answers: the interest waits, then expires and the tester 
     expect(all.one("tokens_refunded").props).toMatchObject({ user_id: tester.userId, amount_refunded: 5, reason: "expired", interest_id: interestId });
     expect(all.count("interest_expired")).toBe(1);
     await tester.page.reload({ waitUntil: "networkidle" });
+    await tester.tab("inbox");
     await expect(tester.page.getByText(refundNote(bot.name, 5))).toBeVisible();
   } finally {
     await tester.close();

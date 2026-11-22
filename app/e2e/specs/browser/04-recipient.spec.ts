@@ -253,8 +253,9 @@ test("no response: the interest stays pending, a repeat is refused, then expiry 
     expect((await Events.since(again, [sender.userId])).count("tokens_refunded"), "no double refund").toBe(0);
     expect((await q(`select count(*)::int as n from events where name='tokens_refunded' and props->>'interest_id'=$1`, [interestId]))[0]!.n).toBe(1);
 
-    // the sender is told once, in words, and the recipient's Inbox no longer has it
+    // the sender is told once, in words, on their Inbox only; the recipient's Inbox no longer has it
     await sender.page.reload({ waitUntil: "networkidle" });
+    await sender.tab("inbox");
     await expect(sender.page.getByText(refundNote(recip.name, 5))).toBeVisible();
     expect(await recip.inboxNames()).not.toContain(sender.name);
     // after expiry the sender may express interest again, and pays again
