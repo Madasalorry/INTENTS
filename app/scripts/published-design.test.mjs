@@ -180,3 +180,18 @@ test("the hook passes the known icon sets and returns icons beside the modules; 
   assert.match(routeFile, /<IconProvider render=\{renderIcon\}>/);
   assert.match(routeFile, /\} catch \{\s*return null;\s*\}/);
 });
+
+test("the server copy is the only source on load; the playground's local key is a signal, never read as a design", () => {
+  const hook = read("src/lib/use-published-design.ts");
+  // No local read: an old copy cannot hide a publish or revert made on another device or browser.
+  assert.doesNotMatch(hook, /localStorage|getItem\(/);
+  // On load it asks the server.
+  assert.match(hook, /getPublishedDesign\(\)\s*\.then\(\(published\) => \{ if \(published\) applyJson\(published\.designJson\); \}\)/);
+  // A change to the key makes it refetch; the stored value is not applied.
+  assert.match(hook, /if \(e\.key !== "intents-playground-v1"\) return;/);
+  assert.doesNotMatch(hook, /e\.newValue/);
+  // The playground only writes a timestamp, not the design.
+  const controls = read("src/components/playground/publish-controls.tsx");
+  assert.match(controls, /localStorage\.setItem\("intents-playground-v1", String\(Date\.now\(\)\)\)/);
+  assert.doesNotMatch(controls, /setItem\("intents-playground-v1", JSON/);
+});

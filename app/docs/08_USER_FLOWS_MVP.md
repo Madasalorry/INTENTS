@@ -95,7 +95,7 @@
 
 ### Exact Accounting Rules (Locked)
 - **Daily spend hard cap:** Maximum 10 tokens can be spent in any 24-hour period.
-- **Balance ceiling:** Balance may temporarily rise above 10 (up to 15) when a Strong (5) interest is refunded.
+- **Balance ceiling:** Within a day, balance may temporarily rise above 10 (up to 15) when a Strong (5) interest is refunded. That surplus does not carry over: the next UTC day starts at exactly 10 (owner decision 2026-11-20, confirmed 2026-11-22).
 - **Refunds do not increase the daily spend limit.** Even with a balance of 15, the user can still only spend 10 that day.
 - **Unused daily tokens do not roll over.**
 
