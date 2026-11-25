@@ -7,6 +7,14 @@ const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as
 const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 const DB_PHOTO = /^\/photos\/([0-9a-f-]{36})\.(jpg|png|webp)$/;
 
+/**
+ * AI-generated sim-profile pictures live in public/uploads/sim/ (owner decision 2026-11-25, SIM-01).
+ * Any photo there is labelled "AI-generated photo" wherever it is shown large.
+ */
+export function isAiPhoto(path: string | null | undefined): boolean {
+  return typeof path === "string" && path.startsWith("/uploads/sim/");
+}
+
 function photoId(path: string) {
   return DB_PHOTO.exec(path)?.[1] ?? null;
 }
