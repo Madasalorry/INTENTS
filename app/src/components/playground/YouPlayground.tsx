@@ -457,7 +457,7 @@ export function YouPlayground() {
   const t = reduce ? { duration: 0 } : spring;
   // Design Playground only: the main horizontal padding follows the layout preset.
   return (
-    <div className="flex min-h-full flex-col gap-2.5 px-[var(--preset-pad,var(--page-padding,1rem))] pb-3 pt-1 text-ink">
+    <div className="flex min-h-full flex-col gap-2.5 px-3 pb-3 pt-1 text-ink">
       <TopBar variation={variation} onVariation={setVariation} caption={CAPTION}>
         <DesignControls layoutKey={lKey} design={design} onDesign={setDesign} />
       </TopBar>

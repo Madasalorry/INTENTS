@@ -13,6 +13,18 @@ import { SHOW_ME_LABEL } from "./field-labels";
 import { Gallery, PublicProfile, type PublicProfileProps } from "./profile";
 import type { ModuleConfig } from "./modules";
 
+/** Photo-first module order for the You Preview tab: matches how others see a profile on Discover. */
+const PREVIEW_MODULES: ModuleConfig[] = [
+  { id: "photo", visible: true },
+  { id: "nameAge", visible: true, placement: "flow" },
+  { id: "interests", visible: true, look: "text" },
+  { id: "intent", visible: true, look: "pill" },
+  { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
+  { id: "details", visible: true },
+  { id: "bio", visible: true, scale: 1 },
+  { id: "prompts", visible: true },
+];
+
 export type YouRest = {
   heightCm: number | null;
   kids: string;
@@ -50,7 +62,6 @@ export type YouCasual = {
 
 /** You's parts and the playground sections each stands for ("you:B"). Save has none, so it stays last. */
 const YOU_TOP = [
-  { id: "header", from: ["header"] },
   { id: "tabs", from: ["mode", "form"] },
 ] as const;
 const YOU_EDIT = [
@@ -110,28 +121,7 @@ export function YouView(props: YouViewProps) {
     modules: props.modules,
   };
 
-  // Design Playground only: the photo ring and the tabs in the order saved in the playground ("you:B").
   const topParts: Record<string, ReactNode> = {
-    header: (
-      <>
-        {/* You redesign, Variation B (owner 2026-11-10): your own photo in a plain ring (no data) above the tabs. */}
-        <div className="mb-4 flex justify-center">
-          <button
-            type="button"
-            onClick={() => { if (photos[0]) setViewerIndex(0); }}
-            disabled={!photos[0]}
-            className="grid size-28 place-items-center rounded-full border-4 border-accent bg-bg p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default"
-            aria-label={photos[0] ? t("photoViewerOpen", { name, n: 1, total: photos.length }) : undefined}
-          >
-            {photos[0] ? (
-              <img src={photos[0]} alt="" className="size-full rounded-full object-cover" />
-            ) : (
-              <span className="size-full rounded-full bg-surface" />
-            )}
-          </button>
-        </div>
-      </>
-    ),
     tabs: (
       <Tabs
         value={screen}
@@ -143,7 +133,7 @@ export function YouView(props: YouViewProps) {
             label: "preview",
             content: (
               <div className="space-y-[var(--preset-gap,1rem)] motion-fade-in">
-                <PublicProfile {...card} onPhotoTap={setViewerIndex} />
+                <PublicProfile {...card} modules={PREVIEW_MODULES} onPhotoTap={setViewerIndex} />
                 <PhotoViewer
                   open={viewerIndex != null}
                   onOpenChange={(open) => {
