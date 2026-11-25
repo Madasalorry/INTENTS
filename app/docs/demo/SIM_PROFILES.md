@@ -44,3 +44,21 @@ Owner decision: production data only. `seed/demo.config.json`, migrations and te
 **Removed from production:** the other 33 `demo-*` profiles (still on illustrations), via `npm run account:delete` (open interests to them are expired with the usual refund).
 
 **Spare profiles kept for later:** all 40 demo profiles stay in `seed/demo.config.json` with their `public/uploads/demo-N.svg` pictures. To bring any back: generate a Gemini picture, add it here and to `public/uploads/sim/`, then re-create that one profile (ask Claude; don't run a full `seed:demo` on production, which would restore all 40 with illustrations and undo the renames above).
+
+## Round 3: 12 new profiles (scripts/sim-import.mjs)
+Source: Google Gemini (owner). Pack table kept as `docs/demo/sim-packs/round-3-profile_details.md`; SQL in `docs/demo/sim-packs/round-3.sql`. New profiles, `is_sample = true`, towns spread around London, intents rotated (owner decisions 2026-11-25). Renamed in docs: Ewan MacGregor → Ewan Fraser.
+
+| Profile | Picture | Name, sex, age | Town | Intent |
+| :-- | :-- | :-- | :-- | :-- |
+| sim-g17 | sim-17.png | Callum (Callum Reid), man, 27 | Watford | relationship |
+| sim-g18 | sim-18.png | Zara (Zara Mensah-Boateng), woman, 35 | St Albans | dating |
+| sim-g19 | sim-19.png | Vikram (Vikram Kapoor), man, 48 | Guildford | drinks |
+| sim-g20 | sim-20.png | Hana (Hana Kobayashi), woman, 21 | Reading | not_sure |
+| sim-g21 | sim-21.png | Fiona (Fiona MacLeod), woman, 44 | Croydon | explore |
+| sim-g22 | sim-22.png | Malik (Malik Adeyemi), man, 32 | Kingston | nsa |
+| sim-g23 | sim-23.png | Camila (Camila Reyes), woman, 29 | Slough | relationship |
+| sim-g24 | sim-24.png | Alistair (Alistair Vance), man, 53 | Harlow | dating |
+| sim-g25 | sim-25.png | Layla (Layla Haddad), woman, 36 | Enfield | drinks |
+| sim-g26 | sim-26.png | Diego (Diego Navarro), man, 25 | Bromley | not_sure |
+| sim-g27 | sim-27.png | Mei-Hua (Mei-Hua Chen), woman, 50 | Woking | explore |
+| sim-g28 | sim-28.png | Ewan (Ewan Fraser), man, 31 | Dartford | nsa |
