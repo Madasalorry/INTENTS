@@ -3,6 +3,8 @@
 Pinned 2026-11-25 (owner). Source pack: `dating_profile_thumbnails_20-v2.zip`, 20 PNGs, 512×512, plus `profile_details.md`.
 Source: Google Gemini (owner, 2026-11-25). Only the five pictures needed are kept, in `app/public/uploads/sim/` (see its README). The rest of the pack is not used.
 
+**More profiles: on hold (owner decision 2026-11-25).** The 11 other usable images (01, 02, 04, 05, 07, 09, 11, 12, 14, 15, 16) are not added as new profiles. Revisit with beta data. If added later: a seed script (Neon branch first), `is_sample = true`, varied cities, never images 17–20 (duplicates).
+
 ## Mapping to the five sim profiles
 Sim sex and age come from `scripts/monthly-sim.mjs` (Sim Tester N: index N-1, even index = man, odd = woman) and production Discover (2026-11-25). Match on sex, then nearest age.
 
