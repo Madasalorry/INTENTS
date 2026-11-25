@@ -33,6 +33,7 @@ import {
   setMode,
 } from "@/lib/intents.functions";
 import { PhotoViewer } from "@/components/ui";
+import { isAiPhoto } from "@/lib/intents-photos";
 import { CASUAL_INTENT } from "@/lib/intents-mode";
 import { t } from "@/lib/copy";
 import { LIVE_ICONS } from "@/lib/live-design";
@@ -716,6 +717,7 @@ function Discover({
           photo={person.photo}
           parts={person.ring}
         />
+        {isAiPhoto(person.photo) && <span className="block text-center text-xs text-muted">{t("aiPhotoLabel")}</span>}
       </button>
     ),
     profile: (

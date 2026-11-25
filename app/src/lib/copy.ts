@@ -585,6 +585,7 @@ export const COPY = {
     // Full-screen photo viewer (components/ui/photo-viewer.tsx)
     photoViewerOpen: "View {name}'s photo {n} of {total}",
     photoViewerClose: "Close",
+    aiPhotoLabel: "AI-generated photo",
     photoViewerPosition: "{n} of {total}",
     photoViewerPrevious: "Previous photo",
     photoViewerNext: "Next photo",

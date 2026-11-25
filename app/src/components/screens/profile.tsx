@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { PhotoViewer, Sheet, SheetClose } from "@/components/ui";
 import { intentLabel } from "@/lib/intents-profile";
+import { isAiPhoto } from "@/lib/intents-photos";
 import { S, lookClass } from "./style";
 import { T } from "./copy-context";
 import { useT } from "./copy-hooks";
@@ -28,31 +29,36 @@ export function Gallery({
     );
   }
   return (
-    <div
-      data-swipe-scroll
-      className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink"
-    >
-      {photos.map((src, index) =>
-        onPhotoTap ? (
-          <button
-            key={index}
-            type="button"
-            onClick={() => onPhotoTap(index)}
-            aria-label={t("photoViewerOpen", { name, n: index + 1, total: photos.length })}
-            className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center"
-          >
-            <img src={src} alt="" className="size-full object-cover" />
-          </button>
-        ) : (
-          <img
-            key={index}
-            src={src}
-            alt=""
-            className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center object-cover"
-          />
-        ),
+    <>
+      <div
+        data-swipe-scroll
+        className="flex h-[var(--photo-height,18rem)] snap-x snap-mandatory overflow-x-auto bg-ink"
+      >
+        {photos.map((src, index) =>
+          onPhotoTap ? (
+            <button
+              key={index}
+              type="button"
+              onClick={() => onPhotoTap(index)}
+              aria-label={t("photoViewerOpen", { name, n: index + 1, total: photos.length })}
+              className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center"
+            >
+              <img src={src} alt="" className="size-full object-cover" />
+            </button>
+          ) : (
+            <img
+              key={index}
+              src={src}
+              alt=""
+              className="h-[var(--photo-height,18rem)] w-full shrink-0 snap-center object-cover"
+            />
+          ),
+        )}
+      </div>
+      {photos.some(isAiPhoto) && (
+        <p className="px-4 pt-1 text-xs text-muted">{t("aiPhotoLabel")}</p>
       )}
-    </div>
+    </>
   );
 }
 
