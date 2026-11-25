@@ -1,9 +1,9 @@
 # Sim profile pictures (SIM-01)
 
-AI-generated portraits of people who don't exist, for the five `sim-*` profiles only. Any photo here is labelled "AI-generated photo" in the app (`isAiPhoto`, `aiPhotoLabel`).
+AI-generated portraits of people who don't exist, for the `sim-*` profiles and, since 2026-11-25, 11 `sample-*` / `demo-*` profiles (owner decision). Any photo here is labelled "AI-generated photo" in the app (`isAiPhoto`, `aiPhotoLabel`).
 
 - **Source:** generated with Google Gemini (owner, 2026-11-25). Gemini adds an invisible SynthID watermark to images it generates.
-- **Pack:** `dating_profile_thumbnails_20-v2.zip`, 512×512 PNG. Only the five pictures needed are kept here.
+- **Pack:** `dating_profile_thumbnails_20-v2.zip`, 512×512 PNG. Images 01–16 are all used; 17–20 are duplicates and not used.
 - **Prompt:** not recorded in the pack.
 - **Never** add photos of real people here.
 
@@ -14,3 +14,14 @@ AI-generated portraits of people who don't exist, for the five `sim-*` profiles 
 | sim-08.png | 08 Amara Okafor | sim-20261107-002 |
 | sim-10.png | 10 Claire Dawson | sim-20261107-008 |
 | sim-13.png | 13 Darius Cole | sim-20261107-003 |
+| sim-01.png | 01 Oliver Bennett | sample-casey |
+| sim-02.png | 02 Hannah Gallagher | sample-jordan |
+| sim-04.png | 04 Priya Patel | demo-16 |
+| sim-05.png | 05 Kenji Takahashi | demo-39 |
+| sim-07.png | 07 Graham Mitchell | demo-15 |
+| sim-09.png | 09 Tariq Al-Mansoor | demo-31 |
+| sim-11.png | 11 Rohan Verma | demo-7 |
+| sim-12.png | 12 Evelyn Lindqvist | demo-22 |
+| sim-14.png | 14 Mei-Ling Zhou | sample-sam |
+| sim-15.png | 15 Nathaniel Brooks | demo-9 |
+| sim-16.png | 16 Ananya Nair | sample-morgan |
