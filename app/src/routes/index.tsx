@@ -766,7 +766,7 @@ function Discover({
 
   return (
     <>
-      <div className="space-y-[var(--preset-gap,0.75rem)]">
+      <div className="w-full space-y-[var(--preset-gap,0.75rem)]">
         {order.map((id) => (
           <Fragment key={id}>{parts[id]}</Fragment>
         ))}
