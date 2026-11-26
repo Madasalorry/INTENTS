@@ -37,14 +37,14 @@ export const COPY = {
     loginCreate: "Create account",
     loginSwitchToCreate: "First time? Create an account",
     loginSwitchToSignIn: "Already set up? Sign in",
-    loginFailed: "That email and password don't match.",
+    loginFailed: "That email and password don’t match.",
     loginNotAllowed: "This preview is private.",
     // Email verification and password reset
-    loginNotVerified: "Confirm your email first. We've sent you a new link.",
+    loginNotVerified: "Confirm your email first. We’ve sent you a new link.",
     loginCheckEmail: "Check your email for a link to confirm your address, then sign in.",
     loginForgot: "Forgot your password?",
     forgotTitle: "Reset your password",
-    forgotBody: "Enter your email. If it can sign in here, we'll send a reset link.",
+    forgotBody: "Enter your email. If it can sign in here, we’ll send a reset link.",
     forgotSend: "Send reset link",
     forgotSent: "If that email can sign in here, a reset link is on its way.",
     resetTitle: "Choose a new password",
@@ -90,7 +90,7 @@ export const COPY = {
     tokensLeftToday: "{n} INTENTS left today.",
     notEnoughToday: "Not enough for today.",
     alreadySent: "You already sent interest. One signal until it expires.",
-    didNotSend: "That didn't send.",
+    didNotSend: "That didn’t send.",
     notForMe: "Not for me",
 
     // Interest levels (sender's choices) and costs
@@ -109,7 +109,7 @@ export const COPY = {
     photosHint: "Photos. One is enough. Up to six.",
     addPhoto: "Add photo",
     photoTooLarge: "That photo is too large.",
-    photoNotSaved: "That photo didn't save.",
+    photoNotSaved: "That photo didn’t save.",
     photoSaved: "Photo saved.",
     removeLastPhoto: "Remove last",
     fieldBio: "Bio",
@@ -585,6 +585,7 @@ export const COPY = {
     // Full-screen photo viewer (components/ui/photo-viewer.tsx)
     photoViewerOpen: "View {name}'s photo {n} of {total}",
     photoViewerClose: "Close",
+    aiPhotoLabel: "AI-generated photo",
     photoViewerPosition: "{n} of {total}",
     photoViewerPrevious: "Previous photo",
     photoViewerNext: "Next photo",
@@ -609,17 +610,17 @@ export const COPY = {
     sendInterest: "Send interest",
     notNow: "Not now",
     blockConfirmTitle: "Block {name}?",
-    blockConfirmBody: "They won't be able to contact you. They won't be told.",
+    blockConfirmBody: "They won’t be able to contact you. They won’t be told.",
 
     // Report form
-    reportDone: "Thanks. We'll review this.",
+    reportDone: "Thanks. We’ll review this.",
     reportTitle: "Report {name}",
     reportPlaceholder: "What happened? (optional)",
     reportSubmit: "Submit report",
 
     // Chat
     chatEmpty: "A match opens chat. Either of you can write first.",
-    matchTitle: "It's a match",
+    matchTitle: "It’s a match",
     matchSub: "You both expressed interest.",
     youBadgeLine: "You · {badge}",
     // Your own level on the Chat match card, as a tier (owner decision 2026-11-09, docs/12 "Match").
@@ -639,7 +640,7 @@ export const COPY = {
     chatRemoved: "Chat removed.",
     // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.
     unmatchConfirmTitle: "Unmatch {name}?",
-    unmatchConfirmBody: "This removes the chat. You can't match with them again.",
+    unmatchConfirmBody: "This removes the chat. You can’t match with them again.",
     flagged: "Flagged",
     flag: "Flag",
     flaggedNote: "Flagged. They are not told.",

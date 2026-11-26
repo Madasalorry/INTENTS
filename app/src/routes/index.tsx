@@ -55,7 +55,6 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
-  RecentActivity,
   S,
   StaticProfileRing,
   type IconSlotId,
@@ -455,9 +454,6 @@ function OtherProfile({
           onLeft();
         }}
       />
-      {list === "discover" && (
-        <RecentActivity activities={[2, 4, 6, 3, 7, 5, 4]} />
-      )}
       {list !== "discover" && person.photos.length > 0 && (
         <PhotoViewer
           open={ringViewer != null}
