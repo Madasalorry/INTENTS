@@ -70,3 +70,9 @@ Source: Google Gemini (owner). Pack table kept as `docs/demo/sim-packs/round-3-p
 3. `npm run sim:monthly -- --keep-profiles --days=30 --users=12 | tee sim-run.txt`
 4. Share `sim-run.txt` for a summary; then delete the `sim-run` branch and `unset TEST_DATABASE_URL SIM_FORCE`.
 Covers browsing, interest allocations (real rules), demo autopilot replies, expiry and refunds. Not covered: chat messages (AUTOPILOT-01, not built).
+
+## Clean-up and autopilot go-live (2026-11-26, production)
+- Production had **12** `sim-20261107-*` profiles, not 5: the other 7 (`-001`, `-004`, `-005`, `-006`, `-009`, `-010`, `-011`, "Sim Tester N", `photo = 'has'`) were hidden from the QA Bot's Discover by its filters. Their autopilot was cleared, then they were deleted with `npm run account:delete` (owner decision).
+- The round 2 rename had not applied to the 4 `sample-*` profiles; it was re-run (11 rows) and they now show Hannah, Ananya, Oliver and Mei-Ling with Gemini pictures.
+- `autopilot-photo-profiles.sql` applied and `DEMO_AUTOPILOT=on` set in Vercel. Check after: 0 illustrated `sim-*` / `sample-*` / `demo-*` profiles and 28 bots (5 sims, 12 `sim-g*`, 4 samples, 7 demo). The QA Bot then received 3 bot interests (Claire, Sofia, Camila; badge only), the 3-per-tester cap.
+- Lesson: check with a database query, not only the QA Bot's Discover; Discover hides people by filters and past interactions.
