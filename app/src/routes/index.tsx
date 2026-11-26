@@ -55,6 +55,7 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
+  RecentActivity,
   S,
   StaticProfileRing,
   type IconSlotId,
@@ -424,6 +425,13 @@ function OtherProfile({
           prompts,
           interests: person.interests,
           line: t("distanceKm", { n: person.distance_km }),
+          ...(list === "discover" && {
+            modules: [
+              { id: "intent", visible: true, look: "pill" },
+              { id: "nameAge", visible: true, placement: "flow" },
+              { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
+            ],
+          }),
         }}
         badge={view.badge ?? undefined}
         matchId={view.match_id}
@@ -447,6 +455,9 @@ function OtherProfile({
           onLeft();
         }}
       />
+      {list === "discover" && (
+        <RecentActivity activities={[2, 4, 6, 3, 7, 5, 4]} />
+      )}
       {list !== "discover" && person.photos.length > 0 && (
         <PhotoViewer
           open={ringViewer != null}
@@ -708,7 +719,6 @@ function Discover({
         key={`ring-${person.user_id}`}
         type="button"
         className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onClick={() => setDiscoverGallery(0)}
         aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: discoverPhotos.length || 1 })}
         disabled={!person.photo}
       >
@@ -716,6 +726,7 @@ function Discover({
           name={person.display_name}
           photo={person.photo}
           parts={person.ring}
+          onPhotoClick={() => setDiscoverGallery(0)}
         />
         {isAiPhoto(person.photo) && <span className="block text-center text-xs text-muted">{t("aiPhotoLabel")}</span>}
       </button>
@@ -755,7 +766,7 @@ function Discover({
 
   return (
     <>
-      <div className="space-y-[var(--preset-gap,0.75rem)]">
+      <div className="w-full space-y-[var(--preset-gap,0.75rem)]">
         {order.map((id) => (
           <Fragment key={id}>{parts[id]}</Fragment>
         ))}

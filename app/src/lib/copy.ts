@@ -633,6 +633,8 @@ export const COPY = {
     allocationsSummary: "Your intent allocations over the last 7 days, oldest first: {values}",
     allocationsToday: "Today",
     allocationsDaysAgo: "{n}d",
+    activityTitle: "Recent activity",
+    activitySummary: "Activity over the last 7 days: {values}",
     unmatch: "Unmatch",
     chatRemoved: "Chat removed.",
     // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.
