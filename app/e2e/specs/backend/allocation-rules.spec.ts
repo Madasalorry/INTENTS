@@ -107,14 +107,17 @@ test("expiry: refunds the original cost exactly once, only after the 7 days, nev
   // The row's created_at is the database clock; line it up with the simulated clock so days_alive is meaningful.
   await q(`update interests set created_at = $2 where sender_id = $1`, [s, t0.toISOString()]);
   const expires = new Date(t0.getTime() + 7 * DAY);
-  expect(await expireDue(db(), expires), "at the exact expiry instant it is not yet expired").toEqual([]);
+  // expireDue sweeps every pending interest; other tests' interests may expire at these simulated
+  // times too, so only this sender's rows are checked.
+  const mine = (rows: { senderId: string }[]) => rows.filter((x) => x.senderId === s);
+  expect(mine(await expireDue(db(), expires)), "at the exact expiry instant it is not yet expired").toEqual([]);
   expect((await q(`select status from interests where sender_id=$1`, [s]))[0]!.status).toBe("pending");
   const seq = await maxSeq();
   const later = new Date(expires.getTime() + 1);
   const [a, b, c] = await Promise.all([expireDue(db(), later), expireDue(db(), later), expireDue(db(), later)]);
-  expect(a.length + b.length + c.length, "three parallel runs refund once").toBe(1);
+  expect(mine(a).length + mine(b).length + mine(c).length, "three parallel runs refund once").toBe(1);
   expect(await acct(s)).toMatchObject({ balance: 10, daily_spend: 3 });
-  expect(await expireDue(db(), later)).toEqual([]);
+  expect(mine(await expireDue(db(), later))).toEqual([]);
   const ev = await Events.since(seq, [s, r]);
   expect(ev.one("tokens_refunded").props).toMatchObject({ amount_refunded: 3, balance_before: 7, balance_after: 10, reason: "expired", level: "high" });
   expect(ev.one("interest_expired").props.days_alive).toBe(7);
