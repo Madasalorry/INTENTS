@@ -11,6 +11,8 @@
  *
  * Options: --grep <text>  --project <name>  --headed  --keep-server  --no-report
  *          --reuse-db  keep the database from the last run (skip wipe, migrate and seed); for developing the audit
+ *          --changed [base]  run only the specs affected by files changed since base (default origin/main),
+ *                  using e2e/affected.json; runs nothing if no spec is affected. Add --dry-run to only print the pick.
  *          --dev   run the Vite dev server instead of a production build (default is the production build,
  *                  because the dev server's hydration differs from what testers get)
  * Exit code 0 only when nothing failed.
@@ -19,11 +21,28 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, openSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
+import { affectedSpecs, changedFiles } from "./lib/affected.mjs";
 import { APP_ROOT, BASE_URL, LOCAL_PG_URL, PORT, databaseUrl, serverEnv } from "./lib/config.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+
+// --changed: decide which specs to run before any setup, so an empty pick costs nothing.
+let pickedSpecs = null; // null = whole suite
+if (flag("--changed")) {
+  const next = option("--changed");
+  const base = next && !next.startsWith("--") ? next : "origin/main";
+  const pick = affectedSpecs(APP_ROOT, changedFiles(join(APP_ROOT, ".."), base));
+  for (const line of pick.why) console.log(`[e2e] changed: ${line}`);
+  if (pick.all) console.log(`[e2e] --changed vs ${base}: whole suite`);
+  else {
+    pickedSpecs = pick.specs;
+    console.log(`[e2e] --changed vs ${base}: ${pickedSpecs.length ? pickedSpecs.join(" ") : "no specs affected"}`);
+  }
+  if (flag("--dry-run")) process.exit(0);
+  if (pickedSpecs && pickedSpecs.length === 0) process.exit(0);
+}
 
 const OUT = join(APP_ROOT, "e2e", ".out");
 if (!flag("--reuse-db")) rmSync(OUT, { recursive: true, force: true });
@@ -127,7 +146,14 @@ if (option("--grep")) common.push("--grep", option("--grep"));
 if (flag("--headed")) common.push("--headed");
 const only = option("--project");
 let status = 0;
-if (only) {
+if (pickedSpecs) {
+  const files = (dir) => pickedSpecs.filter((f) => (dir === "audit") === f.startsWith("audit/")).map((f) => `e2e/specs/${f}`);
+  const mainFiles = files("main");
+  const auditFiles = files("audit");
+  const main = mainFiles.length ? playwright("main", ["--project=backend", "--project=api", "--project=mechanics", "--project=browser", ...common, ...mainFiles]) : 0;
+  const audit = auditFiles.length ? playwright("audit", ["--project=audit", ...common, ...auditFiles]) : 0;
+  status = main || audit;
+} else if (only) {
   status = playwright(only === "audit" ? "audit" : "main", ["--project", only, ...common]);
 } else {
   const main = playwright("main", ["--project=backend", "--project=api", "--project=mechanics", "--project=browser", ...common]);

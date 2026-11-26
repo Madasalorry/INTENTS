@@ -1,0 +1,28 @@
+{
+  "_comment": "Used by `npm run test:e2e -- --changed [base]`. Paths are relative to the repo root. The first matching rule wins. \"all\" runs the whole suite; [] runs nothing. A changed file under app/ that matches no rule runs the whole suite (safe default).",
+  "rules": [
+    { "match": "^(?!app/)", "specs": [] },
+    { "match": "^app/(docs|archive)/|\\.md$", "specs": [] },
+    { "match": "^app/src/(components|lib)/playground|^app/src/routes/api/playground/", "specs": [] },
+    { "match": "^app/(scripts/[^/]*\\.test\\.mjs|src/.*\\.test\\.ts)$", "specs": [] },
+
+    { "match": "^app/(migrations|seed)/|^app/scripts/(migrate|seed-demo)", "specs": "all" },
+    { "match": "^app/(e2e/(lib|run\\.mjs|global-setup\\.ts|tsconfig\\.json)|playwright\\.config\\.ts|package(-lock)?\\.json|vite\\.config\\.ts)", "specs": "all" },
+    { "match": "^app/src/lib/(intents\\.functions|db|intents-context|env\\.server)\\.ts$|^app/src/lib/auth/", "specs": "all" },
+    { "match": "^app/e2e/report/", "specs": [] },
+    { "match": "^app/e2e/specs/", "specs": "self" },
+
+    { "match": "^app/src/lib/(intents-allocate|intents-allocations|intents-reciprocate|intents-cron)\\.ts$",
+      "specs": ["backend/allocation-rules.spec.ts", "api/interests-api.spec.ts", "browser/03-allocation.spec.ts", "browser/04-recipient.spec.ts", "audit/database-and-analytics-audit.spec.ts"] },
+    { "match": "^app/src/lib/(intents-score|intents-discover|intents-profile|intents-geo|uk-places)\\.",
+      "specs": ["mechanics/ordering-and-visibility.spec.ts", "mechanics/tie-breaks.spec.ts", "browser/02-discovery.spec.ts"] },
+    { "match": "^app/src/lib/intents-autopilot\\.ts$", "specs": ["browser/06-autopilot.spec.ts"] },
+    { "match": "^app/src/lib/(intents-safety|intents-unmatch)\\.ts$", "specs": ["browser/07-safety-confirm.spec.ts", "browser/06-dismissed-list.spec.ts", "mechanics/ordering-and-visibility.spec.ts"] },
+    { "match": "^app/src/lib/intents-mode\\.ts$", "specs": ["browser/08-casual-wording.spec.ts"] },
+    { "match": "^app/src/lib/(published-design|use-published-design|live-design|live-section-order|preview-)", "specs": ["browser/09-published-design-bridge.spec.ts"] },
+    { "match": "^app/src/lib/(intents-(analytics|events|track|metrics|dashboard|ooda|engagement|signups|integrity)|dashboard\\.|track)",
+      "specs": ["audit/dashboard-cross-check.spec.ts", "audit/database-and-analytics-audit.spec.ts"] },
+    { "match": "^app/src/routes/admin/", "specs": ["audit/dashboard-cross-check.spec.ts"] },
+    { "match": "^app/src/(lib/copy\\.ts|components/|routes/|styles\\.css)", "specs": ["browser"] }
+  ]
+}
