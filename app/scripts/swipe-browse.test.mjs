@@ -193,7 +193,7 @@ test("swipe only browses: no like / nope, stamps, hearts or interest calls", () 
 });
 
 test("the wrapper is pan-y, swipes over controls, skips text fields only, and is off for one person", () => {
-  assert.match(component, /const TOUCH_ACTION = "pan-y pinch-zoom";/);
+  assert.match(component, /const TOUCH_ACTION = "pan-y";/);
   assert.match(component, /style=\{\{ touchAction: TOUCH_ACTION \}\}/);
   assert.match(
     component,
