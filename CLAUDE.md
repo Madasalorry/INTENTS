@@ -68,5 +68,9 @@ Pause and remind the owner of these steps, then recommend the cheapest one that 
 4. One session per branch or topic; don't rerun tests another session has already passed on the same commit.
 State the step you recommend and why, then wait for the owner's go-ahead.
 
+## Compact instructions (owner request 2026-11-26)
+When using `/compact`, always keep: current branch, open owner decisions / pins (SIM-01, AUTOPILOT-01, REVIEW-PUBLIC-01, FINAL-LEGAL-01), last concrete test or verification command, and any open security incident. Drop everything else.
+Prefer `/compact` (or `/clear` when switching tasks) once message history exceeds ~150–200 k or a coherent task is finished. Do not reply to pure notification turns (Vercel deploy comments, "still waiting", status bots).
+
 ## Checks
 Run from `app/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Expect 0 failures. Nine retired Grok-template tests are skipped on purpose (see `app/README.md`); don't un-skip them. Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.
