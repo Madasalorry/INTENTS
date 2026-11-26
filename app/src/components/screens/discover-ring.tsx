@@ -38,10 +38,13 @@ export function DiscoverRing({
   name,
   photo,
   parts,
+  onPhotoClick,
 }: {
   name: string;
   photo: string | null;
   parts: RingParts;
+  /** Called when the photo is clicked. */
+  onPhotoClick?: () => void;
 }) {
   const t = useT();
   const id = useId().replace(/:/g, "");
@@ -111,7 +114,16 @@ export function DiscoverRing({
           src={photo}
           alt=""
           // Tighter photo-to-ring padding (owner reference, 2026-11-16).
-          className="absolute inset-[16%] size-[68%] rounded-full border-[3px] border-bg object-cover"
+          className="absolute inset-[16%] size-[68%] rounded-full border-[3px] border-bg object-cover cursor-pointer"
+          onClick={onPhotoClick}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && onPhotoClick) {
+              e.preventDefault();
+              onPhotoClick();
+            }
+          }}
         />
       )}
     </div>

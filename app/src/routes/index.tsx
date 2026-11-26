@@ -708,7 +708,6 @@ function Discover({
         key={`ring-${person.user_id}`}
         type="button"
         className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onClick={() => setDiscoverGallery(0)}
         aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: discoverPhotos.length || 1 })}
         disabled={!person.photo}
       >
@@ -716,6 +715,7 @@ function Discover({
           name={person.display_name}
           photo={person.photo}
           parts={person.ring}
+          onPhotoClick={() => setDiscoverGallery(0)}
         />
         {isAiPhoto(person.photo) && <span className="block text-center text-xs text-muted">{t("aiPhotoLabel")}</span>}
       </button>
