@@ -56,7 +56,7 @@ export function DiscoverRing({
   return (
     <div
       // Fills the available width (owner reference, 2026-11-16): bigger than before, tighter edges.
-      className="relative mx-auto aspect-square w-full max-w-[19rem]"
+      className="relative mx-auto aspect-square w-full max-w-[calc(100vw-30px)]"
       data-testid="discover-ring"
     >
       <svg
