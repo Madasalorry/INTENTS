@@ -14,5 +14,6 @@ export * from "./you";
 export * from "./discover-ring";
 export * from "./profile-ring";
 export * from "./allocations";
+export * from "./recent-activity";
 export * from "./design-context";
 export * from "./swipe-browse";
