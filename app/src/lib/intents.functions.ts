@@ -795,7 +795,9 @@ export const listDiscover = createServerFn({ method: "GET" })
       }
     }
 
-    const items = sorted.map(({ sort: _sort, updated_at: _updated, ...item }) => ({
+    const stripped = sorted
+      .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
+    const items = stripped.map((item) => ({
       ...item,
       activities: activityMap.get(item.user_id) ?? [0, 0, 0, 0, 0, 0, 0],
     }));
