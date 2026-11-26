@@ -408,6 +408,8 @@ export function SwipeBrowse({
     >
       <div
         ref={moveRef}
+        className="w-full"
+        style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "100%" }}
         onAnimationEnd={(event) => {
           if (event.target === event.currentTarget) {
             event.currentTarget.classList.remove("swipe-enter-next", "swipe-enter-previous");
