@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useT } from "./copy-hooks";
+import { dayKey, lastSevenDays } from "./seven-days";
 
 export function RecentActivity({ activities }: { activities: number[] }) {
   const t = useT();
@@ -12,15 +13,7 @@ export function RecentActivity({ activities }: { activities: number[] }) {
   const barW = (svgW - barGap * (bars - 1)) / bars;
   const max = 10;
 
-  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const now = new Date();
-  const dayLabel = (i: number) => {
-    const d = new Date(now);
-    d.setUTCDate(d.getUTCDate() - (bars - 1 - i));
-    return DOW[d.getUTCDay()];
-  };
-
-  const display = activities.slice(0, bars);
+  const display = lastSevenDays(activities);
   const totalSvgH = svgH + labelH + 4;
 
   return (
@@ -58,7 +51,7 @@ export function RecentActivity({ activities }: { activities: number[] }) {
               )}
               <text x={x + barW / 2} y={totalSvgH - 2} textAnchor="middle"
                 fontSize="10" className="fill-muted">
-                {dayLabel(i)}
+                {t(dayKey(i))}
               </text>
             </g>
           );

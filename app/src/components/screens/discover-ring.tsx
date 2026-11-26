@@ -56,7 +56,7 @@ export function DiscoverRing({
   return (
     <div
       // Fills the available width (owner reference, 2026-11-16): bigger than before, tighter edges.
-      className="relative mx-auto aspect-square w-full max-w-[calc(100vw-30px)]"
+      className="relative mx-auto aspect-square w-full max-w-[min(19rem,calc(100vw-30px))]"
       data-testid="discover-ring"
     >
       <svg
@@ -109,23 +109,25 @@ export function DiscoverRing({
           </g>
         ))}
       </svg>
-      {photo && (
-        <img
-          src={photo}
-          alt=""
-          // Tighter photo-to-ring padding (owner reference, 2026-11-16).
-          className="absolute inset-[16%] size-[68%] rounded-full border-[3px] border-bg object-cover cursor-pointer"
-          onClick={onPhotoClick}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === " ") && onPhotoClick) {
-              e.preventDefault();
-              onPhotoClick();
-            }
-          }}
-        />
-      )}
+      {photo &&
+        (onPhotoClick ? (
+          // A real button names the tap target for screen readers; the photo inside stays decorative.
+          <button
+            type="button"
+            onClick={onPhotoClick}
+            aria-label={t("ringPhotoOpen", { name })}
+            className="absolute inset-[16%] size-[68%] rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {/* Tighter photo-to-ring padding (owner reference, 2026-11-16). */}
+            <img src={photo} alt="" className="size-full rounded-full border-[3px] border-bg object-cover" />
+          </button>
+        ) : (
+          <img
+            src={photo}
+            alt=""
+            className="absolute inset-[16%] size-[68%] rounded-full border-[3px] border-bg object-cover"
+          />
+        ))}
     </div>
   );
 }
