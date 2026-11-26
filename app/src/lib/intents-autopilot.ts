@@ -18,8 +18,11 @@
  *
  * Everything it does is by a `demo-*` account, so the existing synthetic tagging
  * (`isSyntheticEvent`) already keeps it out of the main analytics and in the labelled panel.
- * Runs on the tester's own requests (`getMe`, `listInbox`) and on the daily cron. Off unless
- * DEMO_MODE=true, and off with DEMO_AUTOPILOT=off.
+ * Runs on the tester's own requests (`getMe`, `listInbox`) and on the daily cron. On when
+ * DEMO_MODE=true or DEMO_AUTOPILOT=on (owner decision 2026-11-26: production runs the bots without
+ * DEMO_MODE, so the notice, god-mode and photo rules stay as they are); always off with
+ * DEMO_AUTOPILOT=off. Bot accounts are `demo-*`, `sample-*` and `sim-*` (SIM-01), all tagged as
+ * test data by `isSyntheticEvent`.
  */
 
 import { allocateInterest, dayKey, LEVEL_COST, type InterestLevel } from "./intents-allocate.ts";
@@ -141,9 +144,14 @@ export function opensTo(bot: Autopilot, botId: string, testerId: string): boolea
   return bot.initiate > 0 && unit(botId, testerId, "open") < bot.initiate;
 }
 
-/** The autopilot runs only on testing builds, and can be switched off without a deploy of code. */
+/**
+ * The autopilot runs on testing builds (DEMO_MODE=true) or where DEMO_AUTOPILOT=on, and
+ * DEMO_AUTOPILOT=off always stops it, without a deploy of code.
+ */
 export function autopilotEnabled(env: { DEMO_MODE?: string; DEMO_AUTOPILOT?: string }) {
-  return env.DEMO_MODE?.trim() === "true" && env.DEMO_AUTOPILOT?.trim().toLowerCase() !== "off";
+  const flag = env.DEMO_AUTOPILOT?.trim().toLowerCase();
+  if (flag === "off") return false;
+  return env.DEMO_MODE?.trim() === "true" || flag === "on";
 }
 
 export type TickResult = { opened: number; matched: number; dismissed: number };

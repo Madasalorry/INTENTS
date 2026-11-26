@@ -9,7 +9,7 @@
  * Options: --days=30 --seed=20261107 --users=12 --start=2026-11-07 --keep-profiles
  *
  * --keep-profiles: run against a copy of production (a disposable Neon branch). Only this run's own
- * testers (sim-<seed>-NNN) are reset and the demo population is NOT reseeded, so the existing
+ * testers (sim-run-<seed>-NNN) are reset and the demo population is NOT reseeded, so the existing
  * profiles (the AI-photo sim-* / sim-g* / sample-* / demo-* rows, SIM-01) are left exactly as they are.
  */
 import { readFileSync } from "node:fs";
@@ -156,15 +156,18 @@ async function main() {
   const totals = { viewed: 0, sent: 0, opened: 0, matched: 0, dismissed: 0, expired: 0, refunded: 0 };
   try {
     const keepProfiles = process.argv.includes("--keep-profiles");
-    const removed = await resetSimulation(db, keepProfiles ? `sim-${seed}-%` : "sim-%");
+    // On a copy of production the photo sims are sim-20261107-NNN, so this run's testers get their
+    // own prefix and can never collide with (or reset) an existing profile.
+    const prefix = keepProfiles ? `sim-run-${seed}` : `sim-${seed}`;
+    const removed = await resetSimulation(db, keepProfiles ? `${prefix}-%` : "sim-%");
     // Seed the existing 40 fictional demo profiles; this is the app's normal seed path.
     // --keep-profiles leaves the copied production population untouched instead.
     if (!keepProfiles) await seedDemo(db.query, config);
     for (let i = 0; i < users; i++) {
-      await seedTester(db, `sim-${seed}-${String(i + 1).padStart(3, "0")}`, i, start);
+      await seedTester(db, `${prefix}-${String(i + 1).padStart(3, "0")}`, i, start);
     }
     console.log(`Monthly simulation: ${days} days, ${users} synthetic testers, seed ${seed}`);
-    console.log(`Test DB only. Reset ${removed} prior ${keepProfiles ? `sim-${seed}-*` : "sim-*"} accounts.${keepProfiles ? " Existing profiles kept; demo population not reseeded." : ""}`);
+    console.log(`Test DB only. Reset ${removed} prior ${keepProfiles ? `${prefix}-*` : "sim-*"} accounts.${keepProfiles ? " Existing profiles kept; demo population not reseeded." : ""}`);
 
     for (let day = 0; day < days; day++) {
       const now = new Date(start.getTime() + day * DAY + 12 * 60 * 60 * 1000);
@@ -173,7 +176,7 @@ async function main() {
 
       // Synthetic testers browse and occasionally send through the real allocation function.
       for (let i = 0; i < users; i++) {
-        const testerId = `sim-${seed}-${String(i + 1).padStart(3, "0")}`;
+        const testerId = `${prefix}-${String(i + 1).padStart(3, "0")}`;
         const rows = await discoverRows(db, testerId);
         const count = Math.min(rows.length, 1 + Math.floor(random() * 4));
         const viewed = shuffled(random, rows).slice(0, count);
