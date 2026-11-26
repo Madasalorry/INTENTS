@@ -42,7 +42,8 @@ test("the Chat tier words stay Low / Medium / High (owner decision 2026-11-09)",
 });
 
 test("the You graph wording stays within the rules: exact title, no Spent, totals or levels", () => {
-  assert.equal(COPY.standard.allocationsTitle, "Recent intent allocations");
+  // Owner decision 2026-11-26: renamed from "Recent intent allocations".
+  assert.equal(COPY.standard.allocationsTitle, "Recent activity");
   const keys = Object.keys(COPY.standard).filter((key) => key.startsWith("allocations"));
   assert.ok(keys.length >= 5, "the allocations keys exist");
   for (const key of keys) {

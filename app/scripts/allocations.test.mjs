@@ -54,5 +54,5 @@ test("the server function takes no input; the graph has no totals or banned word
   assert.doesNotMatch(block, /inputValidator|data\./);
   const ui = read("components/screens/allocations.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(ui, /Spent|total|level/i);
-  assert.match(read("lib/copy.ts"), /allocationsTitle: "Recent intent allocations"/);
+  assert.match(read("lib/copy.ts"), /allocationsTitle: "Recent activity"/);
 });

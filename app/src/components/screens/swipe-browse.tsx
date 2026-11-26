@@ -23,8 +23,8 @@ const STRIP = "[data-swipe-scroll]";
 /** The kit's sheets, dialogs and menus open inside the same screen; drags on them never browse. */
 const OVERLAY =
   '[role="dialog"], [role="alertdialog"], [role="listbox"], [data-radix-popper-content-wrapper], .overlay-dim';
-/** Vertical scrolling and pinch zoom stay with the browser; horizontal drags come to the swipe. */
-const TOUCH_ACTION = "pan-y pinch-zoom";
+/** Vertical scrolling stays with the browser; horizontal drags and zoom come to the swipe. */
+const TOUCH_ACTION = "pan-y";
 
 type Gesture = {
   id: number;
@@ -408,6 +408,8 @@ export function SwipeBrowse({
     >
       <div
         ref={moveRef}
+        className="w-full"
+        style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "100%" }}
         onAnimationEnd={(event) => {
           if (event.target === event.currentTarget) {
             event.currentTarget.classList.remove("swipe-enter-next", "swipe-enter-previous");

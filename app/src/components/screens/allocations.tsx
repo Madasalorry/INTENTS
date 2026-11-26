@@ -18,8 +18,8 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
   const svgH = 80;
   const labelH = 16;
   const barGap = 8;
-  const totalW = svgW;
-  const barW = (totalW - barGap * (bars - 1)) / bars;
+  const plotW = svgW;
+  const barW = (plotW - barGap * (bars - 1)) / bars;
 
   const barX = (i: number) => i * (barW + barGap);
   const barH = (v: number) => (v / max) * svgH;
@@ -33,7 +33,7 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
     return DOW[d.getUTCDay()];
   };
 
-  const totalSvgH = svgH + labelH + 4;
+  const fullSvgH = svgH + labelH + 4;
 
   return (
     <section className="grid gap-1" aria-labelledby="allocations-title">
@@ -41,7 +41,7 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
         {t("allocationsTitle")}
       </h2>
       <svg
-        viewBox={`0 0 ${svgW} ${totalSvgH}`}
+        viewBox={`0 0 ${svgW} ${fullSvgH}`}
         className="w-full text-accent"
         role="img"
         aria-label={t("allocationsSummary", { values: display.join(", ") })}
@@ -82,7 +82,7 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
               )}
               <text
                 x={x + barW / 2}
-                y={totalSvgH - 2}
+                y={fullSvgH - 2}
                 textAnchor="middle"
                 fontSize="8.5"
                 className="fill-muted"

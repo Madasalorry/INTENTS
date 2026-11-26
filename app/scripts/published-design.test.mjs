@@ -98,7 +98,8 @@ test("the live Discover and You stacks and the main page padding read the layout
   const discover = read("src/routes/index.tsx");
   assert.match(
     discover,
-    /<div className="space-y-\[var\(--preset-gap,0\.75rem\)\]">\s*\{order\.map/,
+    // "w-full" is the full-width Discover design (2026-11-26); the preset gap must still be read.
+    /<div className="(?:w-full )?space-y-\[var\(--preset-gap,0\.75rem\)\]">\s*\{order\.map/,
   );
   const you = read("src/components/screens/you.tsx");
   assert.match(you, /space-y-\[var\(--preset-gap,1rem\)\] motion-fade-in/);
