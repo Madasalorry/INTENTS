@@ -425,6 +425,13 @@ function OtherProfile({
           prompts,
           interests: person.interests,
           line: t("distanceKm", { n: person.distance_km }),
+          ...(list === "discover" && {
+            modules: [
+              { id: "intent", visible: true, look: "pill" },
+              { id: "nameAge", visible: true, placement: "flow" },
+              { id: "location", visible: true, placement: "flow", align: "center", scale: 1.25 },
+            ],
+          }),
         }}
         badge={view.badge ?? undefined}
         matchId={view.match_id}
