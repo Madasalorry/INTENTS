@@ -8,7 +8,7 @@
  * when the changes become permanent.
  */
 
-import { AllocationAborted, allocateInterest, isLevel, type InterestLevel } from "./intents-allocate.ts";
+import { AllocationAborted, allocateInterest, expireDue, isLevel, type InterestLevel } from "./intents-allocate.ts";
 import { isSyntheticInterestId, record } from "./intents-events.ts";
 
 type Row = Record<string, unknown>;
@@ -95,5 +95,90 @@ export async function reciprocateInterest(
     },
   });
   if (!result.ok) return { ok: false, code: result.code, error: result.error };
+  return { ok: true, match_id: matchId, refunded: false };
+}
+
+/**
+ * FREE_RSVP (experimental branch): accept an incoming interest at zero cost. Nothing is spent, no
+ * reply interest is created, `token_accounts` is not touched. The incoming interest is claimed and
+ * the match is created in one transaction, guarded by `matches_one_per_pair` and a pair lock. The
+ * sender already paid when sending; scarcity stays on approaches only. Both people's level on the
+ * match is the level the sender chose (owner choice: mirror the sender's level).
+ */
+export async function acceptInterest(
+  sql: Db,
+  userId: string,
+  interestId: string,
+  now = new Date(),
+  options: { position?: number; sessionId?: string; context?: Record<string, unknown>; impersonatedBy?: string } = {},
+): Promise<ReciprocateResult> {
+  await expireDue(sql, now);
+  const incoming = await sql.query(
+    `select id, sender_id, level from interests where id = $1 and recipient_id = $2 and status = 'pending'`,
+    [interestId, userId],
+  );
+  const row = incoming[0];
+  if (!row) return { ok: false, code: 404, error: "interest_not_found" };
+  const senderId = String(row.sender_id);
+  const level = String(row.level);
+  if (!isLevel(level)) return { ok: false, code: 400, error: "unknown_level" };
+
+  // Blocks and reports close the pair (same rule and neutral answer as the paid path).
+  const closed = await sql.query(
+    `select 1 from blocks
+       where (blocker_id = $1 and blocked_id = $2) or (blocker_id = $2 and blocked_id = $1)
+     union all
+     select 1 from reports
+       where (reporter_id = $1 and reported_id = $2) or (reporter_id = $2 and reported_id = $1)
+     limit 1`,
+    [userId, senderId],
+  );
+  if (closed.length > 0) return { ok: false, code: 409, error: "pair_unavailable" };
+
+  const session = options.sessionId ? { session_id: options.sessionId } : {};
+  const impersonated = options.impersonatedBy ? { impersonated_by: options.impersonatedBy } : {};
+  const matchId = `match-${crypto.randomUUID()}`;
+  try {
+    await sql.transaction(async (tx) => {
+      await tx.query(`select pg_advisory_xact_lock(hashtext($1))`, [[senderId, userId].sort().join("|")]);
+      const claimed = await tx.query(
+        `update interests set status = 'matched', updated_at = now()
+         where id = $1 and recipient_id = $2 and status = 'pending' returning id`,
+        [interestId, userId],
+      );
+      if (claimed.length === 0) throw new AllocationAborted(409, "interest_not_pending");
+      const created = await tx.query(
+        `insert into matches (id, user_a_id, user_b_id, level_a, level_b)
+         values ($1, $2, $3, $4, $4)
+         on conflict do nothing returning id`,
+        [matchId, senderId, userId, level],
+      );
+      if (created.length === 0) throw new AllocationAborted(409, "already_matched");
+      await record(tx.query, "interest_reciprocated", {
+        recipient_id: userId,
+        sender_id: senderId,
+        original_interest_id: interestId,
+        reciprocal_level: level,
+        reciprocal_cost: 0,
+        free_rsvp: true,
+        ...session,
+        ...impersonated,
+      });
+      await record(tx.query, "match_created", {
+        match_id: matchId,
+        user_a_id: senderId,
+        user_b_id: userId,
+        level_a: level,
+        level_b: level,
+        free_rsvp: true,
+        ...(isSyntheticInterestId(interestId) ? { synthetic: true } : {}),
+        ...session,
+        ...impersonated,
+      });
+    });
+  } catch (error) {
+    if (error instanceof AllocationAborted) return { ok: false, code: error.code, error: error.message };
+    throw error;
+  }
   return { ok: true, match_id: matchId, refunded: false };
 }

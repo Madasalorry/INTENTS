@@ -601,6 +601,8 @@ export const COPY = {
     inboxDismissedNote: 'People you chose "Not for me". They are not told.',
     openProfile: "Open profile",
     expressInterestBack: "Express interest back",
+    acceptFree: "Accept",
+    acceptFreeNote: "Accepting is free. You match and can chat.",
     block: "Block",
     report: "Report",
 
