@@ -64,7 +64,7 @@ Source: Google Gemini (owner). Pack table kept as `docs/demo/sim-packs/round-3-p
 | sim-g28 | sim-28.png | Ewan (Ewan Fraser), man, 31 | Dartford | nsa |
 
 ## Simulating activity across the photo profiles (option A)
-`scripts/monthly-sim.mjs --keep-profiles` runs the 30-day simulation against a **disposable copy** of production without touching its profiles: only its own testers (`sim-<seed>-NNN`) are reset, and the demo population is not reseeded. From `app/` on your computer:
+`scripts/monthly-sim.mjs --keep-profiles` runs the 30-day simulation against a **disposable copy** of production without touching its profiles: only its own testers (`sim-run-<seed>-NNN`) are reset, and the demo population is not reseeded. From `app/` on your computer:
 1. Neon console: create branch `sim-run` from `production`; copy its connection string.
 2. `export TEST_DATABASE_URL='<sim-run connection string>'` and `export SIM_FORCE=1` (the branch database is called `neondb`, so the "test" name check must be overridden). **Never point this at production.**
 3. `npm run sim:monthly -- --keep-profiles --days=30 --users=12 | tee sim-run.txt`

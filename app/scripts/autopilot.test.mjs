@@ -185,6 +185,10 @@ test("switch: only on a testing build, and DEMO_AUTOPILOT=off turns it off", () 
   assert.equal(autopilotEnabled({ DEMO_MODE: " true " }), true);
   assert.equal(autopilotEnabled({ DEMO_MODE: "true", DEMO_AUTOPILOT: "off" }), false);
   assert.equal(autopilotEnabled({ DEMO_MODE: "true", DEMO_AUTOPILOT: "OFF" }), false);
+  // Owner decision 2026-11-26: DEMO_AUTOPILOT=on runs the bots without DEMO_MODE; off still wins.
+  assert.equal(autopilotEnabled({ DEMO_AUTOPILOT: "on" }), true);
+  assert.equal(autopilotEnabled({ DEMO_MODE: "false", DEMO_AUTOPILOT: " ON " }), true);
+  assert.equal(autopilotEnabled({ DEMO_AUTOPILOT: "yes" }), false);
 });
 
 // ---------------------------------------------------------------------------------------------

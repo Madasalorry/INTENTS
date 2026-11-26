@@ -28,6 +28,9 @@ test("isSyntheticEvent: seed interests, sample-* / demo-* actors and tagged matc
   assert.equal(isSyntheticEvent({ props: { original_interest_id: "seed-u1" } }), true);
   assert.equal(isSyntheticEvent({ user_id: "sample-sam", props: {} }), true);
   assert.equal(isSyntheticEvent({ user_id: "demo-3", props: {} }), true);
+  // SIM-01: the AI-photo sim-* / sim-g* profiles are simulated accounts too.
+  assert.equal(isSyntheticEvent({ user_id: "sim-g17", props: {} }), true);
+  assert.equal(isSyntheticEvent({ props: { user_a_id: "u1", user_b_id: "sim-20261107-002" } }), true);
   assert.equal(isSyntheticEvent({ props: { user_a_id: "sample-sam", user_b_id: "u1" } }), true);
   assert.equal(isSyntheticEvent({ props: { synthetic: true } }), true);
   assert.equal(isSyntheticEvent({ user_id: "u1", props: { profile_id: "demo-3", interest_id: "int-1" } }), false);

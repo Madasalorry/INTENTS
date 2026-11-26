@@ -138,7 +138,8 @@ export function listPosition(input: { position?: unknown; list?: unknown }) {
  * dashboard and the CSV's `synthetic` column set them apart from real testing.
  */
 export const SYNTHETIC_INTEREST_PREFIX = "seed-";
-const SYNTHETIC_ACCOUNT = /^(sample|demo)-/;
+// sim-* are the AI-photo simulated profiles (SIM-01); they act as autopilot bots too.
+const SYNTHETIC_ACCOUNT = /^(sample|demo|sim)-/;
 
 export function isSyntheticInterestId(id: unknown): boolean {
   return typeof id === "string" && id.startsWith(SYNTHETIC_INTEREST_PREFIX);

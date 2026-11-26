@@ -54,7 +54,7 @@ Defined in `seed/demo.config.json` under `personas`, assigned per profile with `
 
 - **On the tester's own requests:** `getMe` (app load) and `listInbox`, for that tester only, at most once per 20 seconds per server. Best effort: a failure is logged and never slows or breaks the page.
 - **Daily cron:** `/api/cron/expire` (03:00 UTC) runs a sweep over testers after expiry and the retention purge, so slow replies land for people who have not opened the app. The response includes `autopilot: { opened, matched, dismissed }`.
-- **Only on a testing build:** `DEMO_MODE=true`. `DEMO_AUTOPILOT=off` switches it off without touching data or code (profiles keep their stored behaviour and simply do nothing).
+- **Only on a testing build:** `DEMO_MODE=true`, or production with `DEMO_AUTOPILOT=on` (owner decision 2026-11-26; the AI-photo `sim-*` / `sample-*` profiles can be bots too, see `docs/demo/sim-packs/autopilot-photo-profiles.sql`). `DEMO_AUTOPILOT=off` switches it off without touching data or code (profiles keep their stored behaviour and simply do nothing).
 
 First use on an existing tester base: each tester can receive up to 3 opening interests at their next load (their joined time is long past).
 
