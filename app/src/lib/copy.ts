@@ -636,6 +636,15 @@ export const COPY = {
     allocationsDaysAgo: "{n}d",
     activityTitle: "Recent activity",
     activitySummary: "Activity over the last 7 days: {values}",
+    // Short UTC weekday labels under the 7-day bars (Sunday first, as Date.getUTCDay()).
+    daySun: "Sun",
+    dayMon: "Mon",
+    dayTue: "Tue",
+    dayWed: "Wed",
+    dayThu: "Thu",
+    dayFri: "Fri",
+    daySat: "Sat",
+    ringPhotoOpen: "View {name}'s photos",
     unmatch: "Unmatch",
     chatRemoved: "Chat removed.",
     // Unmatch confirm (docs/12, owner decision 2026-11-03). Buttons reuse unmatch / notNow.

@@ -1,5 +1,5 @@
-import { useId } from "react";
 import { useT } from "./copy-hooks";
+import { dayKey, lastSevenDays } from "./seven-days";
 
 /**
  * Your own recent intent allocations (docs/12, docs/15 A10): 7 vertical bars, today rightmost
@@ -8,10 +8,8 @@ import { useT } from "./copy-hooks";
  */
 export function RecentAllocations({ tokens, max }: { tokens: number[]; max: number }) {
   const t = useT();
-  const maskId = useId().replace(/:/g, "");
-
-  // tokens arrives oldest-first, today last — display order unchanged (today = rightmost).
-  const display = tokens;
+  // tokens arrives oldest-first, today last (today = rightmost); always exactly 7 bars.
+  const display = lastSevenDays(tokens);
 
   const bars = 7;
   const svgW = 320;
@@ -23,15 +21,6 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
 
   const barX = (i: number) => i * (barW + barGap);
   const barH = (v: number) => (v / max) * svgH;
-
-  // Day-of-week labels: i=0 is oldest (6 days ago), i=6 is today
-  const now = new Date();
-  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const dayLabel = (i: number) => {
-    const d = new Date(now);
-    d.setUTCDate(d.getUTCDate() - (bars - 1 - i));
-    return DOW[d.getUTCDay()];
-  };
 
   const fullSvgH = svgH + labelH + 4;
 
@@ -87,7 +76,7 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
                 fontSize="8.5"
                 className="fill-muted"
               >
-                {dayLabel(i)}
+                {t(dayKey(i))}
               </text>
             </g>
           );

@@ -16,7 +16,6 @@ const config = JSON.parse(readFileSync(join(__dir, "../seed/demo.config.json"), 
 
 // --- Inline the pure functions so this runs without TSX/bundler ---
 
-const INTENTS = ["relationship", "dating", "drinks", "not_sure", "explore", "nsa"];
 const SPECTRUM = ["relationship", "dating", "drinks", "explore", "nsa"];
 const LEVEL_COST = { standard: 1, high: 3, strong: 5 };
 const LEVEL_BOOST = { standard: 0, high: 5, strong: 7 };
