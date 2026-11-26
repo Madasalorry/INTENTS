@@ -55,6 +55,7 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
+  RecentActivity,
   S,
   StaticProfileRing,
   type IconSlotId,
@@ -657,6 +658,7 @@ function You() {
 const DISCOVER_SECTIONS = [
   { id: "ring", from: ["ring"] },
   { id: "profile", from: ["card", "level"] },
+  { id: "activity", from: ["activity"] },
   { id: "nav", from: [] },
 ] as const;
 
@@ -743,6 +745,7 @@ function Discover({
         onPhotos={(photos) => setGalleryOf({ id: person.user_id, photos })}
       />
     ),
+    activity: <RecentActivity key={`activity-${person.user_id}`} activities={person.activities} />,
     nav:
       items.length > 1 ? (
         <BrowseNav

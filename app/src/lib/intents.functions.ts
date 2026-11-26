@@ -717,7 +717,7 @@ export const listDiscover = createServerFn({ method: "GET" })
     }
     await ensureCoordinates(sql.query.bind(sql));
     const rows = await discoverRows(sql, context.userId);
-    const items = rows
+    const sorted = rows
       .filter((row) =>
         intentCompatible(row.viewer_intent, row.viewer_deal, row.intent, row.other_deal),
       )
@@ -767,8 +767,38 @@ export const listDiscover = createServerFn({ method: "GET" })
           updated_at: row.updated_at,
         };
       })
-      .sort((a, b) => b.sort - a.sort || newestFirst(a.updated_at, b.updated_at))
-      .map(({ sort: _sort, updated_at: _updated, ...item }) => item);
+      .sort((a, b) => b.sort - a.sort || newestFirst(a.updated_at, b.updated_at));
+
+    // Fetch the last 7 UTC days of sent-interest counts for each visible profile.
+    // Used by RecentActivity on the Discover card. Applies to all profiles including
+    // automated sample/sim profiles — the query is purely a count over the interests
+    // table with no autopilot-specific filtering.
+    const userIds = sorted.map((r) => r.user_id);
+    const activityMap = new Map<string, number[]>();
+    for (const uid of userIds) activityMap.set(uid, [0, 0, 0, 0, 0, 0, 0]);
+    if (userIds.length > 0) {
+      const actRows = await sql.query<{ sender_id: string; day_offset: number; cnt: number }>(
+        `select sender_id,
+                (current_date at time zone 'UTC') - date_trunc('day', created_at at time zone 'UTC') as day_offset,
+                count(*)::int as cnt
+         from interests
+         where sender_id = any($1)
+           and created_at >= (current_date at time zone 'UTC') - interval '6 days'
+         group by sender_id, day_offset`,
+        [userIds],
+      );
+      for (const r of actRows) {
+        const arr = activityMap.get(r.sender_id);
+        if (!arr) continue;
+        const idx = 6 - Number(r.day_offset); // oldest = index 0, today = index 6
+        if (idx >= 0 && idx < 7) arr[idx] = Math.min(10, Number(r.cnt));
+      }
+    }
+
+    const items = sorted.map(({ sort: _sort, updated_at: _updated, ...item }) => ({
+      ...item,
+      activities: activityMap.get(item.user_id) ?? [0, 0, 0, 0, 0, 0, 0],
+    }));
     await noteDiscoverShown(
       sql,
       context.userId,
