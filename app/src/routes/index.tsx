@@ -55,6 +55,7 @@ import {
   ProfileCardView,
   YouView,
   DiscoverRing,
+  RecentActivity,
   S,
   StaticProfileRing,
   type IconSlotId,
@@ -657,6 +658,7 @@ function You() {
 const DISCOVER_SECTIONS = [
   { id: "ring", from: ["ring"] },
   { id: "profile", from: ["card", "level"] },
+  { id: "activity", from: ["activity"] },
   { id: "nav", from: [] },
 ] as const;
 
@@ -714,7 +716,7 @@ function Discover({
       <button
         key={`ring-${person.user_id}`}
         type="button"
-        className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="w-full px-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-label={t("photoViewerOpen", { name: person.display_name, n: 1, total: discoverPhotos.length || 1 })}
         disabled={!person.photo}
       >
@@ -743,6 +745,7 @@ function Discover({
         onPhotos={(photos) => setGalleryOf({ id: person.user_id, photos })}
       />
     ),
+    activity: <RecentActivity key={`activity-${person.user_id}`} activities={person.activities} />,
     nav:
       items.length > 1 ? (
         <BrowseNav

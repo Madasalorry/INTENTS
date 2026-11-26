@@ -1,42 +1,38 @@
 import { useId } from "react";
 import { useT } from "./copy-hooks";
 
-/**
- * Recent activity for a viewed profile in Discover: a bar chart of activity level per UTC day
- * for the last 7 days, oldest first, today last, on a 0 to 10 scale. No numbers shown.
- * Today's bar is unfilled (outline only); previous days are filled by activity level.
- */
 export function RecentActivity({ activities }: { activities: number[] }) {
   const t = useT();
   const gradientId = useId().replace(/:/g, "");
-  const w = 280;
-  const h = 120;
-  const barWidth = 24;
-  const gap = 8;
+  const bars = 7;
+  const svgW = 280;
+  const svgH = 100;
+  const labelH = 18;
+  const barGap = 6;
+  const barW = (svgW - barGap * (bars - 1)) / bars;
   const max = 10;
 
-  // Calculate bar positions for 7 bars
-  const barSpacing = barWidth + gap;
-  const totalWidth = barSpacing * 7 - gap;
-  const startX = (w - totalWidth) / 2;
-
-  const getDayLabel = (i: number) => {
-    const days = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
-    return days[i];
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const now = new Date();
+  const dayLabel = (i: number) => {
+    const d = new Date(now);
+    d.setUTCDate(d.getUTCDate() - (bars - 1 - i));
+    return DOW[d.getUTCDay()];
   };
 
-  const y = (v: number) => h - (v / max) * (h - 12);
+  const display = activities.slice(0, bars);
+  const totalSvgH = svgH + labelH + 4;
 
   return (
-    <section className="grid gap-2" aria-labelledby="activity-title">
+    <section className="grid gap-1 px-[15px]" aria-labelledby="activity-title">
       <h2 id="activity-title" className="text-sm font-semibold">
         {t("activityTitle")}
       </h2>
       <svg
-        viewBox={`0 0 ${w} ${h + 24}`}
+        viewBox={`0 0 ${svgW} ${totalSvgH}`}
         className="w-full"
         role="img"
-        aria-label={t("activitySummary", { values: activities.join(", ") })}
+        aria-label={t("activitySummary", { values: display.join(", ") })}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -44,56 +40,27 @@ export function RecentActivity({ activities }: { activities: number[] }) {
             <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.2" />
           </linearGradient>
         </defs>
-
-        {/* Bars */}
-        {activities.map((v, i) => {
-          const x = startX + i * barSpacing;
-          const barHeight = (v / max) * (h - 12);
-          const isToday = i === activities.length - 1;
-
+        {display.map((v, i) => {
+          const x = i * (barW + barGap);
+          const isToday = i === bars - 1;
+          const h = Math.max(0, (v / max) * svgH);
           return (
             <g key={i}>
               {isToday ? (
-                // Today: outline only
-                <rect
-                  x={x}
-                  y={y(v)}
-                  width={barWidth}
-                  height={barHeight}
-                  fill="none"
-                  stroke="var(--color-accent)"
-                  strokeWidth="1.2"
-                />
+                <rect x={x} y={0} width={barW} height={svgH} rx={barW / 4}
+                  fill="none" stroke="var(--color-accent)" strokeWidth="1.5" opacity={0.4} />
               ) : (
-                // Previous days: filled
-                <rect
-                  x={x}
-                  y={y(v)}
-                  width={barWidth}
-                  height={barHeight}
-                  fill={`url(#${gradientId})`}
-                  stroke="var(--color-accent)"
-                  strokeWidth="0.6"
-                />
+                h > 0 && (
+                  <rect x={x} y={svgH - h} width={barW} height={h}
+                    rx={Math.min(barW / 4, h / 2)}
+                    fill={`url(#${gradientId})`} stroke="var(--color-accent)" strokeWidth="0.6" />
+                )
               )}
+              <text x={x + barW / 2} y={totalSvgH - 2} textAnchor="middle"
+                fontSize="10" className="fill-muted">
+                {dayLabel(i)}
+              </text>
             </g>
-          );
-        })}
-
-        {/* Day labels */}
-        {activities.map((_, i) => {
-          const x = startX + i * barSpacing + barWidth / 2;
-          return (
-            <text
-              key={`label-${i}`}
-              x={x}
-              y={h + 16}
-              textAnchor="middle"
-              fontSize="12"
-              className="fill-muted"
-            >
-              {getDayLabel(i)}
-            </text>
           );
         })}
       </svg>
