@@ -30,14 +30,15 @@ Sender still pays 1/3/5 to send (`allocateInterest` unchanged). Recipient sees t
 4. Daily allowance stays 10.
 5. Docs and `CLAUDE.md` notes are edited on this branch only.
 
-**PENDING, owner to confirm in writing before Phase 1**
-6. Autopilot bots: switch to free accept (`acceptInterest`), or keep paid replies. Free accept touches the AUTOPILOT-01 pin and the "no shortcuts" sentence in `CLAUDE.md`, and the persona's reply level then no longer matters.
+6. **Confirmed by the owner 2026-11-26:** autopilot bots switch to free accept (`acceptInterest`). This touches the AUTOPILOT-01 pin and the "no shortcuts" sentence in `CLAUDE.md` (reword on this branch only), and the persona's reply level then no longer matters.
 
-## Known remaining work (do only this)
-a. Bots call `acceptInterest`, if decision 6 is yes; update their tests.
-b. Metrics/dashboard: `intents-metrics.ts` ("replied" terminal, `dashEqReplies` wording, `seedReplied`) and `intents-ooda.ts` (`reciprocal_level`) now see free accepts; adjust labels or filters so they are not read as paid replies.
-c. Docs and `CLAUDE.md` notes on this branch only (reply cost, bots).
-d. Record the known quirk below; do not change it.
+**PENDING:** none.
+
+## Remaining work (status 2026-11-26: a to d DONE locally in the working tree, awaiting the owner's go to commit)
+a. DONE: bots call `acceptInterest` (`intents-autopilot.ts`, was the `reciprocateInterest` call near line 245); tests in `autopilot.test.mjs` updated (21 pass).
+b. DONE (copy only): metrics/dashboard: `intents-metrics.ts` ("replied" terminal, `dashEqReplies` wording, `seedReplied`) and `intents-ooda.ts` (`reciprocal_level`) now see free accepts; adjust labels or filters so they are not read as paid replies.
+c. DONE: docs and `CLAUDE.md` notes on this branch only (reply cost, bots).
+d. DONE: quirk recorded in README, docs/13 and CLAUDE.md.
 
 **Known quirk (do not fix):** the accepter's Chat card shows the sender's level as `You · …`, a level they did not choose or pay for. This contradicts the card's usual meaning ("each person sees only their own level"). Accepted for the experiment; note it in the README and the final summary.
 
@@ -61,7 +62,7 @@ d. Record the known quirk below; do not change it.
 
 ## Next steps, in order
 1. Owner fixes the private preview and runs the README test on the free-rsvp environment.
-2. Owner confirms Production variables are clean and answers decision 6.
+2. Owner confirms Production variables are clean.
 3. Owner commits and pushes this file, or pastes it into the prompt.
 4. Claude Code does items a to d, runs local checks, then waits for "go".
 5. Tag and Neon snapshot; CI; owner review.
