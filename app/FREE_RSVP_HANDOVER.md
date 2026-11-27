@@ -34,7 +34,7 @@ Sender still pays 1/3/5 to send (`allocateInterest` unchanged). Recipient sees t
 
 **PENDING:** none.
 
-## Remaining work (status 2026-11-26: a to d DONE locally in the working tree, awaiting the owner's go to commit)
+## Remaining work (status 2026-11-27: a to d DONE and pushed; draft PR #175 CI green on 8ba3a4c; tag `pre-free-rsvp` and Neon snapshot `pre-free-rsvp-2026-11-27` exist)
 a. DONE: bots call `acceptInterest` (`intents-autopilot.ts`, was the `reciprocateInterest` call near line 245); tests in `autopilot.test.mjs` updated (21 pass).
 b. DONE (copy only): metrics/dashboard: `intents-metrics.ts` ("replied" terminal, `dashEqReplies` wording, `seedReplied`) and `intents-ooda.ts` (`reciprocal_level`) now see free accepts; adjust labels or filters so they are not read as paid replies.
 c. DONE: docs and `CLAUDE.md` notes on this branch only (reply cost, bots).
@@ -54,10 +54,10 @@ d. DONE: quirk recorded in README, docs/13 and CLAUDE.md.
 - Owner configures Vercel and Neon; the agent never needs connection strings and never asks to disable permission prompts.
 - Start with a short outline and options; keep token use low.
 
-## Rollback points (not created yet; each needs the owner's go)
-- Git tag `pre-free-rsvp` on `764f2cd`.
+## Rollback points (created)
+- Git tag `pre-free-rsvp` on `764f2cd` (created 2026-11-27).
 - Vercel: keep the last `main` production deployment (`764f2cd`); "Promote to Production" is the instant rollback. This change has no migration.
-- Neon: snapshot/branch of `production` before any merge.
+- Neon: snapshot `pre-free-rsvp-2026-11-27` of `production` (taken 2026-11-27).
 - After a merge: `git revert` the merge commit. Existing free-accepted matches stay valid.
 
 ## Next steps, in order
