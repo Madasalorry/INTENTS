@@ -31,6 +31,6 @@ test("the card shows the photo in a plain ring tinted by level (no segments, no 
   assert.match(body, /borderColor: LEVEL_RING\[item\.level\]/);
   assert.match(card, /standard: "var\(--tier-low, #7cc7ff\)"[\s\S]*high: "var\(--tier-medium, #8f8cff\)"[\s\S]*strong: "var\(--tier-high, #a96bff\)"/);
   assert.doesNotMatch(body, /DiscoverRing|ringParts|<svg|%/);
-  for (const k of ["openProfile", "notForMe", "expressInterestBack", "block", "report"]) assert.match(body, new RegExp(`"${k}"`), k);
+  for (const k of ["openProfile", "notForMe", "acceptFree", "block", "report"]) assert.match(body, new RegExp(`"${k}"`), k);
   assert.match(body, /\{item\.badge\}/);
 });
