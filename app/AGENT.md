@@ -67,3 +67,127 @@ A live preview for trying display changes on the real screens (Landing, Onboardi
 - Reciprocate creates one match. Tokens stay spent.
 - A Serious Relationship deal-breaker still shows Dating, and hides Short-term or FWB.
 - Block, report, and flag do not notify the other person and do not refund.
+
+## Session Agent Delegation Rules
+
+How to decide whether a session needs agents, which model and effort each task gets, and who is accountable. These rules sit on top of the locked product rules in `../CLAUDE.md`; delegation never relaxes them.
+
+### 1. General principle
+
+Use session agents when parallel work offers a genuine advantage. Do not create agents to make a task look more sophisticated. Prefer one agent for straightforward, self-contained work.
+
+**Primary session: coordinator and decision-maker.** The primary Claude Code session is always responsible for overall control of the task. It must:
+
+- Understand and retain the overall project context and objectives.
+- Decide how work is divided and delegated.
+- Select appropriate models and effort levels.
+- Assign clearly defined tasks to specialist session agents.
+- Coordinate dependencies and prevent conflicting work.
+- Review and evaluate all agent findings and proposed changes.
+- Resolve conflicting recommendations.
+- Decide what is implemented and integrated.
+- Verify the combined result and report completion.
+
+**Session agents are specialists, not independent project managers.** They may investigate, recommend, implement assigned changes and report results. They must not redefine objectives, change established product decisions or override instructions from the primary session. The primary session has final decision-making authority.
+
+### 2. Model routing
+
+Ultracode is a **session** setting only. Agent-start accepts effort: low, medium, high, xhigh, max. You cannot set Ultracode on a subagent.
+
+| Task | Model | Effort | Ultracode |
+|------|-------|--------|-----------|
+| Mechanical (rename, comment, stub, run existing test) | Haiku | low/medium | No |
+| Standard implementation following existing pattern | Sonnet | medium/high | No |
+| Token economics, match, safety, expiry, filters, concurrency | Opus | high/xhigh | Yes (new session) |
+| New abstraction or conflicting locked docs | Opus | xhigh | Yes (new session) |
+| High-risk review / invariant check | Opus | high/xhigh | Yes (new session preferred) |
+
+**Ultra discipline** (Ultracode session): test first, small diff, invariant comment + assertion, re-run behavioural tests, 5-line checklist. Stop if >200 lines or two failed attempts.
+
+**Mismatch prompt** (applies only to the Ultracode rows above: emit and stop if the task needs Ultracode and the session does not have it; for all other rows, just proceed or pick the model and effort yourself):
+
+> **Model/mode mismatch**  
+> Current: [model] / [effort] / Ultracode [yes/no]  
+> Task: [short]  
+> Recommended: [model] / [effort] / Ultracode [yes/no]  
+> Ultracode must be set on the session itself.  
+> Options: 1) switch here  2) new session with correct settings (preferred if Ultracode needed)  3) proceed with risk acknowledged.
+
+Coordinator: Sonnet (medium/high, Ultracode off). Spawn Haiku for mechanical work. For Ultracode tickets prefer a new session over a subagent. Hand over only the relevant locked doc + service + test.
+
+### 3. Delegation rules
+
+Delegate independent work only where parallel execution offers a genuine advantage. Examples:
+
+- One agent reviews frontend changes.
+- One agent reviews backend and database changes.
+- One agent checks test coverage and regression risks.
+- One agent reviews security implications.
+
+For larger workflows, the primary session coordinates the agents and distributes investigation or implementation tasks. Tasks that need Ultracode follow the routing in section 2.
+
+The primary session must:
+
+- Define the boundaries of each agent's responsibility.
+- Make sure agents do not duplicate work.
+- Coordinate shared-file modifications.
+- Review outputs before integrating them.
+- Resolve dependencies between specialist tasks.
+
+Do not give several agents the same task unless independent verification is specifically useful.
+
+### 4. Agent instructions
+
+Every delegated task must include:
+
+- A clearly defined objective.
+- The relevant files or areas of the repository.
+- The specific expected deliverables.
+- Any restrictions or established project decisions (point to the relevant locked rules in `../CLAUDE.md`).
+- Whether the agent may modify files or is investigation-only.
+- Any dependencies on other agents or tasks.
+
+Agents must report findings, changes made, tests performed and outstanding assumptions.
+
+Agents must not independently:
+
+- Change shared architecture or established product mechanics.
+- Modify another agent's assigned work without coordination.
+- Change project configuration or deployment settings without approval.
+- Merge branches or deploy changes.
+
+### 5. Token efficiency
+
+- Use one agent for simple tasks.
+- Delegate only work that can genuinely happen independently.
+- Do not give every agent the full project history. Provide relevant files, context and instructions only.
+- Prefer concise findings over lengthy summaries.
+- Do not repeat investigations already completed.
+- Reuse existing test results and documentation.
+- Avoid repeated reviews that add no assurance.
+- Stop agents once their assigned deliverables are complete.
+
+The primary session consolidates specialist findings rather than reproducing their investigations.
+
+### 6. Final verification
+
+The primary session must review all delegated outputs before integrating changes. For code changes:
+
+- Inspect the combined changes.
+- Check for conflicts and unintended overlapping modifications.
+- Run the relevant tests (see "Checks" in `../CLAUDE.md`).
+- Check for regressions.
+- Verify that established product mechanics remain unchanged.
+
+For GitHub pull requests and merges, keep human approval requirements. No agent may treat its own successful task completion as approval to merge or deploy.
+
+### 7. Reporting
+
+At completion, the primary session gives a concise summary of:
+
+- Agents used and their responsibilities.
+- Model / effort choices, where relevant.
+- Changes made and integrated.
+- Tests executed and results.
+- Outstanding risks or decisions.
+- Any work deliberately left for later.
