@@ -276,8 +276,8 @@ export function PhotoViewer({
   );
 }
 
-/** Local, so this file has no dependency on `motion` — just `matchMedia`. */
-function useReducedMotion(): boolean {
+/** Plain `matchMedia`, no dependency on `motion`. Shared with any other gesture that needs it. */
+export function useReducedMotion(): boolean {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
