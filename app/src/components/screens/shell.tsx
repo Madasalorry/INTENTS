@@ -281,6 +281,9 @@ export function AppShell({
             <T k="devModeLabel" />
           </span>{" "}
           <T k="devModeBody" />
+          <span className="mt-1 block text-white">
+            <T k="npcNotice" />
+          </span>
         </p>
       )}
       <header className="mb-6 flex items-center justify-between">

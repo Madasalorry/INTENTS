@@ -56,6 +56,7 @@ export const COPY = {
     notAllowed: "This preview is private. Sign out to switch account.",
     devModeLabel: "DEV MODE",
     devModeBody: "Private test. Everyone here is a sample profile.",
+    npcNotice: "Warning: Demo contains autonomous NPCs. Pls engage if they approach you. or if you fancy one of them ;)",
 
     // App shell
     loadingAllowance: "Loading your allowance…",
