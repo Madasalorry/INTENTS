@@ -23,6 +23,9 @@ import { join } from "node:path";
 import pg from "pg";
 import { affectedSpecs, changedFiles } from "./lib/affected.mjs";
 import { APP_ROOT, BASE_URL, LOCAL_PG_URL, PORT, databaseUrl, serverEnv } from "./lib/config.mjs";
+import { displayKnownIssues } from "./lib/show-known-issues.mjs";
+import { captureFailures } from "./lib/capture-failures.mjs";
+import { compactFailures } from "./lib/compact-failures.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -43,6 +46,9 @@ if (flag("--changed")) {
   if (flag("--dry-run")) process.exit(0);
   if (pickedSpecs && pickedSpecs.length === 0) process.exit(0);
 }
+
+// Display known issues before running tests
+displayKnownIssues();
 
 const OUT = join(APP_ROOT, "e2e", ".out");
 if (!flag("--reuse-db")) rmSync(OUT, { recursive: true, force: true });
@@ -167,4 +173,18 @@ if (!flag("--no-report")) {
   if (r.status !== 0) status = status || 3;
 }
 console.log(existsSync(join(OUT, "REPORT.md")) ? `[e2e] report: e2e/.out/REPORT.md` : "[e2e] no report written");
+
+// Capture failures and update knowledge base
+if (!flag("--no-report")) {
+  try {
+    const hasNew = captureFailures();
+    compactFailures();
+    if (hasNew) {
+      console.log("[e2e] 📚 Check docs/e2e-failures.md for new failure patterns");
+    }
+  } catch (err) {
+    console.error("[e2e] warning: could not update failure knowledge base:", err.message);
+  }
+}
+
 process.exit(status ? 1 : 0);

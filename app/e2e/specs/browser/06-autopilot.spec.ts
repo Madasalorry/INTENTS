@@ -127,20 +127,23 @@ test("a tester opens to a bot that answers with interest back: a real match, a s
     });
     expect((await interestRow(interestId))!.status).toBe("pending");
 
-    // the bot answers on the next sweep, through the same spend-and-match code as a person
+    // the bot accepts on the next sweep via acceptInterest (Free_RSVP: free, no reply interest)
     const did = await tick();
     expect(did.matched).toBeGreaterThanOrEqual(1);
     const match = (await q(`select * from matches where user_a_id=$1 and user_b_id=$2`, [tester.userId, bot.id]))[0]!;
     expect(match, "a match exists, tester first").toBeTruthy();
-    expect([match.level_a, match.level_b, match.active]).toEqual(["high", "standard", true]);
-    const reply = (await q(`select * from interests where sender_id=$1 and recipient_id=$2`, [bot.id, tester.userId]))[0]!;
-    expect([reply.level, Number(reply.cost), reply.status, (await interestRow(interestId))!.status]).toEqual(["standard", COST.standard, "matched", "matched"]);
+    // Both levels mirror the sender's (tester's) level — Free_RSVP rule
+    expect([match.level_a, match.level_b, match.active]).toEqual(["high", "high", true]);
+    // No reply interest: acceptInterest does not create one
+    expect((await q(`select 1 from interests where sender_id=$1 and recipient_id=$2`, [bot.id, tester.userId])).length).toBe(0);
+    expect((await interestRow(interestId))!.status).toBe("matched");
     expect(await account(tester.userId), "the tester paid only for their own interest; no refund, nothing taken").toMatchObject({ balance: 7, daily_spend: 3 });
 
-    // exactly one match, one reciprocation and one reply spend, in order
-    const spent = await botSpend(bot.id, reply.id);
-    expect(spent).toHaveLength(1);
-    expect(spent[0]!.props).toMatchObject({ cost: 1, reciprocal: true, original_interest_id: interestId });
+    // bot accepted via interest_reciprocated event with free_rsvp flag; no tokens_spent for the bot
+    const recipEvt = (await q(`select * from events where name='interest_reciprocated' and props->>'original_interest_id'=$1`, [interestId]))[0]!;
+    expect(recipEvt.props.reciprocal_cost, "free accept has zero cost").toBe(0);
+    expect(recipEvt.props.free_rsvp, "free_rsvp flag set").toBe(true);
+    expect(await botSpend(bot.id, interestId), "bot never spends tokens on a free accept").toHaveLength(0);
     await tick(); await tick();
     expect(await q(`select 1 from matches where user_a_id=$1 or user_b_id=$1`, [tester.userId])).toHaveLength(1);
 
@@ -163,7 +166,8 @@ test("a tester opens to a bot that answers with interest back: a real match, a s
     const all = new Events(events);
     expect(all.count("match_created")).toBe(1);
     const created = all.one("match_created");
-    expect(created.props).toMatchObject({ user_a_id: tester.userId, user_b_id: bot.id, level_a: "high", level_b: "standard" });
+    // Free_RSVP: both match levels mirror the sender's (tester's) level
+    expect(created.props).toMatchObject({ user_a_id: tester.userId, user_b_id: bot.id, level_a: "high", level_b: "high" });
     const back = all.one("interest_reciprocated");
     expect([back.subject_id, back.account_type]).toEqual([bot.id, "demo"]);
     expect(all.count("tokens_refunded")).toBe(0);
