@@ -1,6 +1,6 @@
 # INTENTS [Parked]: session triage and agent brief
 
-> **Superseded for status.** This is the first-pass triage written on 2026-11-27. The final outcome (26 archived, 3 open) is in `app/docs/demo/PARKED_SESSIONS_CLEANUP_HISTORY.md`.
+> **Superseded for status.** This is the first-pass triage written on 2026-11-27. The final outcome (26 archived, 3 open at the time; statuses refreshed 2026-11-28, `Free_RSVP` and #28/#29 have since moved on) is in `app/docs/demo/PARKED_SESSIONS_CLEANUP_HISTORY.md`.
 
 Generated 2026-11-27 from `list_sessions` (30 sessions besides the one that wrote this) plus `git fetch origin`.
 Caveat: the session API does not expose the "[Parked]" group label, so this covers every INTENTS session listed. Remove any that are not in the group.
