@@ -147,8 +147,9 @@
  * fade. Twice the --motion-duration (0.3 s by default), like the kit's sheets; 0 turns it off.
  * No bounce, no tilt, no labels. Reduced-motion users get none.
  */
-@keyframes swipe-in-from-right { from { opacity: 0; transform: translateX(33%); } }
-@keyframes swipe-in-from-left { from { opacity: 0; transform: translateX(-33%); } }
+/* QA: on 20 swipes in SwipeBrowse no adjacent-card pixels should be visible — cards enter from 100% off-screen */
+@keyframes swipe-in-from-right { from { opacity: 0; transform: translateX(100%); } }
+@keyframes swipe-in-from-left { from { opacity: 0; transform: translateX(-100%); } }
 @utility swipe-settle {
   transition-property: transform;
   transition-duration: calc(var(--motion-duration, 0.15) * 2 * 1s);

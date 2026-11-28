@@ -72,5 +72,21 @@ State the step you recommend and why, then wait for the owner's go-ahead.
 When using `/compact`, always keep: current branch, open owner decisions / pins (SIM-01, AUTOPILOT-01, REVIEW-PUBLIC-01, FINAL-LEGAL-01), last concrete test or verification command, and any open security incident. Drop everything else.
 Prefer `/compact` (or `/clear` when switching tasks) once message history exceeds ~150–200 k or a coherent task is finished. Do not reply to pure notification turns (Vercel deploy comments, "still waiting", status bots).
 
+### Aggressive compact triggers (overnight / cost-control sessions)
+Compact immediately (drop all but the summary above) when ANY of these is true:
+1. Context approaching or over 100 k tokens (prepare) or reaches 150 k (force now).
+2. Just finished a numbered step — always compact before starting the next.
+3. A tool sequence has run for more than 3–4 calls or produced large output.
+4. About to re-read a file or area already summarised earlier in the session.
+5. Repeated or low-value history accumulating.
+
+### Cost-control self-monitoring
+- After every step and long tool sequence, check usage stats or estimate conservatively.
+- Stop the run and write a handoff if weekly allowance ≤ 10 % or 5-hour limit > 5 %.
+- Never start a new numbered step when near either limit.
+
+### Ignore-notification rule
+Do not reply to pure notification turns: Vercel deploy comments, CI status bots, "still waiting", empty acks, or any turn with no new human instruction.
+
 ## Checks
 Run from `app/`: `npm run typecheck`, then `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres whose name contains `test`. Run `npm run db:migrate` against that database first. Expect 0 failures. Nine retired Grok-template tests are skipped on purpose (see `app/README.md`); don't un-skip them. Migrations go through `scripts/migrate.mjs` only, and each new one is a new numbered file; never edit an applied one. Retired scripts are in `archive/retired-scripts/`: don't revive them.

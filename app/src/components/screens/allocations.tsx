@@ -16,10 +16,12 @@ export function RecentAllocations({ tokens, max }: { tokens: number[]; max: numb
   const svgH = 80;
   const labelH = 16;
   const barGap = 8;
-  const plotW = svgW;
+  // ≥15 px safe inset so all bars + labels stay inside the SVG bounds at every mobile width (320–430 px).
+  const inset = 15;
+  const plotW = svgW - inset * 2;
   const barW = (plotW - barGap * (bars - 1)) / bars;
 
-  const barX = (i: number) => i * (barW + barGap);
+  const barX = (i: number) => inset + i * (barW + barGap);
   const barH = (v: number) => (v / max) * svgH;
 
   const fullSvgH = svgH + labelH + 4;

@@ -67,7 +67,9 @@ export async function loadDashboard(sql: Sql, filters: DashboardFilters, now = n
     loadResets(sql),
     loadNewFieldsSince(sql),
     loadRetention(sql),
-    sql.query<TesterInfo>(`select user_id as id, display_name as name from profiles where is_sample = false order by created_at, user_id`),
+    // Exclude sim/demo/sample prefixes as a belt-and-suspenders guard against untagged test profiles
+    // appearing as real testers (e.g. the 5 sim-* profiles that shipped with is_sample = false, SIM-01).
+    sql.query<TesterInfo>(`select user_id as id, display_name as name from profiles where is_sample = false and user_id not like 'sim-%' and user_id not like 'demo-%' and user_id not like 'sample-%' order by created_at, user_id`),
     sql.query<ProfileInfo>(`select user_id as id, display_name as name, updated_at from profiles`),
     integrityProblems(sql.query.bind(sql)),
   ]);
