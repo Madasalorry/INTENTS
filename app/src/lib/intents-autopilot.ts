@@ -156,7 +156,8 @@ export function autopilotEnabled(env: { DEMO_MODE?: string; DEMO_AUTOPILOT?: str
 
 export type TickResult = { opened: number; matched: number; dismissed: number };
 
-const NOT_REAL = `(user_id like 'demo-%' or user_id like 'sample-%')`;
+// sim-* are AI-photo profiles (SIM-01); include them so bots never target them even if is_sample is wrong.
+const NOT_REAL = `(user_id like 'demo-%' or user_id like 'sample-%' or user_id like 'sim-%')`;
 
 /**
  * The level to use now: the wanted one, or the dearest one below it the allowance still covers.
