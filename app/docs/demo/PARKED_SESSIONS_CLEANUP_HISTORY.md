@@ -2,7 +2,7 @@
 
 **Status:** historical record. It is not a source of product rules; locked rules live in `CLAUDE.md`, `app/docs/` and `src/lib/intents-*.ts`.
 **Audience:** Claude sessions picking up this work, and anyone reading on GitHub.
-**Branch of record:** `claude/zen-newton-hyt36n` (the cleanup session). Related PR: [#176](https://github.com/Madasalorry/INTENTS/pull/176).
+**Branch of record:** `claude/zen-newton-hyt36n` (the cleanup session). Related PR: [#176](https://github.com/Madasalorry/INTENTS/pull/176). Last updated 2026-11-28 (section 4 refreshed).
 **Companion file:** `PARKED_SESSIONS_TRIAGE.md` (repo root) is the first-pass triage and agent brief. This file supersedes its status columns.
 
 ## 1. Outcome in one paragraph
@@ -54,16 +54,20 @@ IDs are `session_0173Diq` plus the suffix shown in the full column. Evidence is 
 | Sample profiles for public demo | `session_0173DiqC6KbwC8S4qeoq2bDh` | owner: obsolete (demo profiles already seeded) |
 | Automated Agent Step 2 | `session_0173DiqBDoX9wbcKpSKj9QpH` | owner: analytics page checked |
 
-## 4. Still open (3 sessions, 2 PRs, 2 branches)
+## 4. Left open at the end of the cleanup, and what happened next
 
-| Item | Id / ref | Why it stays |
+At the end of the cleanup on 2026-11-27 three sessions, two PRs and two branches were left open. Status as re-checked on 2026-11-28 (PR and branch states from GitHub; the two sessions' own status was not re-checked):
+
+| Item | Id / ref | Status on 2026-11-28 |
 |---|---|---|
-| Agent delegation rules for AGENT.md | `session_0173DiqEy9L7ro337f1NuHwW` | its branch `claude/brave-albattani-8z38ta` was unmerged; docs-only PR [#176](https://github.com/Madasalorry/INTENTS/pull/176) is open |
-| Design all screens | `session_0173DiqCqpVy14MesbYUMvvr` | blocked on the free-reply scope decision (owner) |
-| [WIP] Free RSVP fork | `session_0173DiqBCmmPq7c4kMTN5Lhe` | active; PR [#175](https://github.com/Madasalorry/INTENTS/pull/175) (`Free_RSVP`) is open |
-| Branch `claude/explore-casual` | unmerged | casual mode already in main (migrations 0015, 0016); decide to merge or delete |
+| Agent delegation rules for AGENT.md | `session_0173DiqEy9L7ro337f1NuHwW` | still open: branch `claude/brave-albattani-8z38ta` is unmerged and docs-only PR [#176](https://github.com/Madasalorry/INTENTS/pull/176) is open |
+| Design all screens | `session_0173DiqCqpVy14MesbYUMvvr` | no longer blocked: it produced PRs [#181](https://github.com/Madasalorry/INTENTS/pull/181) (Inbox) and [#182](https://github.com/Madasalorry/INTENTS/pull/182) (Chat), both merged |
+| [WIP] Free RSVP fork | `session_0173DiqBCmmPq7c4kMTN5Lhe` | PR [#175](https://github.com/Madasalorry/INTENTS/pull/175) "Free_RSVP: free accept (owner decision 2026-11-28)" merged; the `Free_RSVP` branch is gone |
+| Branch `claude/explore-casual` | unmerged | unchanged: casual mode is already in main (migrations 0015, 0016); decide to merge or delete |
 
-The free-reply idea conflicts with locked rules (costs, one pending interest per pair, no refund on match). It needs an explicit product decision in `app/docs/` before any build. Nothing was built.
+The free-reply idea conflicted with locked rules (costs, one pending interest per pair, no refund on match). Going by the title of #175 ("free accept (owner decision 2026-11-28)"), it appears to have been settled by that owner decision (PR body not re-read); this file does not restate that rule, so read `CLAUDE.md` and `app/docs/` for the current wording. During the cleanup itself nothing was built.
+
+Also merged after the cleanup: [#177](https://github.com/Madasalorry/INTENTS/pull/177) (this history and the triage file).
 
 ## 5. Findings worth keeping
 
@@ -85,4 +89,5 @@ The free-reply idea conflicts with locked rules (costs, one pending interest per
 
 - To undo any archive: `unarchive_session` with the full id from section 3.
 - To prevent a repeat: a scheduled task could run the closing routine weekly, and `subscribe_pr_activity` could flag a session when its PR merges. Neither was set up.
-- Owner questions still open: free-reply scope; fate of `claude/explore-casual`; whether to merge #176.
+- Owner questions still open (2026-11-28): fate of `claude/explore-casual`; whether to merge #176. The free-reply scope question was answered by #175.
+- Branches `claude/affectionate-sagan-h3yy8f`, `claude/eloquent-fermi-wfw299` and `claude/zen-noether-eip7cu` are fully merged (0 commits ahead of main) and were still on origin on 2026-11-28; deleting them is awaiting the owner's go-ahead.
