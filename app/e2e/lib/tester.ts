@@ -372,6 +372,18 @@ export class Tester {
   }
 
   /**
+   * Free accept from the Inbox (Free_RSVP): clicks Accept and waits for the acceptFree server call.
+   */
+  async accept() {
+    const before = this.calls.length;
+    await this.page.getByRole("button", { name: new RegExp(`^${t("acceptFree")}`) }).first().click();
+    await expect.poll(async () => (await this.settle(), this.calls.slice(before).some((c) => c.fn === "acceptFree"))).toBe(true);
+    const call = this.calls.slice(before).find((c) => c.fn === "acceptFree")!;
+    if (call.result?.ok) this.active = "chat";
+    return call;
+  }
+
+  /**
    * Calls a POST server function as this person, from their signed-in session, for an action the screen
    * offers no button for (production build only). Same wire format the app itself sends.
    */

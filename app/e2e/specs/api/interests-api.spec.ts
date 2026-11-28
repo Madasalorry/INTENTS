@@ -108,10 +108,9 @@ test("REST interests: pair states refuse a send without revealing why a dismissa
     expect([back.status(), await back.json()]).toEqual([409, { error: "incoming_interest_exists" }]);
     expect(await account(b.userId)).toMatchObject({ balance: 10, daily_spend: 0 });
 
-    // B answers through the Inbox: a match
+    // B accepts through the Inbox for free (Free_RSVP): a match
     await b.tab("inbox", { fresh: true });
-    await b.openFromInbox(a.name);
-    await b.choose("standard");
+    await b.accept();
     const matched = await post(a, b);
     expect([matched.status(), await matched.json()]).toEqual([409, { error: "already_matched" }]);
 

@@ -66,46 +66,42 @@ test("interest received, opened, answered with interest back: a match, a convers
     expect([opened.subject_id, opened.props.recipient_id, opened.props.sender_id, opened.props.level]).toEqual([recip.userId, recip.userId, sender.userId, "high"]);
     expect(opened.session_id).toBe(recip.sessionId);
 
-    // ---- the recipient answers with Standard (1): they are now on the profile card
+    // ---- the recipient accepts for free (Free_RSVP): no tokens spent, both match levels are sender's
     const senderBalanceBefore = (await account(sender.userId))!;
-    const rBefore = await recip.headerBalance();
-    expect(rBefore).toBe(10);
+    expect(await recip.headerBalance()).toBe(10);
     const seqBefore = await maxSeq();
-    const tappedAt = Date.now();
-    const call = await recip.choose("standard");
+    const call = await recip.accept();
     await expect(recip.page.getByText(t("chatEmpty")).or(recip.page.getByText(t("matchTitle")))).toBeVisible();
-    await expect.poll(() => recip.headerBalance()).toBe(9);
-    const rec = await verifySend({
-      sender: recip, recipient: sender, level: "standard", call,
-      uiBefore: 10, uiAfter: 9, dailySpendBefore: 0, seqBefore, tappedAt, list: "inbox", position: names.indexOf(sender.name) + 1,
-      reciprocal: { originalInterestId: interestId },
-    });
-    const replyId = rec.interestId;
+    await expect.poll(() => recip.headerBalance()).toBe(10); // free: no spend
 
     // ---- the match, stored
     expect(call.result).toMatchObject({ ok: true, refunded: false });
     const match = (await q(`select * from matches where id=$1`, [call.result.match_id]))[0]!;
-    expect([match.user_a_id, match.user_b_id, match.level_a, match.level_b, match.active]).toEqual([sender.userId, recip.userId, "high", "standard", true]);
+    // Both levels are the sender's level (Free_RSVP: mirror sender's choice)
+    expect([match.user_a_id, match.user_b_id, match.level_a, match.level_b, match.active]).toEqual([sender.userId, recip.userId, "high", "high", true]);
     expect((await interestRow(interestId))!.status).toBe("matched");
-    expect((await interestRow(replyId))!.status).toBe("matched");
-    // no tokens moved for the sender; the recipient paid 1
+    // no tokens moved for anyone; acceptInterest is free
     expect(await account(sender.userId)).toMatchObject({ balance: senderBalanceBefore.balance, daily_spend: senderBalanceBefore.daily_spend });
-    expect(await account(recip.userId)).toMatchObject({ balance: 9, daily_spend: 1 });
+    expect(await account(recip.userId)).toMatchObject({ balance: 10, daily_spend: 0 });
 
     // ---- the match, in analytics
     const ev = await Events.since(seqBefore, [sender.userId, recip.userId]);
     const created = ev.one("match_created", (e) => e.props.match_id === match.id);
-    expect(created.props).toMatchObject({ user_a_id: sender.userId, user_b_id: recip.userId, level_a: "high", level_b: "standard" });
+    // Both levels mirror the sender's level (free_rsvp)
+    expect(created.props).toMatchObject({ user_a_id: sender.userId, user_b_id: recip.userId, level_a: "high", level_b: "high" });
     if (created.user_id == null || created.subject_id == null || created.account_type == null) {
       observe("analytics", `match_created has no user_id, subject_id or account_type (user_id=${created.user_id}, subject_id=${created.subject_id}, account_type=${created.account_type}): it is attributed to neither person, so per-person event queries and the real/demo/sample split cannot see it. Its session_id is ${created.session_id === recip.sessionId ? "the replying person's" : String(created.session_id)}.`);
     }
     const back = ev.one("interest_reciprocated");
-    expect(back.props).toMatchObject({ recipient_id: recip.userId, sender_id: sender.userId, original_interest_id: interestId, reciprocal_level: "standard", reciprocal_cost: 1 });
+    // Free_RSVP: cost is 0, free_rsvp flag set; reciprocal_level is sender's level
+    expect(back.props).toMatchObject({ recipient_id: recip.userId, sender_id: sender.userId, original_interest_id: interestId, reciprocal_level: "high", reciprocal_cost: 0, free_rsvp: true });
     expect(back.subject_id).toBe(recip.userId);
     expect(ev.count("match_created"), "exactly one match event").toBe(1);
-    const order = ["tokens_spent", "interest_sent", "interest_received", "interest_reciprocated", "match_created"].map((n) => Number(ev.named(n)[0]!.seq));
+    // No tokens_spent for free accept; order: interest_sent, interest_received, interest_reciprocated, match_created
+    const order = ["interest_sent", "interest_received", "interest_reciprocated", "match_created"].map((n) => Number(ev.named(n)[0]!.seq));
     expect(order, "match events are written in order").toEqual([...order].sort((a, b) => a - b));
     ev.none("tokens_refunded"); // no refund on match
+    ev.none("tokens_spent", (e) => e.user_id === recip.userId); // free accept: no spend
 
     // ---- both see the match in Chat: only their own level (as Low / Medium / High), never the other's
     await sender.tab("chat", { fresh: true });
@@ -113,7 +109,8 @@ test("interest received, opened, answered with interest back: a match, a convers
     await expect(sender.page.getByText(recip.name, { exact: true })).toBeVisible();
     await expect(sender.page.getByText(ANY_BADGE), "the other person's level is not shown").toHaveCount(0);
     await recip.tab("chat", { fresh: true });
-    await expect(recip.page.getByText(`You · ${TIER.standard}`)).toBeVisible();
+    // Both match levels are sender's (high), so recipient also sees High
+    await expect(recip.page.getByText(`You · ${TIER.high}`)).toBeVisible();
     await expect(recip.page.getByText(sender.name, { exact: true })).toBeVisible();
     await expect(recip.page.getByText(ANY_BADGE), "the other person's level is not shown").toHaveCount(0);
 
@@ -158,7 +155,8 @@ test("interest received, opened, answered with interest back: a match, a convers
     await expect(recip.page.getByText(t("chatRemoved"))).toBeVisible();
     await recip.settle();
     expect((await q(`select active, ended_at from matches where id=$1`, [match.id]))[0]).toMatchObject({ active: false });
-    expect([(await interestRow(interestId))!.status, (await interestRow(replyId))!.status]).toEqual(["unmatched", "unmatched"]);
+    // Free_RSVP: no reply interest; only the original interest is unmatched
+    expect((await interestRow(interestId))!.status).toBe("unmatched");
     expect({ s: await account(sender.userId), r: await account(recip.userId) }, "no refund on unmatch").toEqual(beforeUn);
     const un = (await Events.since(unSeq, [sender.userId, recip.userId]));
     expect(un.one("unmatch").props).toMatchObject({ match_id: match.id, user_id: recip.userId, initiated_by: recip.userId, reason: "unmatch" });
