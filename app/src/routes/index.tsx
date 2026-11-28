@@ -209,7 +209,7 @@ function App() {
       {tab === "inbox" && (
         <Inbox balance={balance} onMatched={() => setTab("chat")} onSpent={refreshMe} />
       )}
-      {tab === "chat" && <Chat />}
+      {tab === "chat" && <Chat balance={balance} />}
       {tab === "you" && <You />}
     </AppShell>
   );
@@ -920,7 +920,7 @@ function Inbox({
   );
 }
 
-function Chat() {
+function Chat({ balance }: { balance: number }) {
   const [matches, setMatches] = useState<Awaited<ReturnType<typeof listMatches>>["items"]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [messages, setMessages] = useState<
@@ -929,6 +929,10 @@ function Chat() {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [reporting, setReporting] = useState(false);
+  // The other person's profile, opened from their photo. They're already matched, so the profile's
+  // own action area shows "Open chat" (never Express interest/Accept/Not for me); tapping it, Back
+  // or the edge-swipe all just return here, same chat.
+  const [viewingProfile, setViewingProfile] = useState(false);
 
   useEffect(() => {
     listMatches().then((result) => {
@@ -952,8 +956,23 @@ function Chat() {
     setMessages([]);
   };
 
+  if (viewingProfile && current) {
+    const backToChat = () => setViewingProfile(false);
+    return (
+      <OtherProfile
+        userId={current.other_id}
+        balance={balance}
+        onBack={backToChat}
+        onSpent={async () => {}}
+        onLeft={backToChat}
+        onMatched={backToChat}
+      />
+    );
+  }
+
   return (
     <ChatCard
+      onOpenProfile={() => setViewingProfile(true)}
       current={current}
       messages={messages}
       draft={draft}

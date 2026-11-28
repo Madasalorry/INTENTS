@@ -42,6 +42,7 @@ export function ChatCard({
   onReport,
   onReportSubmit,
   onFlag,
+  onOpenProfile,
 }: {
   current?: ChatMatchView;
   messages: ChatMessageView[];
@@ -54,6 +55,8 @@ export function ChatCard({
   onReport: () => void;
   onReportSubmit: (reason: string, note: string) => Promise<boolean>;
   onFlag: (messageId: string) => void;
+  /** Opens the other person's profile. Omit (or no photo) and the photo stays non-interactive. */
+  onOpenProfile?: () => void;
 }) {
   const t = useT();
   // Block and Unmatch ask first (docs/12 "Block confirm", "Unmatch confirm").
@@ -79,13 +82,23 @@ export function ChatCard({
               <T k="youBadgeLine" vars={{ badge: current ? t(TIER_KEY[current.my_tier]) : "" }} />
             </p>
           </div>
-          {current?.photo && (
-            <img
-              src={current.photo}
-              alt=""
-              className="size-16 shrink-0 rounded-full border-2 border-accent object-cover"
-            />
-          )}
+          {current?.photo &&
+            (onOpenProfile ? (
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                aria-label={`${t("openProfile")}: ${current.display_name}`}
+                className="size-16 shrink-0 rounded-full border-2 border-accent transition-[border-width] duration-100 active:border-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <img src={current.photo} alt="" className="size-full rounded-full object-cover" />
+              </button>
+            ) : (
+              <img
+                src={current.photo}
+                alt=""
+                className="size-16 shrink-0 rounded-full border-2 border-accent object-cover"
+              />
+            ))}
         </div>
       </>
     ),
