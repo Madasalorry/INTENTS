@@ -136,11 +136,13 @@ function App() {
   const [name, setName] = useState("");
   const [notes, setNotes] = useState<{ id: string; text: string }[]>([]);
   const [demo, setDemo] = useState(false);
+  const [autopilot, setAutopilot] = useState(false);
   const [forbidden, setForbidden] = useState(false);
 
   async function refreshMe() {
     const me = await getMe();
     setDemo(me.demoMode);
+    setAutopilot(me.autopilot);
     setReady(Boolean(me.profile));
     setAccepted(me.noticeAccepted);
     setBalance(me.balance);
@@ -191,6 +193,7 @@ function App() {
       name={name}
       balance={balance}
       demo={demo}
+      autopilot={autopilot}
       notes={notes}
       onDismissNote={async (id) => {
         await dismissRefundNote({ data: { id } });
