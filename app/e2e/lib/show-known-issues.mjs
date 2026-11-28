@@ -23,7 +23,7 @@ export function displayKnownIssues() {
   }
 
   const content = readFileSync(KB_FILE, "utf8");
-  const markdown = content.split("\n---\n")[0];
+  const [markdown, json] = content.split("\n---\n");
 
   // Extract just the summary and status sections
   const lines = markdown.split("\n");
@@ -33,6 +33,22 @@ export function displayKnownIssues() {
     const summary = lines.slice(0, summaryEnd).join("\n");
     console.log("\n[e2e] 📚 Known Test Failure Patterns:");
     console.log(summary.replace(/^/gm, "    "));
+
+    // Also highlight setup failures separately
+    try {
+      const kb = JSON.parse(json || "{}");
+      const setupFailures = kb.entries?.filter((e) => e.file?.includes("run.mjs") && !e.resolution) ?? [];
+
+      if (setupFailures.length > 0) {
+        console.log("\n[e2e] ⚠️  SETUP FAILURES (may block tests):");
+        for (const failure of setupFailures.slice(0, 3)) {
+          console.log(`    ${failure.test} - ${failure.notes?.[0] ?? failure.errorMessages?.[0]?.slice(0, 60)}`);
+        }
+      }
+    } catch {
+      // Ignore JSON parsing errors
+    }
+
     console.log("");
   }
 }

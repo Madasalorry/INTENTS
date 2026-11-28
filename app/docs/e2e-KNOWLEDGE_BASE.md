@@ -132,9 +132,57 @@ The next time the knowledge base compacts, resolved entries move to a summary se
 
 If a failure is no longer relevant (e.g., test was deleted), you can safely remove the entry. The JSON is manually editable.
 
+## Setup & Pre-Flight Failures
+
+The system now captures failures that happen **before tests even run**:
+
+### Missing Environment Variables
+- **Problem:** App server crashes on startup (e.g., `DEMO_OWNER_EMAIL` not set)
+- **Where:** `e2e/.out/server.log` shows `process.env.XXX` or `ReferenceError`
+- **Fix:**
+  - Check all required env vars in `e2e/lib/config.mjs`
+  - Ensure `.env.local` or Vercel secrets include them
+  - See: `src/routes/api/playground/...` or `src/lib/auth/...` for which vars are needed
+
+### Database Migration Failure
+- **Problem:** Schema migration fails, seed step missing
+- **Where:** `e2e/.out/migrate.log` shows database connection or SQL error
+- **Fix:**
+  - Ensure local Postgres is running: `npm run test:e2e:pg`
+  - Check database name contains "e2e_test"
+  - Run migrations manually: `npm run db:migrate`
+
+### Seed Step Missing
+- **Problem:** `e2e/.out/seed.log` shows no output
+- **Where:** Server likely crashed during startup before seed ran
+- **Fix:**
+  - Check server log: `cat e2e/.out/server.log`
+  - Look for missing env vars or build errors
+  - Try building first: `npm run build:dev`
+
+### Server Build Failed
+- **Problem:** App won't build, Vite error
+- **Where:** `e2e/.out/build.log` shows compilation error
+- **Fix:**
+  - Run typecheck: `npm run typecheck`
+  - Check for syntax errors or missing dependencies
+  - Try running in dev mode: `npm run test:e2e -- --dev`
+
+**Key:** These are highlighted at the **start** of the next test run, so you can fix them before Playwright even tries to run.
+
 ## Diagnostic Guidance
 
 The system marks failures with diagnostic flags to help you troubleshoot:
+
+### Setup (`setup: true`)
+- **Problem:** Test infrastructure issue before tests start
+- **Check:** `e2e/.out/server.log`, `e2e/.out/seed.log`, `e2e/.out/migrate.log`, `e2e/.out/build.log`
+- **Fix:** Depends on which log file has the error (see Setup & Pre-Flight section above)
+
+### Env Error (`envError: true`)
+- **Problem:** Missing environment variable referenced in code
+- **Check:** Server log shows `process.env` or `ReferenceError`
+- **Fix:** Add missing var to `.env.local` or Vercel secrets
 
 ### Timeout (`timeout: true`)
 - **Problem:** Test times out waiting for element, navigation, or operation

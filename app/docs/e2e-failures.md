@@ -13,6 +13,12 @@ Updated and compacted after each test run.
 - 🔴 Open: 0
 - ✅ Resolved: 0
 
+## ⚠️ Setup Failures (Pre-Flight)
+
+None currently. These appear when server startup, database migration, build, or seed steps fail.
+
+If you see setup failures here, they block ALL tests and should be fixed first. See "Troubleshooting Guide" below.
+
 ## How to use this knowledge base
 
 1. **Before running e2e tests:** Read the top failures above to understand known issues

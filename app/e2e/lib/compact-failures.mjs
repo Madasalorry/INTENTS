@@ -199,6 +199,22 @@ function generateCompactMarkdown(kb, archived) {
   lines.push(`- ✅ Resolved: ${byStatus.resolved}`);
   lines.push("");
 
+  // Highlight setup failures
+  const setupFailures = kb.entries.filter((e) => e.file?.includes("run.mjs"));
+  if (setupFailures.length > 0) {
+    lines.push("### ⚠️ Setup Failures (Pre-Flight)");
+    for (const entry of setupFailures) {
+      lines.push(`- **${entry.test}** (${entry.occurrences}x)`);
+      if (entry.errorMessages?.[0]) {
+        lines.push(`  - \`${entry.errorMessages[0].slice(0, 80)}\``);
+      }
+      if (entry.notes?.length) {
+        lines.push(`  - 📝 ${entry.notes[0]}`);
+      }
+    }
+    lines.push("");
+  }
+
   if (Object.keys(byType).length > 0) {
     lines.push("**By failure type:**");
     for (const [type, count] of Object.entries(byType)) {

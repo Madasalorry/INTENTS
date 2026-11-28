@@ -31,7 +31,7 @@ function parseFailure(test) {
   // Extract key diagnostic signals
   const diagnostics = {
     test: test.title,
-    project: test.project,
+    project: test.project || test.projectName,
     file: test.file.replace(/^e2e\/specs\//, ""),
     duration: test.durationMs,
     errors: errors.map((e) => ({
@@ -44,6 +44,8 @@ function parseFailure(test) {
     isConnectionError: /connection|network|ECONNREFUSED|ERR_/i.test(errorText),
     isDatabaseError: /database|postgres|constraint|foreign key/i.test(errorText),
     isFlakiness: /flaky|occasionally|inconsistent|race condition/i.test(errorText),
+    isEnvError: test.isEnvError || /process\.env|undefined|ReferenceError/.test(errorText),
+    isSetup: test.isSetup || false,
     keywords: extractKeywords(test.title + " " + errorText),
   };
 
@@ -167,6 +169,12 @@ function updateKnowledgeBase(failures, existingKb) {
 function extractDiagnosticNotes(diag) {
   const notes = [];
 
+  if (diag.isSetup) {
+    notes.push("SETUP FAILURE - check server startup, database, or build. See e2e/.out/server.log, seed.log, or build.log");
+  }
+  if (diag.isEnvError) {
+    notes.push("Environment variable missing - check that all required env vars are set before running tests");
+  }
   if (diag.isTimeout) {
     notes.push("Timeout or waiting issue - check server responsiveness, page load times, or selector waits");
   }
@@ -184,6 +192,142 @@ function extractDiagnosticNotes(diag) {
   }
 
   return notes;
+}
+
+/**
+ * Check setup logs for pre-flight failures
+ */
+function checkSetupLogs() {
+  const failures = [];
+
+  // Check database migration
+  const migrateLog = join(OUT, "migrate.log");
+  if (existsSync(migrateLog)) {
+    const content = readFileSync(migrateLog, "utf8");
+    if (content.includes("error") || content.includes("Error") || content.includes("ECONNREFUSED")) {
+      failures.push({
+        projectName: "setup",
+        file: "e2e/run.mjs",
+        title: "database migration failed",
+        status: "failed",
+        errors: [
+          {
+            message: extractErrorLine(content),
+            location: "e2e/.out/migrate.log",
+          },
+        ],
+        durationMs: 0,
+        isSetup: true,
+      });
+    }
+  }
+
+  // Check seed step
+  const seedLog = join(OUT, "seed.log");
+  if (existsSync(seedLog)) {
+    const content = readFileSync(seedLog, "utf8");
+    if (content.includes("error") || content.includes("Error") || content.includes("ECONNREFUSED")) {
+      failures.push({
+        projectName: "setup",
+        file: "e2e/run.mjs",
+        title: "demo seed failed",
+        status: "failed",
+        errors: [
+          {
+            message: extractErrorLine(content),
+            location: "e2e/.out/seed.log",
+          },
+        ],
+        durationMs: 0,
+        isSetup: true,
+      });
+    }
+  }
+
+  // Check server startup
+  const serverLog = join(OUT, "server.log");
+  if (existsSync(serverLog)) {
+    const content = readFileSync(serverLog, "utf8");
+    // Look for crash indicators
+    if (
+      content.includes("ENOENT") ||
+      content.includes("Cannot find") ||
+      content.includes("process.env.") ||
+      content.includes("undefined is not") ||
+      content.includes("ReferenceError") ||
+      content.includes("TypeError") ||
+      /exit.*code|crashed|SIGKILL|SIGSEGV/.test(content)
+    ) {
+      failures.push({
+        projectName: "setup",
+        file: "e2e/run.mjs",
+        title: "app server startup failed or crashed",
+        status: "failed",
+        errors: [
+          {
+            message: extractErrorLine(content),
+            location: "e2e/.out/server.log",
+          },
+        ],
+        durationMs: 0,
+        isSetup: true,
+        isEnvError: detectEnvError(content),
+      });
+    }
+  }
+
+  // Check build step
+  const buildLog = join(OUT, "build.log");
+  if (existsSync(buildLog)) {
+    const content = readFileSync(buildLog, "utf8");
+    if (
+      content.includes("error") &&
+      (content.includes("Error") || content.includes("failed") || content.includes("ERR!"))
+    ) {
+      failures.push({
+        projectName: "setup",
+        file: "e2e/run.mjs",
+        title: "app build failed",
+        status: "failed",
+        errors: [
+          {
+            message: extractErrorLine(content),
+            location: "e2e/.out/build.log",
+          },
+        ],
+        durationMs: 0,
+        isSetup: true,
+      });
+    }
+  }
+
+  return failures;
+}
+
+/**
+ * Extract the most relevant error line from a log
+ */
+function extractErrorLine(content) {
+  const lines = content.split("\n");
+  // Find first line with error keyword
+  const errorLine = lines.find(
+    (l) =>
+      /error|Error|failed|Failed|undefined|ReferenceError|TypeError/i.test(l)
+  );
+  if (errorLine) return errorLine.slice(0, 150);
+
+  // Fall back to first substantial line
+  const substantialLine = lines.find((l) => l.trim().length > 10);
+  return substantialLine?.slice(0, 150) ?? "unknown error in setup logs";
+}
+
+/**
+ * Detect if error is likely due to missing environment variables
+ */
+function detectEnvError(content) {
+  return /process\.env\.|undefined is not|ReferenceError|Cannot read property/.test(
+    content
+  );
 }
 
 /**
@@ -349,7 +493,10 @@ export function captureFailures() {
 
   // Load results and existing knowledge
   const results = loadTestResults();
-  const failures = results
+  const setupFailures = checkSetupLogs();
+
+  const allResults = [...results, ...setupFailures];
+  const failures = allResults
     .map((t) => parseFailure(t))
     .filter((f) => f !== null);
 
@@ -358,7 +505,7 @@ export function captureFailures() {
     return false;
   }
 
-  console.log(`[e2e] found ${failures.length} failure(s)`);
+  console.log(`[e2e] found ${failures.length} failure(s)${setupFailures.length > 0 ? ` (${setupFailures.length} setup)` : ""}`);
 
   // Update knowledge base
   const existingKb = loadKnowledgeBase();

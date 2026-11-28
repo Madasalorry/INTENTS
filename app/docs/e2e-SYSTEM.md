@@ -2,12 +2,15 @@
 
 ## What It Does
 
-After each `npm run test:e2e`:
+**Before** each `npm run test:e2e`:
+- Displays **setup failures** that might block tests (missing env vars, database issues, server startup)
+- Shows known test failure patterns from previous runs
 
-1. **Captures** test failures with diagnostic context
+**After** each test run:
+1. **Captures** setup failures (migrate, seed, build, server startup) + test failures
 2. **Deduplicates** similar patterns to find recurring issues
 3. **Updates** `docs/e2e-failures.md` with a living knowledge base
-4. **Displays** known issues before the next test run
+4. **Displays** setup failures prominently for next run
 
 ## For Developers
 
