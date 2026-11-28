@@ -247,6 +247,7 @@ export function AppShell({
   name,
   balance,
   demo,
+  autopilot,
   notes,
   onDismissNote,
   tab,
@@ -258,6 +259,7 @@ export function AppShell({
   name: string;
   balance: number;
   demo?: boolean;
+  autopilot?: boolean;
   notes: ShellNote[];
   onDismissNote: (id: string) => void;
   tab: Tab;
@@ -275,12 +277,16 @@ export function AppShell({
           : "mx-auto min-h-screen max-w-md px-[var(--preset-pad,var(--page-padding,1.25rem))] pb-28 pt-6"
       }
     >
-      {demo && (
+      {(demo || autopilot) && (
         <p role="status" className="mb-4 rounded-[var(--radius-md,1rem)] border border-line px-4 py-2 type-xs text-muted">
-          <span className="font-semibold tracking-[0.12em]">
-            <T k="devModeLabel" />
-          </span>{" "}
-          <T k="devModeBody" />
+          {demo && (
+            <>
+              <span className="font-semibold tracking-[0.12em]">
+                <T k="devModeLabel" />
+              </span>{" "}
+              <T k="devModeBody" />
+            </>
+          )}
           <span className="mt-1 block text-white">
             <T k="npcNotice" />
           </span>

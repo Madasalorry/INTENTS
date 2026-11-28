@@ -228,7 +228,7 @@ export const getMe = createServerFn({ method: "GET" })
     // set, or must re-enable the notice (see FINAL-LEGAL-01 / REVIEW-PUBLIC-01).
     const accepted = demoMode() || (await noticeAccepted(sql.query.bind(sql), context.userId));
     if (!profiles[0])
-      return { profile: null, balance: 10, demoMode: demoMode(), noticeAccepted: accepted };
+      return { profile: null, balance: 10, demoMode: demoMode(), autopilot: autopilotEnabled(process.env), noticeAccepted: accepted };
     // Last time the person used the app (DISC-01, D3), written at most once an hour.
     await touchLastActive(sql, context.userId);
     await ensureAccount(context.userId);
@@ -249,6 +249,7 @@ export const getMe = createServerFn({ method: "GET" })
       },
       balance: Number(accounts[0]?.balance ?? 10),
       demoMode: demoMode(),
+      autopilot: autopilotEnabled(process.env),
       noticeAccepted: accepted,
     };
   });
