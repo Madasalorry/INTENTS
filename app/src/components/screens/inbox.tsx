@@ -148,25 +148,32 @@ export function InboxCard({
     <article className={S.cardPad}>
       {/* Redesign (owner 2026-11-10): photo in a plain decorative ring (no data), name, city, badge. */}
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onOpenProfile}
-          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          aria-label={item.sender.display_name}
-        >
+        {item.sender.photo ? (
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label={`${t("openProfile")}: ${item.sender.display_name}`}
+          >
+            <span
+              aria-hidden
+              data-level={item.level}
+              className="grid size-16 place-items-center rounded-full border-2 bg-bg p-0.5 transition-[border-width,padding] duration-100 active:border-[5px] active:p-0"
+              style={{ borderColor: LEVEL_RING[item.level] }}
+            >
+              <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
+            </span>
+          </button>
+        ) : (
           <span
             aria-hidden
             data-level={item.level}
-            className="grid size-16 place-items-center rounded-full border-2 bg-bg p-0.5"
+            className="grid size-16 shrink-0 place-items-center rounded-full border-2 bg-bg p-0.5"
             style={{ borderColor: LEVEL_RING[item.level] }}
           >
-            {item.sender.photo ? (
-              <img src={item.sender.photo} alt="" className="size-full rounded-full object-cover" />
-            ) : (
-              <span className="size-full rounded-full bg-surface" />
-            )}
+            <span className="size-full rounded-full bg-surface" />
           </span>
-        </button>
+        )}
         <div className="min-w-0">
           <h2 className="font-display type-2xl">
             {item.sender.display_name}, {item.sender.age}
@@ -178,9 +185,6 @@ export function InboxCard({
           </p>
         </div>
       </div>
-      <button type="button" className="mt-2 min-h-11 type-sm text-muted" onClick={onOpenProfile}>
-        <T k="openProfile" />
-      </button>
       <div className="mt-4">
         {/* FREE_RSVP: accepting costs nothing; the incoming tier badge above is still shown. */}
         <button type="button" className={S.primary} onClick={onAccept}>

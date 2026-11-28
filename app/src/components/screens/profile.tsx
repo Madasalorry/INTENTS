@@ -1,7 +1,8 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { PhotoViewer, Sheet, SheetClose } from "@/components/ui";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PhotoViewer, Sheet, SheetClose, useReducedMotion } from "@/components/ui";
 import { intentLabel } from "@/lib/intents-profile";
 import { isAiPhoto } from "@/lib/intents-photos";
+import { decidePage, lockAxis, rubberBand } from "@/lib/photo-swipe";
 import { S, lookClass } from "./style";
 import { T } from "./copy-context";
 import { useT } from "./copy-hooks";
@@ -381,6 +382,79 @@ export function ProfileCardView({
   const hasBadgeModule = modules.some((config) => config.id === "interestBadge");
   // The full-screen photo viewer (components/ui/photo-viewer.tsx). `null` is closed.
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  // Edge-swipe back, when this profile was opened from somewhere with a Back (Inbox), e.g. the
+  // Inbox avatar. Same plain-Pointer-Events approach as PhotoViewer (docs/16 confines `motion` to
+  // the Discover ring): a thin strip at the left edge, axis-locked, rubber-banded the other way,
+  // committing to onBack on a far-enough drag or a quick flick (lib/photo-swipe.ts, reused with
+  // "previous" standing for "back"). A ref moves the card every frame; no React state mid-drag.
+  const reduce = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const edgeGesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    axis: "x" | "y" | undefined;
+    last: [number, number][];
+  } | null>(null);
+  const [edgeDragging, setEdgeDragging] = useState(false);
+  const setCardDx = (px: number) => cardRef.current?.style.setProperty("--card-dx", `${px}px`);
+
+  useEffect(() => {
+    if (!onBack) return;
+    const reset = () => {
+      edgeGesture.current = null;
+      setEdgeDragging(false);
+      setCardDx(0);
+    };
+    window.addEventListener("pagehide", reset);
+    return () => window.removeEventListener("pagehide", reset);
+  }, [onBack]);
+
+  function onEdgePointerDown(event: React.PointerEvent) {
+    if (!onBack || (event.pointerType === "mouse" && event.button !== 0)) return;
+    edgeGesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: undefined, last: [] };
+  }
+  function onEdgePointerMove(event: React.PointerEvent) {
+    const g = edgeGesture.current;
+    if (!g || event.pointerId !== g.id) return;
+    const dx = event.clientX - g.x;
+    const dy = event.clientY - g.y;
+    if (!g.axis) {
+      const axis = lockAxis(dx, dy);
+      if (!axis) return;
+      g.axis = axis;
+      if (axis === "x") {
+        setEdgeDragging(true);
+        try {
+          (event.target as Element).setPointerCapture(event.pointerId);
+        } catch {
+          // Pointer capture can fail (e.g. already released); the gesture still works without it.
+        }
+      }
+    }
+    if (g.axis !== "x") return;
+    const now = performance.now();
+    g.last.push([now, event.clientX]);
+    while (g.last.length > 1 && now - g.last[0][0] > 100) g.last.shift();
+    setCardDx(reduce ? 0 : rubberBand(dx, dx > 0));
+  }
+  function onEdgePointerFinish(event: React.PointerEvent) {
+    const g = edgeGesture.current;
+    if (!g || event.pointerId !== g.id) return;
+    edgeGesture.current = null;
+    setEdgeDragging(false);
+    if (g.axis !== "x") return;
+    const dx = event.clientX - g.x;
+    const width = cardRef.current?.clientWidth || 1;
+    const first = g.last[0];
+    const lastPoint = g.last[g.last.length - 1];
+    const velocity =
+      first && lastPoint && lastPoint[0] > first[0] ? (lastPoint[1] - first[1]) / (lastPoint[0] - first[0]) : 0;
+    const decision = decidePage({ dx, velocityPxPerMs: velocity, width, canPrevious: true, canNext: false });
+    setCardDx(0);
+    if (decision === "previous") onBack?.();
+  }
   // The same three pieces as the live render below (in the same order: action, note, pass), so
   // the viewer's buttons do exactly what the card's do — just closing the viewer first too.
   const closeThen = (fn: () => void) => () => {
@@ -431,22 +505,42 @@ export function ProfileCardView({
     </>
   );
   return (
-    <article className={S.card}>
+    <article className={`${S.card} relative`}>
       {onBack && (
-        <button type="button" className="px-5 pt-4 type-sm text-muted" onClick={onBack}>
-          <IconSlot slot="back" />
-          <T k="back" />
-        </button>
+        <div
+          aria-hidden
+          onPointerDown={onEdgePointerDown}
+          onPointerMove={onEdgePointerMove}
+          onPointerUp={onEdgePointerFinish}
+          onPointerCancel={() => {
+            edgeGesture.current = null;
+            setEdgeDragging(false);
+            setCardDx(0);
+          }}
+          className="absolute bottom-0 left-0 top-14 z-10 w-6 touch-none"
+        />
       )}
-      <PublicProfile
-        {...card}
-        modules={modules}
-        badge={hasBadgeModule ? badge : undefined}
-        onPhotoTap={setViewerIndex}
-      />
-      <div className="space-y-3 p-[var(--module-padding,1.25rem)] pt-0">
-        {badge && !hasBadgeModule && <p className={`${lookClass("pill", "pill")}`}>{badge}</p>}
-        {actionArea}
+      <div
+        ref={cardRef}
+        className={edgeDragging || reduce ? "" : "transition-transform"}
+        style={{ transform: "translateX(var(--card-dx, 0px))" }}
+      >
+        {onBack && (
+          <button type="button" className="px-5 pt-4 type-sm text-muted" onClick={onBack}>
+            <IconSlot slot="back" />
+            <T k="back" />
+          </button>
+        )}
+        <PublicProfile
+          {...card}
+          modules={modules}
+          badge={hasBadgeModule ? badge : undefined}
+          onPhotoTap={setViewerIndex}
+        />
+        <div className="space-y-3 p-[var(--module-padding,1.25rem)] pt-0">
+          {badge && !hasBadgeModule && <p className={`${lookClass("pill", "pill")}`}>{badge}</p>}
+          {actionArea}
+        </div>
       </div>
       <PhotoViewer
         open={viewerIndex != null}
