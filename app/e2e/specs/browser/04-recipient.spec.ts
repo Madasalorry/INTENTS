@@ -97,8 +97,8 @@ test("interest received, opened, answered with interest back: a match, a convers
     expect(back.props).toMatchObject({ recipient_id: recip.userId, sender_id: sender.userId, original_interest_id: interestId, reciprocal_level: "high", reciprocal_cost: 0, free_rsvp: true });
     expect(back.subject_id).toBe(recip.userId);
     expect(ev.count("match_created"), "exactly one match event").toBe(1);
-    // No tokens_spent for free accept; order: interest_sent, interest_received, interest_reciprocated, match_created
-    const order = ["interest_sent", "interest_received", "interest_reciprocated", "match_created"].map((n) => Number(ev.named(n)[0]!.seq));
+    // interest_sent/received were written before seqBefore (the sender's earlier send); check only the accept events
+    const order = ["interest_reciprocated", "match_created"].map((n) => Number(ev.named(n)[0]!.seq));
     expect(order, "match events are written in order").toEqual([...order].sort((a, b) => a - b));
     ev.none("tokens_refunded"); // no refund on match
     ev.none("tokens_spent", (e) => e.user_id === recip.userId); // free accept: no spend

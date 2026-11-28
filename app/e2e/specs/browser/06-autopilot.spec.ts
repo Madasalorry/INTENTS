@@ -166,7 +166,8 @@ test("a tester opens to a bot that answers with interest back: a real match, a s
     const all = new Events(events);
     expect(all.count("match_created")).toBe(1);
     const created = all.one("match_created");
-    expect(created.props).toMatchObject({ user_a_id: tester.userId, user_b_id: bot.id, level_a: "high", level_b: "standard" });
+    // Free_RSVP: both match levels mirror the sender's (tester's) level
+    expect(created.props).toMatchObject({ user_a_id: tester.userId, user_b_id: bot.id, level_a: "high", level_b: "high" });
     const back = all.one("interest_reciprocated");
     expect([back.subject_id, back.account_type]).toEqual([bot.id, "demo"]);
     expect(all.count("tokens_refunded")).toBe(0);
