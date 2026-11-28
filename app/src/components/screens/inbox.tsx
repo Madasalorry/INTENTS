@@ -4,7 +4,6 @@ import { S } from "./style";
 import { T } from "./copy-context";
 import { useT } from "./copy-hooks";
 import { IconSlot } from "./icon-slot";
-import { ExpressInterest, type LevelChoose } from "./profile";
 
 export function Quiet({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -123,23 +122,20 @@ export function DismissedList({ items }: { items: DismissedItemView[] }) {
 /** One received interest: who, the badge word, and the ways to answer. */
 export function InboxCard({
   item,
-  balance,
   note,
   reporting,
   onOpenProfile,
-  onReply,
+  onAccept,
   onDismiss,
   onBlock,
   onReport,
   onReportSubmit,
 }: {
   item: InboxItemView;
-  /** Your own tokens left today, shown in your reply sheet only. */
-  balance: number;
   note?: string;
   reporting: boolean;
   onOpenProfile: () => void;
-  onReply: LevelChoose;
+  onAccept: () => void;
   onDismiss: () => void;
   onBlock: () => void;
   onReport: () => void;
@@ -186,7 +182,13 @@ export function InboxCard({
         <T k="openProfile" />
       </button>
       <div className="mt-4">
-        <ExpressInterest title={t("expressInterestBack")} balance={balance} onChoose={onReply} />
+        {/* FREE_RSVP: accepting costs nothing; the incoming tier badge above is still shown. */}
+        <button type="button" className={S.primary} onClick={onAccept}>
+          <T k="acceptFree" />
+        </button>
+        <p className="mt-1 type-sm text-muted">
+          <T k="acceptFreeNote" />
+        </p>
       </div>
       {note && <p className="mt-2 type-sm text-muted">{note}</p>}
       <button type="button" className={`mt-2 ${S.secondary}`} onClick={onDismiss}>

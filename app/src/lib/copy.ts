@@ -393,7 +393,8 @@ export const COPY = {
     dashEqInterests: "interest_sent events (first contact + replies) in the window",
     dashEqFirstContact:
       "Interests sent to someone not yet reached by this sender (not a reciprocate)",
-    dashEqReplies: "Interests sent as a reciprocate, answering an incoming interest",
+    dashEqReplies:
+      "Interests sent as a paid reciprocate, answering an incoming interest (a free accept sends no interest, so it is not counted here; it shows under Replied and Matches)",
     dashEqTokensSpent: "INTENTS deducted by tokens_spent events in the window",
     dashEqTokensPerDay:
       "Mean INTENTS used per tester per active day (days with at least one use)",
@@ -601,6 +602,8 @@ export const COPY = {
     inboxDismissedNote: 'People you chose "Not for me". They are not told.',
     openProfile: "Open profile",
     expressInterestBack: "Express interest back",
+    acceptFree: "Accept",
+    acceptFreeNote: "Accepting is free. You match and can chat.",
     block: "Block",
     report: "Report",
 

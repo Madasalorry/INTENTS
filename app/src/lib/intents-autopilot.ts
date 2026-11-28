@@ -3,7 +3,7 @@
  *
  * A fictional `demo-*` profile with `profiles.autopilot` set can open interests to real testers and
  * answer interests they send. It is NOT a new mechanic and has no shortcuts: every action goes
- * through the same functions a person uses (`allocateInterest`, `reciprocateInterest`, the same
+ * through the same functions a person uses (`allocateInterest`, `acceptInterest` (Free_RSVP, free), the same
  * dismissal), so the 10-token daily cap, the hard UTC reset, the 1 / 3 / 5 costs, one pending
  * interest per pair, 409 rules, 7-day expiry with refund, "one match per pair, ever", blocks,
  * dismissals and the Discover / Inbox filters all apply to it exactly as to anyone else.
@@ -29,7 +29,7 @@ import { allocateInterest, dayKey, LEVEL_COST, type InterestLevel } from "./inte
 import { discoverRows, inboxRows } from "./intents-discover.ts";
 import { record } from "./intents-events.ts";
 import { genderCompatible, intentCompatible } from "./intents-profile.ts";
-import { reciprocateInterest } from "./intents-reciprocate.ts";
+import { acceptInterest } from "./intents-reciprocate.ts";
 
 type Row = Record<string, unknown>;
 type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
@@ -241,9 +241,9 @@ export async function runAutopilot(db: Db, options: { testerId?: string; now?: D
       continue;
     }
 
-    const level = await affordableLevel(db, botId, pickLevel(bot.levels, unit(botId, id, "reply-level")), now);
-    if (!level) continue;
-    const matched = await reciprocateInterest(db, botId, id, level, now);
+    // FREE_RSVP: a bot accepts for free through the same `acceptInterest` a person uses (no spend, no
+    // allowance check, no reply level). Opening an interest still goes through `allocateInterest`.
+    const matched = await acceptInterest(db, botId, id, now);
     if (matched.ok) {
       result.matched += 1;
       budget -= 1;

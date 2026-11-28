@@ -32,7 +32,7 @@ import {
 } from "@/lib/intents-score";
 import { genderCompatible, intentCompatible } from "@/lib/intents-profile";
 import { acceptNotice, noticeAccepted, NOTICE_VERSION } from "@/lib/intents-notice";
-import { reciprocateInterest } from "@/lib/intents-reciprocate";
+import { acceptInterest, reciprocateInterest } from "@/lib/intents-reciprocate";
 import { unmatchPair } from "@/lib/intents-unmatch";
 import { autopilotEnabled, runAutopilot } from "@/lib/intents-autopilot";
 import {
@@ -1184,6 +1184,24 @@ export const reciprocate = createServerFn({ method: "POST" })
       ...(incoming[0]
         ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) }
         : {}),
+    });
+  });
+
+/** FREE_RSVP: accept an incoming interest at no cost (intents-reciprocate.ts `acceptInterest`). */
+export const acceptFree = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: { interestId: string; position?: number }) => input)
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    const sid = await sessionId();
+    const incoming = await sql<{ sender_id: string }>`
+      select sender_id from interests where id = ${data.interestId} and recipient_id = ${context.userId} and status = 'pending'
+    `;
+    return acceptInterest(sql, context.userId, data.interestId, new Date(), {
+      position: listPosition({ position: data.position }).position,
+      ...(sid !== "none" ? { sessionId: sid } : {}),
+      ...(context.impersonatedBy ? { impersonatedBy: context.impersonatedBy } : {}),
+      ...(incoming[0] ? { context: await contextFor(sql, context.userId, incoming[0].sender_id) } : {}),
     });
   });
 

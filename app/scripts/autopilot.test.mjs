@@ -356,7 +356,7 @@ test("a second interest to a pending recipient is still a 409 for an autonomous 
 // ---------------------------------------------------------------------------------------------
 // Answering
 
-test("answer: match. The bot sends an interest back at a real cost, the pair is matched once, and a repeat does nothing", async () => {
+test("answer: match. The bot accepts for free (Free_RSVP), the pair is matched once, and a repeat does nothing", async () => {
   const { query, sql } = await seeded();
   await setBot(query, "demo-18", { initiate: 0, reply: { match: 1, dismiss: 0 }, delayMinutes: [5, 5], levels: { standard: 0, high: 1, strong: 0 } });
   await addTester(query, "t-1", { intent: "relationship" });
@@ -370,8 +370,9 @@ test("answer: match. The bot sends an interest back at a real cost, the pair is 
   const match = await query(`select * from matches where (user_a_id = 'demo-18' and user_b_id = 't-1') or (user_a_id = 't-1' and user_b_id = 'demo-18')`);
   assert.equal(match.length, 1);
   assert.equal((await query(`select status from interests where sender_id = 't-1'`))[0].status, "matched");
-  assert.deepEqual(await account(query, "demo-18"), { balance: 7, daily_spend: 3 }, "the bot paid the High cost for its reply");
-  assert.deepEqual(await account(query, "t-1"), { balance: 9, daily_spend: 1 });
+  assert.deepEqual(await account(query, "demo-18"), { balance: 10, daily_spend: 0 }, "the bot paid nothing for its accept");
+  assert.deepEqual(await account(query, "t-1"), { balance: 9, daily_spend: 1 }, "the tester paid only to send");
+  assert.deepEqual([match[0].level_a, match[0].level_b], ["standard", "standard"], "both levels mirror the sender's");
 
   const repeat = await runAutopilot(sql, { testerId: "t-1", now: new Date(t0.getTime() + HOUR) });
   assert.deepEqual(repeat, { opened: 0, matched: 0, dismissed: 0 });
@@ -406,15 +407,16 @@ test("answer: silence. The interest stays pending until it expires, and the test
   assert.deepEqual(await account(query, "t-1"), { balance: 10, daily_spend: 5 }, "refunded once; daily spend unchanged");
 });
 
-test("answer: a bot that cannot afford a reply leaves the interest alone and writes no refusal", async () => {
+test("answer: a bot with nothing left still accepts for free and writes no refusal", async () => {
   const { query, sql } = await seeded();
   await setBot(query, "demo-18", { initiate: 0, reply: { match: 1, dismiss: 0 } });
   await addTester(query, "t-1", { intent: "relationship" });
   await allocateInterest(sql, "t-1", "demo-18", "standard");
   await query(`update token_accounts set balance = 0, daily_spend = 10 where user_id = 'demo-18'`);
   const done = await runAutopilot(sql, { testerId: "t-1", now: await soon(query) });
-  assert.equal(done.matched, 0);
-  assert.equal((await query(`select status from interests where sender_id = 't-1'`))[0].status, "pending");
+  assert.equal(done.matched, 1);
+  assert.equal((await query(`select status from interests where sender_id = 't-1'`))[0].status, "matched");
+  assert.deepEqual(await account(query, "demo-18"), { balance: 0, daily_spend: 10 }, "nothing was spent");
   assert.equal((await query(`select count(*)::int as n from events where name = 'interest_rejected'`))[0].n, 0);
 });
 

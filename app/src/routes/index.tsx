@@ -16,6 +16,7 @@ import {
   listMessages,
   flagMessage,
   reciprocate,
+  acceptFree,
   saveProfile,
   acceptPrivacyNotice,
   sendInterest,
@@ -390,6 +391,17 @@ function OtherProfile({
     }
   }
 
+  async function acceptHere() {
+    if (!interestId) return;
+    const result = await acceptFree({ data: { interestId, position } });
+    if (!result.ok) {
+      setNote(t("didNotSend"));
+      return;
+    }
+    setExit("reciprocate");
+    onMatched();
+  }
+
   return (
     <>
       {/* Only outside Discover: Discover already shows its own ring above this view, so this
@@ -446,6 +458,7 @@ function OtherProfile({
             : undefined
         }
         onChoose={choose}
+        {...(interestId ? { onAccept: acceptHere } : {})}
         onOpenChat={onMatched}
         onPass={async () => {
           if (interestId) await dismissInterest({ data: { interestId, position, list } });
@@ -842,22 +855,13 @@ function Inbox({
     );
   }
 
-  async function reply(
-    interestId: string,
-    level: "standard" | "high" | "strong",
-    position: number,
-  ) {
-    const result = await reciprocate({ data: { interestId, level, position } });
+  async function accept(interestId: string, position: number) {
+    const result = await acceptFree({ data: { interestId, position } });
     if (!result.ok) {
-      setNote(
-        result.error === "daily_spend_cap" || result.error === "insufficient_balance"
-          ? t("notEnoughToday")
-          : t("didNotSend"),
-      );
+      setNote(t("didNotSend"));
       return;
     }
-    // A reply spends tokens: refresh the balance before moving on, so the header is right.
-    await onSpent().catch(() => undefined);
+    // Free accept: no tokens move, so no balance refresh is needed.
     onMatched();
   }
 
@@ -867,7 +871,6 @@ function Inbox({
   const inboxParts: Record<string, ReactNode> = {
     list: items.map((item, index) => (
       <InboxCard
-        balance={balance}
         key={item.interest_id}
         item={item}
         note={note}
@@ -877,7 +880,7 @@ function Inbox({
           noteInterestOpened({ data: { interestId: item.interest_id } });
           setOpenId(item.sender.profile_id);
         }}
-        onReply={(level) => reply(item.interest_id, level, index + 1)}
+        onAccept={() => accept(item.interest_id, index + 1)}
         onDismiss={async () => {
           const result = await dismissInterest({
             data: { interestId: item.interest_id, position: index + 1, list: "inbox" },

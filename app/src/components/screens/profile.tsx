@@ -358,6 +358,7 @@ export function ProfileCardView({
   note,
   onBack,
   onChoose,
+  onAccept,
   onOpenChat,
   onPass,
 }: {
@@ -369,6 +370,8 @@ export function ProfileCardView({
   note?: string;
   onBack?: () => void;
   onChoose: LevelChoose;
+  /** FREE_RSVP: set for an incoming interest; shows a free Accept instead of the paid picker. */
+  onAccept?: () => void;
   onOpenChat: () => void;
   onPass: () => void;
 }) {
@@ -394,6 +397,17 @@ export function ProfileCardView({
         <p className="type-sm text-muted">
           <T k="interestSent" />
         </p>
+      ) : onAccept ? (
+        <button
+          type="button"
+          className={S.primary}
+          onClick={() => {
+            setViewerIndex(null);
+            onAccept();
+          }}
+        >
+          <T k="acceptFree" />
+        </button>
       ) : (
         <ExpressInterest
           title={t("expressInterest")}

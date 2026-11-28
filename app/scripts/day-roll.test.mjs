@@ -132,8 +132,10 @@ test("the places that show or record the balance apply the reset first (source g
   assert.ok(choice.includes("rollDay(") && choice.indexOf("rollDay(") < choice.indexOf("select balance, daily_spend from token_accounts"), "noteChoiceOpened rolls the day before reading the balance");
   const ui = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src/routes/index.tsx"), "utf8");
   assert.ok(/await noteChoiceOpened\(/.test(ui), "the choice event is awaited before the send, so its balance is the pre-spend one");
-  // Every place a send or a reply spends tokens refreshes the balance shown in the header.
-  assert.equal((ui.match(/await onSpent\(\)\.catch\(\(\) => undefined\);\s*onMatched\(\);/g) ?? []).length, 2, "both reply paths refresh the balance before opening the match");
+  // Every place a send or a paid reply spends tokens refreshes the balance shown in the header.
+  // FREE_RSVP: the inbox and profile Accept paths spend nothing, so only the paid reply path remains.
+  assert.equal((ui.match(/await onSpent\(\)\.catch\(\(\) => undefined\);\s*onMatched\(\);/g) ?? []).length, 1, "the paid reply path refreshes the balance before opening the match");
+  assert.ok(/await acceptFree\(/.test(ui), "the free accept paths exist and spend nothing (no balance refresh needed)");
 });
 
 const url = process.env.TEST_DATABASE_URL;

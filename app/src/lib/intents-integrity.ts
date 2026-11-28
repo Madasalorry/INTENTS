@@ -74,8 +74,14 @@ const CHECKS: { check: string; sql: string }[] = [
     // A match comes from an interest each way.
     check: "match_without_interest_each_way",
     // An erased account's interests are deleted and its match keeps only an `erased-…` token.
+    // FREE_RSVP: a free accept has only the sender's interest, so a match whose `match_created`
+    // event is marked `free_rsvp` is checked for the sender's interest only.
     sql: `select m.id from matches m
           where m.user_a_id not like 'erased-%' and m.user_b_id not like 'erased-%'
+            and not exists (select 1 from events e where e.name = 'match_created' and e.props->>'match_id' = m.id
+                              and e.props->>'free_rsvp' = 'true'
+                              and exists (select 1 from interests i where i.sender_id = m.user_a_id and i.recipient_id = m.user_b_id
+                                            and i.status in ('matched', 'unmatched')))
             and (not exists (select 1 from interests i where i.sender_id = m.user_a_id and i.recipient_id = m.user_b_id
                                and i.status in ('matched', 'unmatched'))
               or not exists (select 1 from interests i where i.sender_id = m.user_b_id and i.recipient_id = m.user_a_id
