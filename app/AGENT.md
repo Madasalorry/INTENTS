@@ -115,6 +115,10 @@ Ultracode is a **session** setting only. Agent-start accepts effort: low, medium
 
 Coordinator: Sonnet (medium/high, Ultracode off). Spawn Haiku for mechanical work. For Ultracode tickets prefer a new session over a subagent. Hand over only the relevant locked doc + service + test.
 
+### 2.5. Minimise agent overhead
+
+Use one agent by default. Parallelise only genuinely independent tasks where the time/token savings justify the overhead. Delegate narrowly with minimal context. The coordinator reviews, resolves conflicts and integrates; avoid duplicated work and unnecessary handoffs.
+
 ### 3. Delegation rules
 
 Delegate independent work only where parallel execution offers a genuine advantage. Examples:
