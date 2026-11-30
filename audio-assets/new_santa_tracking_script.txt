@@ -1,0 +1,23 @@
+NEW SCRIPT: Santa Tracking Military Radio (30 seconds)
+Style matched to original Gen Kill radio chatter.
+Only GiftSwap team voices are heard. GiftSwap_3 is the sole relay to/from ChimneySweep (never heard directly).
+
+GiftSwap_1: This is GiftSwap 1, how you read me now?
+GiftSwap_3: 3 has you loud and clear. Out.
+GiftSwap_1: GiftSwap 3, this is 1. Be advised, Red contact on the glass, bearing two-seven-zero, speed three-five knots. Over.
+GiftSwap_3: Solid copy. Red-Con. Stand by for ChimneySweep.
+GiftSwap_3: ChimneySweep says send GiftSwap 2 for a look. Over.
+GiftSwap_2: Roger, checking.
+GiftSwap_2: GiftSwap 3, 2. Confirmed Santa_Actual. Boxed at Grid 12S VD 348 672. Requesting backup. Over.
+GiftSwap_1: 1 is Oscar Mike.
+GiftSwap_1: On him. Speed now four-two, altitude two-five-zero. Target locked and fire control set.
+GiftSwap_2: Solid copy. We have him boxed.
+GiftSwap_3: ChimneySweep says suppress and report. Out.
+GiftSwap_1: Roger. Target suppressed confirmed. Over.
+GiftSwap_3: Copy that. ChimneySweep has Hotel-Bravo Delta Juliette reporting and that's a Solid Copy. Out.
+GiftSwap_1: Roger that. Wishing ChimneySweep a happy Christmas. Over.
+
+Notes for generation:
+- Include short pauses between lines filled with occasional radio clicks, squelch pops, beeps, and light static (matching the original clip).
+- Keep delivery clipped and procedural.
+- Apply radio processing (band-limited ~300Hz-3.5kHz, compression, mild distortion).

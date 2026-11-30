@@ -1,0 +1,25 @@
+ORIGINAL MILITARY RADIO TRANSCRIPT (first ~30 seconds of clip)
+Source: Mil-chat (Gen Kill).mp3
+
+[speaker_0 ~0:16-0:18] This is Hitman 2 2, how you read me now?
+[speaker_1 ~0:21-0:22] 2 3 has you loud and clear. Out.
+[speaker_1 ~0:22-0:23] Hitman 2 3, this is
+[speaker_0 ~0:23-0:29] Hitman 2 2, over.
+[speaker_1 ~0:30-0:31] This is 2 3, senior traffic.
+[speaker_0 ~0:32-0:35] Roger, be advised, Redcon 1 and five mics.
+[speaker_1 ~0:36-0:38] Solid copy, Redcon, five mics.
+[speaker_0 ~0:38-0:43] Hitman 2 2, out.
+[speaker_0 ~0:43-0:45] Hitman 2 2, this is Hitman 2 3.
+[speaker_0 ~0:47-0:49] Hitman 2 3, 2 2, go ahead.
+[speaker_0 ~0:50-0:54] Roger, hey, I got two unknowns moving along this berm that's over here to our right
+[speaker_2 ~0:54-0:58] side. I can't see, what they got going on, but, they're acting kinda funny.
+[speaker_2 ~1:01-1:03] Roger, checking.
+[speaker_2 ~1:06-1:11] Yeah, you guys should be able to get out the glass and see a little bit better than we can from, where we're sitting.
+[speaker_2 ~1:12-1:14] just, keep your eyes on 'em.
+
+Style notes:
+- Clipped, short-burst radio traffic
+- Call signs (Hitman 2 2 / 2 3)
+- Standard phrases: "how you read me now?", "loud and clear", "Roger", "Solid copy", "be advised", "out", "over", "go ahead"
+- Slightly casual under radio filter
+- Radio static, squelch clicks, and carrier noise between transmissions
