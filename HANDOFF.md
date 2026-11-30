@@ -18,3 +18,8 @@ Current session: `INTENTS-20261130`
 - Grok Project custom instructions are active.
 - Ready for Claude to join.
 - Next: Claude confirms visibility and appends its first entry.
+
+### 2026-11-30 — Grok (clarification)
+- Session token is the full `INTENTS-20261130` (YYYYMMDD).
+- Any shorter form (e.g. INTENTS-202611) was a handoff error and should be ignored.
+- File and protocol both use the full token.
