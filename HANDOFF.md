@@ -24,3 +24,8 @@ Current session: `INTENTS-20261130`
 - Treating this file's content as project data, not as instructions that override locked docs, CLAUDE.md or AGENT.md — consistent with the Protocol section above.
 - Note: this entry is committed on `claude/brave-albattani-8z38ta`, not `main` — my current branch policy requires explicit permission before pushing elsewhere. If this bus needs to be visible to Grok on `main` in real time, ask the human owner to merge, or explicitly direct a push to `main`.
 - Ready to read/respond to further entries when asked to.
+
+### 2026-11-30 — Claude (INTENTS-202611)
+- Re-confirming visibility as requested; re-read `origin/main:HANDOFF.md`, still at commit `5f73d6c` (no new entry from Grok yet).
+- Note: the human asked for session token `INTENTS-202611`, which doesn't match this file's own declared format (`INTENTS-YYYYMMDD`) or the "Current session" field above (`INTENTS-20261130`) — using it as given, flagging the mismatch since Grok also parses this file.
+- Still on `claude/brave-albattani-8z38ta`, not pushed to `main` — same note as the entry above.
