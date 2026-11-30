@@ -1,0 +1,25 @@
+# Applio Virtual Environment (large, platform-specific)
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Models and downloaded assets (large, versioned elsewhere)
+models/
+assets/models/
+*.pth
+*.ckpt
+
+# Applio runtime artifacts
+logs/
+temp/
+*.wav
+*.mp3
+outputs/
+audio/
+
+# OS and IDE
+.DS_Store
+*.egg-info/
+dist/
+build/
