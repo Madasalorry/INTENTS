@@ -90,7 +90,11 @@ Use session agents when parallel work offers a genuine advantage. Do not create 
 
 **Session agents are specialists, not independent project managers.** They may investigate, recommend, implement assigned changes and report results. They must not redefine objectives, change established product decisions or override instructions from the primary session. The primary session has final decision-making authority.
 
-### 2. Model routing
+### 2. Minimise agent overhead
+
+Use one agent by default. Parallelise only genuinely independent tasks where the time/token savings justify the overhead. Delegate narrowly with minimal context. The coordinator reviews, resolves conflicts and integrates; avoid duplicated work and unnecessary handoffs.
+
+### 3. Model routing
 
 Ultracode is a **session** setting only. Agent-start accepts effort: low, medium, high, xhigh, max. You cannot set Ultracode on a subagent.
 
@@ -115,7 +119,7 @@ Ultracode is a **session** setting only. Agent-start accepts effort: low, medium
 
 Coordinator: Sonnet (medium/high, Ultracode off). Spawn Haiku for mechanical work. For Ultracode tickets prefer a new session over a subagent. Hand over only the relevant locked doc + service + test.
 
-### 3. Delegation rules
+### 4. Delegation rules
 
 Delegate independent work only where parallel execution offers a genuine advantage. Examples:
 
@@ -124,7 +128,7 @@ Delegate independent work only where parallel execution offers a genuine advanta
 - One agent checks test coverage and regression risks.
 - One agent reviews security implications.
 
-For larger workflows, the primary session coordinates the agents and distributes investigation or implementation tasks. Tasks that need Ultracode follow the routing in section 2.
+For larger workflows, the primary session coordinates the agents and distributes investigation or implementation tasks. Tasks that need Ultracode follow the routing in section 3.
 
 The primary session must:
 
@@ -136,7 +140,7 @@ The primary session must:
 
 Do not give several agents the same task unless independent verification is specifically useful.
 
-### 4. Agent instructions
+### 5. Agent instructions
 
 Every delegated task must include:
 
@@ -156,7 +160,7 @@ Agents must not independently:
 - Change project configuration or deployment settings without approval.
 - Merge branches or deploy changes.
 
-### 5. Token efficiency
+### 6. Token efficiency
 
 - Use one agent for simple tasks.
 - Delegate only work that can genuinely happen independently.
@@ -169,7 +173,7 @@ Agents must not independently:
 
 The primary session consolidates specialist findings rather than reproducing their investigations.
 
-### 6. Final verification
+### 7. Final verification
 
 The primary session must review all delegated outputs before integrating changes. For code changes:
 
@@ -181,7 +185,7 @@ The primary session must review all delegated outputs before integrating changes
 
 For GitHub pull requests and merges, keep human approval requirements. No agent may treat its own successful task completion as approval to merge or deploy.
 
-### 7. Reporting
+### 8. Reporting
 
 At completion, the primary session gives a concise summary of:
 
