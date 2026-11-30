@@ -9,3 +9,6 @@ handover_extract/
 # end-to-end suite output
 e2e/.out/
 .vercel/
+
+# handoff-check.sh's local "last seen" marker (per-checkout, not shared)
+scripts/.handoff-last-seen
