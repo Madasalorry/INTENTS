@@ -2,7 +2,7 @@
 
 **Status:** historical record. It is not a source of product rules; locked rules live in `CLAUDE.md`, `app/docs/` and `src/lib/intents-*.ts`.
 **Audience:** Claude sessions picking up this work, and anyone reading on GitHub.
-**Branch of record:** `claude/zen-newton-hyt36n` (the cleanup session). Related PR: [#176](https://github.com/Madasalorry/INTENTS/pull/176). Last updated 2026-11-28 (section 4 refreshed).
+**Branch of record:** `claude/zen-newton-hyt36n` (the cleanup session). Related PR: [#176](https://github.com/Madasalorry/INTENTS/pull/176). Last updated 2026-11-28 (sections 4 and 7 refreshed after #176 and #183 merged).
 **Companion file:** `PARKED_SESSIONS_TRIAGE.md` (repo root) is the first-pass triage and agent brief. This file supersedes its status columns.
 
 ## 1. Outcome in one paragraph
@@ -60,7 +60,7 @@ At the end of the cleanup on 2026-11-27 three sessions, two PRs and two branches
 
 | Item | Id / ref | Status on 2026-11-28 |
 |---|---|---|
-| Agent delegation rules for AGENT.md | `session_0173DiqEy9L7ro337f1NuHwW` | still open: branch `claude/brave-albattani-8z38ta` is unmerged and docs-only PR [#176](https://github.com/Madasalorry/INTENTS/pull/176) is open |
+| Agent delegation rules for AGENT.md | `session_0173DiqEy9L7ro337f1NuHwW` | resolved: docs-only PR [#176](https://github.com/Madasalorry/INTENTS/pull/176) merged on 2026-11-28 and branch `claude/brave-albattani-8z38ta` is gone from origin |
 | Design all screens | `session_0173DiqCqpVy14MesbYUMvvr` | no longer blocked: it produced PRs [#181](https://github.com/Madasalorry/INTENTS/pull/181) (Inbox) and [#182](https://github.com/Madasalorry/INTENTS/pull/182) (Chat), both merged |
 | [WIP] Free RSVP fork | `session_0173DiqBCmmPq7c4kMTN5Lhe` | PR [#175](https://github.com/Madasalorry/INTENTS/pull/175) "Free_RSVP: free accept (owner decision 2026-11-28)" merged; the `Free_RSVP` branch is gone |
 | Branch `claude/explore-casual` | unmerged | unchanged: casual mode is already in main (migrations 0015, 0016); decide to merge or delete |
@@ -75,7 +75,7 @@ Also merged after the cleanup: [#177](https://github.com/Madasalorry/INTENTS/pul
   - #66 (Motion AI Kit) re-landed as #84 (`motion-docs16-you-screen`) and #87 (`motion-tools`).
   - #77 (Analytics): `countBetaSignups` is in `intents-signups.ts` and `dashboard.server.ts`; the `CRON_SECRET` wording is in `CLAUDE.md`; the "Audience" section is in `app/docs/demo/RETENTION.md`.
   - #152 and #160 (Refund/expiry): `shell.tsx` shows refund notes only on the Inbox tab, `tester.ts` uses `INTENTS today`, and e2e specs 04 and 06 call `tab("inbox")`. The one non-identical piece is the dashboard test date fix, which main handles differently (a fixed 2026-11-01 anchor); it is cosmetic.
-- **PR #176** adds a "Session Agent Delegation Rules" section (124 lines, one file, clean trial merge). The claim that Ultracode is a session-only setting was not verified.
+- **PR #176** (merged 2026-11-28) added a "Session Agent Delegation Rules" section (124 lines, one file, clean trial merge). The claim that Ultracode is a session-only setting was not verified.
 
 ## 6. Observed but not acted on
 
@@ -89,5 +89,5 @@ Also merged after the cleanup: [#177](https://github.com/Madasalorry/INTENTS/pul
 
 - To undo any archive: `unarchive_session` with the full id from section 3.
 - To prevent a repeat: a scheduled task could run the closing routine weekly, and `subscribe_pr_activity` could flag a session when its PR merges. Neither was set up.
-- Owner questions still open (2026-11-28): fate of `claude/explore-casual`; whether to merge #176. The free-reply scope question was answered by #175.
-- Branches `claude/affectionate-sagan-h3yy8f`, `claude/eloquent-fermi-wfw299` and `claude/zen-noether-eip7cu` are fully merged (0 commits ahead of main) and were still on origin on 2026-11-28; deleting them is awaiting the owner's go-ahead.
+- Owner questions still open (2026-11-28): fate of `claude/explore-casual`. #176 has merged. The free-reply scope question was answered by #175.
+- Branches `claude/affectionate-sagan-h3yy8f`, `claude/eloquent-fermi-wfw299` and `claude/zen-noether-eip7cu` are fully merged (0 commits ahead of main) and are still on origin: the owner asked for their deletion on 2026-11-28, but the push was refused by the session's policy proxy (HTTP 403), so the owner must delete them in GitHub (Branches page, or `git push origin --delete <branch>` from their own machine). `claude/brave-albattani-8z38ta` was already removed when #176 merged. After deleting the three, only `main` and `claude/explore-casual` remain.
