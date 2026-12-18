@@ -7,6 +7,16 @@ on:
     branches: [main]
 
 jobs:
+  scope:
+    # Backstop for the 2026-12 incident: HANDOFF.md and an audio-assets/ tree landed directly
+    # on main with no PR. This can't stop a direct push by itself (that needs branch
+    # protection), but it turns any stray top-level file into a red, visible check on the very
+    # next push or PR, instead of sitting unnoticed for weeks.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/check-repo-scope.sh
+
   test:
     runs-on: ubuntu-latest
     services:
