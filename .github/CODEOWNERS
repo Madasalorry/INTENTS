@@ -1,0 +1,6 @@
+# Flags review on anything outside app/ — repo root, CI config and CLAUDE.md itself.
+# This is advisory only until branch protection requires the review (see the 2026-12 incident:
+# HANDOFF.md / audio-assets/ landed on main with no PR at all).
+/CLAUDE.md @Madasalorry
+/.github/ @Madasalorry
+/*.md @Madasalorry
